@@ -1,0 +1,277 @@
+{
+  "v": 1,
+  "claim": "A connector that comes with a Claude Code plugin (such as the unconfigured datadog plugin synced from claude.ai) has no Remove or any other way off the Connectors page, so a broken one stays under Needs you",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37",
+  "base": "204f1326a3989a625076894abdb463a28fc3d77a",
+  "head": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/connectors/application/mcp.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/connectors/domain/mcp.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/connectors.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/fake-codex/claude"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/styles/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/connector/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/connector/lib/connectors.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/connector/lib/connectors.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/connectors/ui/ServiceSheet.tsx"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/connectors.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-30T15:19:11.806Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "af694c47f26e0bcc2fbce232579397abcad53f93",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "9c85112a87267935de1b7df4d97d39923cba09dc8eaec5f9c6a18b68c3eb6407"
+        },
+        {
+          "path": "p1-before-no-way-out-mobile.png",
+          "sha256": "8388345cdd2ce4a37946d6c397eca672d997ac7750e4904d784cc33252db29b1"
+        },
+        {
+          "path": "p1-before-no-way-out-desktop.png",
+          "sha256": "821d7a30a5799595ad757400305fe46927190834d4bea72efc513236b5adf4e2"
+        }
+      ],
+      "addedAt": "2026-12-30T15:19:36.462Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "af694c47f26e0bcc2fbce232579397abcad53f93",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "47b345db5a1d2aa11e8ca5d30939cf6faf1ee079971bd7497fb6f093935ed636"
+        }
+      ],
+      "addedAt": "2026-12-30T15:19:36.518Z",
+      "cmd": "cargo test -p yardd --test connectors removing_a_plugins",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "c7ba552de3fb54696b8e1e1976ffce862f6de2b7a5b246e3c30098c48b982cf7"
+        },
+        {
+          "path": "p3-turn-off-asks-mobile.png",
+          "sha256": "c84a77a5cf984de8e91a288e8d6137708705cd7acdf60bce56aaffa62ebf2939"
+        }
+      ],
+      "addedAt": "2026-12-30T15:20:15.656Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "922679d589c832501d1ec5812bb811c585864495005974a5035d2eb1cd52217b"
+        },
+        {
+          "path": "p4-turn-off-asks-desktop.png",
+          "sha256": "e1a9b2c1e09630063298142954229aa77ce202b75cad4e0e64b156b0ee9c1304"
+        },
+        {
+          "path": "p4-plugin-off-desktop.png",
+          "sha256": "75e4c038f204487d229194a00a44676f4986b2af356f9785e59fdf099f7f02c0"
+        }
+      ],
+      "addedAt": "2026-12-30T15:20:15.708Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "cd84532479ae24aabddf4e5a2c5195b3eb7de019573b92647eb72cf57a1d73fe"
+        }
+      ],
+      "addedAt": "2026-12-30T15:20:15.759Z",
+      "cmd": "cargo test -p yardd && (cd apps/web && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "eacec2ccc812ddd95a81bdce9ea88f1554d45c6f231d98c7fc95868ac5754557"
+        }
+      ],
+      "addedAt": "2026-12-30T15:27:05.676Z",
+      "cmd": "tools/verify/yv design-check --base 204f1326a398",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-map-connectors.json",
+          "sha256": "110bbc083a4bd2fbf7a809221dcf5561c352dc6271eb61e1413dda5221ce0f94"
+        }
+      ],
+      "addedAt": "2026-12-30T15:27:05.777Z",
+      "cmd": "tools/verify/yv map run connectors",
+      "exit": 1,
+      "failingRecipes": [
+        "connectors/slow-engine-does-not-block-connectors",
+        "connectors/one-account-at-a-time"
+      ],
+      "passingRecipes": [
+        "connectors/connectors-page",
+        "connectors/all-accounts-render-together",
+        "connectors/search",
+        "connectors/retry-a-failed-server",
+        "connectors/a-card-opens-its-sheet",
+        "connectors/claude-sign-in",
+        "connectors/codex-sign-in-pasted",
+        "connectors/connect-linear-on-two-accounts",
+        "connectors/double-click-on-remove-only-asks",
+        "connectors/your-own-server",
+        "connectors/held-by-crew",
+        "connectors/connect-card-in-a-conversation",
+        "connectors/connect-card-skipped",
+        "connectors/asked-for-on-the-page",
+        "connectors/an-agent-asks-and-the-owner-allows",
+        "connectors/codex-chart",
+        "connectors/codex-notion-preview",
+        "connectors/claude-chart",
+        "connectors/many-services-stay-findable",
+        "connectors/turn-off-a-plugins-server"
+      ]
+    },
+    {
+      "id": 8,
+      "ref": "base",
+      "kind": "regression",
+      "at": "af694c47f26e0bcc2fbce232579397abcad53f93",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-connectors.json",
+          "sha256": "126b106d526500464cd56218e35b6efab1d4ec386948add72f835a21fa6c47d1"
+        }
+      ],
+      "addedAt": "2026-12-30T15:34:42.781Z",
+      "cmd": "tools/verify/yv map run connectors",
+      "exit": 1,
+      "failingRecipes": [
+        "connectors/slow-engine-does-not-block-connectors",
+        "connectors/one-account-at-a-time",
+        "connectors/turn-off-a-plugins-server"
+      ],
+      "passingRecipes": [
+        "connectors/connectors-page",
+        "connectors/all-accounts-render-together",
+        "connectors/search",
+        "connectors/retry-a-failed-server",
+        "connectors/a-card-opens-its-sheet",
+        "connectors/claude-sign-in",
+        "connectors/codex-sign-in-pasted",
+        "connectors/connect-linear-on-two-accounts",
+        "connectors/double-click-on-remove-only-asks",
+        "connectors/your-own-server",
+        "connectors/held-by-crew",
+        "connectors/connect-card-in-a-conversation",
+        "connectors/connect-card-skipped",
+        "connectors/asked-for-on-the-page",
+        "connectors/an-agent-asks-and-the-owner-allows",
+        "connectors/codex-chart",
+        "connectors/codex-notion-preview",
+        "connectors/claude-chart",
+        "connectors/many-services-stay-findable"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+$ cargo test -p yardd --test connectors removing_a_plugins
+# exit 101 after 14393 ms at af694c47f26e0bcc2fbce232579397abcad53f93
+
+
+running 1 test
+test removing_a_plugins_server_turns_the_plugin_off_for_that_account ... FAILED
+
+failures:
+
+---- removing_a_plugins_server_turns_the_plugin_off_for_that_account stdout ----
+
+thread 'removing_a_plugins_server_turns_the_plugin_off_for_that_account' (1564429) panicked at apps/daemon/tests/connectors.rs:293:5:
+assertion `left == right` failed: {"account":"default","engine":"claude","error":"No user-scoped MCP server found with name: plugin:engineering:gmail","name":"plugin:engineering:gmail","op":"mcp.change","state":"failed"}
+  left: String("failed")
+ right: "done"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1564428-mcp-plugin-off-0 for inspection
+
+
+failures:
+    removing_a_plugins_server_turns_the_plugin_off_for_that_account
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.23s
+
+
+   Compiling yardd v0.39.0 (/home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/apps/daemon)
+    Finished `test` profile [unoptimized] target(s) in 14.11s
+     Running tests/connectors.rs (target/debug/build/yardd/88258393549b2ab0/out/connectors-88258393549b2ab0)
+error: test failed, to rerun pass `-p yardd --test connectors`
