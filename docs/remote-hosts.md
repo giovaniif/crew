@@ -5,7 +5,7 @@ Sessions can run on another machine, such as a Linux server on your Tailscale ne
 ## From the app (recommended)
 
 1. Make `ssh <destination>` work from your Mac without a prompt: a key in `~/.ssh/authorized_keys` or Tailscale SSH (`tailscale up --ssh` on the server). Accept the host key once by hand: `ssh <destination> true`.
-2. In Crew, open **Hosts → Add host** and enter the destination, such as `me@devbox` or `me@devbox.tailnet.ts.net`.
+2. In Crew, open **Settings → Hosts → Add host** and enter the destination, such as `me@devbox` or `me@devbox.tailnet.ts.net`.
 3. If Crew isn't on that machine yet, the host card says so and offers **Install Crew on devbox**. It runs [scripts/remote-install.sh](../scripts/remote-install.sh) over SSH:
    - downloads the Linux build (x64 or arm64) from the [latest release](https://github.com/giovaniif/crew/releases/latest) into `~/.local/share/switchyard`;
    - runs yardd as a systemd user service with lingering, so it keeps running after you log out (or in the background where there is no user systemd);
@@ -16,7 +16,7 @@ A connected SSH host also offers **Update Crew**, which installs the latest buil
 
 ## The direct route
 
-Crew never publishes a machine by itself. If you already serve its Crew over https for the browser or the iPhone app (`YARD_ALLOW_ORIGIN` names the address, see below and [web.md](web.md)), there is nothing to set up: the Mac learns the address over SSH, checks that the same Crew answers there, and moves over. The Hosts page shows **Direct** or **Over SSH** with the round trip.
+Crew never publishes a machine by itself. If you already serve its Crew over https for the browser or the iPhone app (`YARD_ALLOW_ORIGIN` names the address, see below and [web.md](web.md)), there is nothing to set up: the Mac learns the address over SSH, checks that the same Crew answers there, and moves over. **Settings → Hosts** shows **Direct** or **Over SSH** with the round trip.
 
 - Both sides need a Crew version that knows how. With an older one on either side a host added over SSH stays on SSH.
 - If the address stops answering, the host goes back to SSH within seconds and returns when the address works again.

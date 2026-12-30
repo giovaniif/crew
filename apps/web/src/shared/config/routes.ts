@@ -1,14 +1,13 @@
 export type Route =
   | { page: "new"; parent?: string }
-  | { page: "hosts"; host?: string; tab?: "sessions" | "engines" | "system" }
+  | { page: "hosts"; host?: string }
   | { page: "subscriptions" }
-  | { page: "sessions" }
   | { page: "archivedSessions" }
   | { page: "agents" }
   | { page: "agent"; id: string }
   | { page: "agentSessions"; id: string }
   | { page: "agentEdit"; id: string }
-  | { page: "settings" }
+  | { page: "settings"; section?: "voice" | "phone" }
   | { page: "session"; id: string }
   | { page: "review"; id: string }
   | { page: "automations" }
@@ -33,20 +32,14 @@ export function routeHash(route: Route): string {
       return `#/agents/${encodeURIComponent(route.id)}/sessions`;
     case "agentEdit":
       return `#/agents/${encodeURIComponent(route.id)}/edit`;
-    case "hosts": {
-      const query = new URLSearchParams();
-      if (route.host) query.set("host", route.host);
-      if (route.tab) query.set("tab", route.tab);
-      return `#/hosts${query.size ? `?${query}` : ""}`;
-    }
+    case "hosts":
+      return `#/hosts${route.host ? `?host=${encodeURIComponent(route.host)}` : ""}`;
     case "subscriptions":
       return "#/subscriptions";
-    case "sessions":
-      return "#/sessions";
     case "archivedSessions":
       return "#/sessions/archived";
     case "settings":
-      return "#/settings";
+      return `#/settings${route.section ? `/${route.section}` : ""}`;
     case "automations":
       return "#/automations";
     case "connectors":
@@ -104,16 +97,17 @@ export function parseHash(hash: string): Route {
   if (hash.startsWith("#/hosts?")) {
     const query = new URLSearchParams(hash.slice("#/hosts?".length));
     const host = query.get("host");
-    const tab = query.get("tab");
-    return { page: "hosts", ...(host ? { host } : {}), ...(tab === "sessions" || tab === "engines" || tab === "system" ? { tab } : {}) };
+    if (query.get("tab") === "engines") return { page: "subscriptions" };
+    return { page: "hosts", ...(host ? { host } : {}) };
   }
   if (hash === "#/approvals") return { page: "approvals" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
-  if (hash === "#/sessions") return { page: "sessions" };
   if (hash === "#/sessions/archived") return { page: "archivedSessions" };
   if (hash === "#/agents" || hash === "#/assistant") return { page: "agents" };
   if (hash === "#/automations") return { page: "automations" };
   if (hash === "#/settings") return { page: "settings" };
+  if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
+  if (hash === "#/settings/phone") return { page: "settings", section: "phone" };
   if (hash === "#/connectors") return { page: "connectors" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
 }

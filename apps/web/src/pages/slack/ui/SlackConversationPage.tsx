@@ -93,7 +93,7 @@ export function SlackConversationPage({
   if (!conversation) {
     const importing = !!state.slackSync?.running;
     return (
-      <div className="hosts slack-page">
+      <div className="page slack-page">
         <header className="bar">
           <MenuButton />
           <h1>Slack</h1>
@@ -114,7 +114,7 @@ export function SlackConversationPage({
   const favorite = !!conversation.favorite;
   return (
     <div
-      className={`hosts slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`}
+      className={`page slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`}
       style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}
     >
       {selected && (

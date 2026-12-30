@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   accountKey,
   accountText,
@@ -20,16 +20,15 @@ import {
 } from "@/entities/connector";
 import { accountChoices, DEFAULT_ACCOUNT, ENGINE_NAME, loadHost } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, hostOnline, mcpAuthKey, mcpKey, type State } from "@/entities/yard";
-import { hostOf, type SessionMeta } from "@/shared/api";
-import { Icon, MenuButton, PLUS, REFRESH, SelectPicker } from "@/shared/ui";
+import { LoginDialog } from "@/features/engine-login";
+import { type Engine, hostOf, type SessionMeta } from "@/shared/api";
+import { Group, Icon, Page, PLUS, REFRESH, Row, SelectPicker } from "@/shared/ui";
 import type { Ask, Flow } from "../model/flow";
 import { AccountMark, HELD, OWN } from "./AccountMarks";
 import { OwnServer } from "./OwnServer";
-import { AvailableCard, ServiceCard } from "./ServiceCard";
-import { ServiceSheet } from "./ServiceSheet";
-import { SlackCard } from "./SlackCard";
-
-const SEARCH = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-3.5-3.5";
+import { ServiceDialog } from "./ServiceDialog";
+import { ServiceRow } from "./ServiceRow";
+import { SlackGroups } from "./SlackGroups";
 
 const accountOfSession = (s: SessionMeta) => (OWN.includes(s.engine) ? `${s.engine}\n${s.account || DEFAULT_ACCOUNT}` : `crew\n${DEFAULT_ACCOUNT}`);
 
@@ -91,6 +90,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [login, setLogin] = useState<{ engine: Engine; account: string } | null>(null);
   const [flows, setFlows] = useState<Record<string, Flow>>({});
   useEffect(() => {
     setFlows({});
@@ -206,7 +206,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       patch(s.id, null);
     },
   });
-  const cardProps = (s: Service) => ({
+  const rowProps = (s: Service) => ({
     service: s,
     accounts: shown,
     asks: asks.filter((a) => a.id === s.id),
@@ -218,184 +218,151 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     onReconnect: (t: ConnectTarget) => actions.mcpReconnect(host, t.account.engine, t.account.account, t.server),
   });
 
-  const refresh = (
-    <button
-      type="button"
-      className="btn-icon cx-refresh"
-      aria-label={loading ? "Checking…" : "Check again"}
-      title={loading ? "Checking…" : "Check again"}
-      disabled={!online || loading || !listable.length}
-      onClick={() => {
-        setRefreshInventory(state.mcp);
-        setRecheck(listable.map(keyOf));
-      }}
-    >
-      <Icon d={REFRESH} size={15} />
-    </button>
-  );
+  const signedOut = online ? shown.filter((a) => a.signedOut) : [];
+  const failed = online ? shown.filter((a) => inventory[keyOf(a)]?.error && !inventory[keyOf(a)]?.servers) : [];
   const checking =
     online &&
     shown.some((a) => {
       const status = inventory[keyOf(a)];
       return !a.signedOut && !status?.servers && !status?.error;
     });
-  const needs = inSection("needs");
-  const connected = inSection("connected");
-  const available = inSection("available");
+  const needs = checking ? [] : inSection("needs");
+  const connected = checking ? [] : inSection("connected");
+  const available = checking || !online ? [] : inSection("available");
   const page = availablePage(available);
   const opened = open ? services.find((s) => s.id === open) : undefined;
+  const outdated = (a: ConnectorAccount) => a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]?.error ?? "");
+  const rows = (list: Service[]) => list.map((s) => <ServiceRow key={s.id} {...rowProps(s)} />);
   return (
-    <div className="hosts connectors">
-      <header className="bar connectors-mobile-header">
-        <MenuButton />
-        <h1>Connectors</h1>
-        <span className="spacer" />
-        {refresh}
-      </header>
-      <div className="scroll">
-        <div className="hosts-inner connectors-inner">
-          <div className="cx-head">
-            <div className="cx-head-text">
-              <h1>Connectors</h1>
-              <p className="muted">Connect a service once for all sessions on an account.</p>
-            </div>
-            {hosts.length > 1 && (
-              <SelectPicker label="Connector host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />
-            )}
-            {refresh}
-          </div>
-          <div className="cx-tools">
-            {accounts.length > 1 && (
-              <div className="cx-scope" role="group" aria-label="Connectors by account">
-                <button type="button" className="cx-chip" aria-pressed={scope === "all"} onClick={() => setScope("all")}>
-                  All accounts
-                </button>
-                {accounts.map((a) => (
-                  <button type="button" key={accountKey(a)} className="cx-chip" aria-pressed={scope === accountKey(a)} onClick={() => setScope(accountKey(a))}>
-                    <AccountMark account={a} size={13} />
-                    {scopeLabel(a, accounts)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <label className="cx-search">
-              <Icon d={SEARCH} size={14} />
-              <input
-                className="field"
-                type="search"
-                aria-label="Search connectors"
-                placeholder="Search connectors"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-          </div>
-
-          {!online && (
-            <p className="cx-notice muted" role="status">
-              Connect to {hostName(state, host)} to view or change its connectors.
-            </p>
+    <Page
+      title="Connectors"
+      action={
+        <>
+          {hosts.length > 1 && (
+            <SelectPicker label="Connector host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />
           )}
-          {checking ? (
-            <p className="cx-notice muted" role="status">
-              Checking connectors…
-            </p>
-          ) : (
-            <>
-              {online &&
-                shown
-                  .filter((a) => a.signedOut)
-                  .map((a) => (
-                    <p key={accountKey(a)} className="cx-notice cx-notice-warn" role="status">
-                      <span>
-                        {accountText(a)} is logged out on {hostName(state, host)}, so its connectors cannot be listed.
-                      </span>
-                      <button type="button" className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>
-                        Log in
-                      </button>
-                    </p>
-                  ))}
-              {online &&
-                shown
-                  .filter((a) => inventory[keyOf(a)]?.error && !inventory[keyOf(a)]?.servers)
-                  .map((a) =>
-                    a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]!.error!) ? (
-                      <p key={accountKey(a)} className="cx-notice muted" role="status">
-                        Update Crew on {hostName(state, host)} to connect services for {a.name}.
-                      </p>
-                    ) : (
-                      <p key={accountKey(a)} className="cx-notice bad" role="alert">
-                        {accountText(a)}: {shortError(inventory[keyOf(a)]!.error)}
-                      </p>
-                    ),
-                  )}
-
-              {needs.length > 0 && (
-                <Section title="Needs you" count={needs.length}>
-                  <div className="cx-grid">
-                    {needs.map((s) => (
-                      <ServiceCard key={s.id} {...cardProps(s)} />
-                    ))}
-                  </div>
-                </Section>
-              )}
-              {connected.length > 0 && (
-                <Section title="Connected" count={connected.length}>
-                  <div className="cx-grid">
-                    {connected.map((s) => (
-                      <ServiceCard key={s.id} {...cardProps(s)} />
-                    ))}
-                  </div>
-                </Section>
-              )}
-              {online && (available.length > 0 || !query.trim()) && (
-                <Section title="Available" note="Each signs in on the service’s own page.">
-                  <div className="cx-grid">
-                    {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
-                    {!query.trim() && shown.some((a) => !a.signedOut) && (
-                      <div className="cx-avail cx-avail-own">
-                        <span className="cx-tile cx-tile-md cx-tile-empty" aria-hidden="true">
-                          <Icon d={PLUS} size={16} />
-                        </span>
-                        <span className="cx-avail-text">
-                          <strong>Your own server</strong>
-                          <span className="muted small">Any https MCP address</span>
-                        </span>
-                        <button type="button" className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>
-                          Add
-                        </button>
-                      </div>
-                    )}
-                    {page.more > 0 && (
-                      <p className="cx-more muted small" role="status">
-                        {page.more} more {page.more === 1 ? "service is" : "services are"} not shown. Search to find one.
-                      </p>
-                    )}
-                  </div>
-                </Section>
-              )}
-              {query.trim() && !found.length && (
-                <div className="cx-empty muted" role="status">
-                  No connectors match your search.
-                  <button type="button" className="btn-text btn-small" onClick={() => setQuery("")}>
-                    Clear search
-                  </button>
-                </div>
-              )}
-
-              {state.slack && (
-                <Section title="Messaging" note="Who can talk to your mates on Slack.">
-                  <div className="connector-apps">
-                    <SlackCard state={state} actions={actions} />
-                  </div>
-                </Section>
-              )}
-            </>
-          )}
-        </div>
+          <button
+            type="button"
+            className="btn-icon"
+            aria-label={loading ? "Checking…" : "Check again"}
+            title={loading ? "Checking…" : "Check again"}
+            disabled={!online || loading || !listable.length}
+            onClick={() => {
+              setRefreshInventory(state.mcp);
+              setRecheck(listable.map(keyOf));
+            }}
+          >
+            <Icon d={REFRESH} size={15} />
+          </button>
+          <button
+            type="button"
+            className="btn"
+            aria-label="Add server"
+            aria-haspopup="dialog"
+            disabled={!online || !shown.some((a) => !a.signedOut)}
+            onClick={() => setAdding(true)}
+          >
+            <Icon d={PLUS} size={13} />
+            <span className="add-server-label">Add server</span>
+          </button>
+        </>
+      }
+    >
+      <div className="page-tools">
+        <input
+          className="field"
+          type="search"
+          aria-label="Search connectors"
+          placeholder="Search connectors"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {accounts.length > 1 && (
+          <SelectPicker
+            label="Connectors by account"
+            value={scope}
+            onChange={setScope}
+            options={[{ value: "all", label: "All accounts" }, ...accounts.map((a) => ({ value: accountKey(a), label: accountText(a) }))]}
+          />
+        )}
       </div>
+
+      {!online && (
+        <p className="page-empty" role="status">
+          Connect to {hostName(state, host)} to view or change its connectors.
+        </p>
+      )}
+      {(needs.length > 0 || signedOut.length > 0 || failed.length > 0) && (
+        <Group title="Needs you">
+          {signedOut.map((a) => (
+            <Row
+              key={accountKey(a)}
+              icon={<AccountMark account={a} size={18} />}
+              title={`${accountText(a)} is logged out`}
+              detail={`Its connectors on ${hostName(state, host)} cannot be listed`}
+            >
+              {a.engine !== "crew" && (
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={`Log in to ${accountText(a)}`}
+                  onClick={() => setLogin({ engine: a.engine as Engine, account: a.account })}
+                >
+                  Log in
+                </button>
+              )}
+            </Row>
+          ))}
+          {failed.map((a) => (
+            <Row
+              key={accountKey(a)}
+              icon={<AccountMark account={a} size={18} />}
+              title={accountText(a)}
+              detail={
+                outdated(a) ? (
+                  `Update Crew on ${hostName(state, host)} to connect services for it`
+                ) : (
+                  <span className="bad" role="alert">
+                    {shortError(inventory[keyOf(a)]?.error)}
+                  </span>
+                )
+              }
+            >
+              {outdated(a) && (
+                <button type="button" className="btn" onClick={() => actions.go({ page: "hosts", host })}>
+                  Open host
+                </button>
+              )}
+            </Row>
+          ))}
+          {rows(needs)}
+        </Group>
+      )}
+      {checking && (
+        <p className="page-empty" role="status">
+          Checking connectors…
+        </p>
+      )}
+      {connected.length > 0 && <Group title="Connected">{rows(connected)}</Group>}
+      {available.length > 0 && (
+        <Group
+          title="Available"
+          footer={page.more > 0 && `${page.more} more ${page.more === 1 ? "service is" : "services are"} not shown. Search to find one.`}
+        >
+          {rows(page.shown)}
+        </Group>
+      )}
+      {query.trim() && !checking && !found.length && (
+        <div className="page-empty" role="status">
+          <p>No connectors match your search.</p>
+          <button type="button" className="btn-text" onClick={() => setQuery("")}>
+            Clear search
+          </button>
+        </div>
+      )}
+      {state.slack && !query.trim() && <SlackGroups state={state} actions={actions} />}
       {opened && (
-        <ServiceSheet
+        <ServiceDialog
           service={opened}
           accounts={shown.filter((a) => a.signedOut || state.mcp[keyOf(a)]?.servers)}
           state={state}
@@ -430,24 +397,17 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           }}
         />
       )}
-    </div>
-  );
-}
-
-function scopeLabel(a: ConnectorAccount, all: ConnectorAccount[]): string {
-  if (a.engine === "crew") return a.engineName;
-  return all.filter((b) => b.engine === a.engine).length > 1 ? a.name : a.engineName;
-}
-
-function Section({ title, count, note, children }: { title: string; count?: number; note?: string; children: ReactNode }) {
-  return (
-    <section className="cx-section" aria-label={title}>
-      <div className="cx-section-head">
-        <h2>{title}</h2>
-        {count != null && <span className="muted cx-count">{count}</span>}
-        {note && <p className="muted small">{note}</p>}
-      </div>
-      {children}
-    </section>
+      {login && (
+        <LoginDialog
+          key={`${login.engine}:${login.account}`}
+          state={state}
+          actions={actions}
+          host={host}
+          engine={login.engine}
+          account={login.account}
+          onClose={() => setLogin(null)}
+        />
+      )}
+    </Page>
   );
 }

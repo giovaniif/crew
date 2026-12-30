@@ -196,14 +196,14 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     } else if (await row.count()) await row.click();
     else {
       await page.getByRole("button", { name: "Settings", exact: true }).first().click();
-      await page.getByRole("button", { name: "Manage hosts" }).click();
+      await page.getByRole("tab", { name: "Hosts", exact: true }).click();
     }
   } else if (route === "approvals") {
     await page
       .getByRole("button", { name: /^Approvals/ })
       .first()
       .click();
-  } else if (route === "subscriptions" || route === "sessions") {
+  } else if (route === "subscriptions") {
     if (drawer) await page.getByRole("button", { name: "Go to session or page" }).click();
     else await page.keyboard.press("Meta+k");
     const search = page.getByRole("combobox", { name: "Search sessions, pages and Slack" });
@@ -262,7 +262,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     await row.first().click();
   } else if (route !== "") {
     throw new Usage(
-      `unknown route ${route}: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`,
+      `unknown route ${route}: new | hosts | subscriptions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`,
     );
   }
   if (drawer) await page.locator(".sidebar").waitFor({ state: "hidden", timeout: 5000 });

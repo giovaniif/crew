@@ -1,19 +1,17 @@
 import { accountKey, accountText, shortError } from "@/entities/connector";
 import { hostName, mcpAuthKey } from "@/entities/yard";
 import { SignIn } from "@/features/connect-service";
-import { Icon } from "@/shared/ui";
+import { CHECK, Icon } from "@/shared/ui";
 import type { FlowProps } from "../model/flow";
 import { AccountMark } from "./AccountMarks";
-
-const CHECK = "M5 12.5l4.5 4.5L19 7.5";
 
 export function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onClose, onRetry }: FlowProps) {
   if (!flow) return null;
   if (flow.phase === "pick") {
     const left = flow.targets.filter((t) => !flow.skipped.includes(accountKey(t.account)));
     return (
-      <div className="cx-pick">
-        <span className="muted small">Connect for</span>
+      <div className="cx-flow" role="group" aria-label="Accounts to connect">
+        <span className="muted">Connect for</span>
         {flow.targets.map((t) => (
           <label key={accountKey(t.account)} className="check">
             <input type="checkbox" checked={!flow.skipped.includes(accountKey(t.account))} onChange={() => onPick(accountKey(t.account))} />
@@ -22,11 +20,11 @@ export function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSk
           </label>
         ))}
         <div className="cx-flow-actions">
-          <button type="button" className="btn-text btn-small" onClick={onClose}>
+          <button type="button" className="btn-text" onClick={onClose}>
             Cancel
           </button>
           <span className="spacer" />
-          <button type="button" className="btn-primary btn-small" disabled={!left.length} onClick={onContinue}>
+          <button type="button" className="btn-primary" disabled={!left.length} onClick={onContinue}>
             Continue
           </button>
         </div>
@@ -38,7 +36,7 @@ export function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSk
       <div className="cx-flow cx-flow-done" role="status">
         <Icon d={CHECK} size={13} />
         <span>Connected. Running sessions have it now.</span>
-        <button type="button" className="btn-text btn-small" onClick={onClose}>
+        <button type="button" className="btn-text" onClick={onClose}>
           Dismiss
         </button>
       </div>
@@ -63,7 +61,7 @@ export function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSk
         <div className="cx-flow-actions">
           <button
             type="button"
-            className="btn btn-small"
+            className="btn"
             onClick={() => {
               actions.mcpAuthClear(host, t.account.engine, t.account.account, t.server);
               actions.mcpChangeClear(host, t.account.engine, t.account.account, t.server);
@@ -73,11 +71,11 @@ export function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSk
             Try again
           </button>
           {many && flow.at + 1 < flow.targets.length && (
-            <button type="button" className="btn-text btn-small" onClick={onSkip}>
+            <button type="button" className="btn-text" onClick={onSkip}>
               Skip this account
             </button>
           )}
-          <button type="button" className="btn-text btn-small" onClick={onClose}>
+          <button type="button" className="btn-text" onClick={onClose}>
             Dismiss
           </button>
         </div>

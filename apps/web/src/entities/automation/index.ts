@@ -12,6 +12,7 @@ export {
   runsOf,
   runTime,
   runTook,
+  scheduleLine,
   scheduleParts,
   scheduleProblem,
   stripRuns,

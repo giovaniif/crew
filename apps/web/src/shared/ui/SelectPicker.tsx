@@ -14,7 +14,7 @@ export function SelectPicker<T extends string | number>({
   disabled?: boolean;
   className?: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; detail?: string }[];
   onChange(value: T): void;
 }) {
   const anchor = useRef<HTMLButtonElement>(null);
@@ -53,14 +53,11 @@ export function SelectPicker<T extends string | number>({
       </button>
       {open && !disabled && (
         <AnchoredPopover anchor={anchor} label={label} variant="select-panel" onClose={close}>
-          <div className="popover-heading">
-            <strong>{label}</strong>
-          </div>
           {searchable && (
             <input
               className="menu-search"
               aria-label={`Filter ${label}`}
-              placeholder="Filter options"
+              placeholder="Filter"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -90,6 +87,7 @@ export function SelectPicker<T extends string | number>({
                 }}
               >
                 <span>{option.label}</span>
+                {option.detail && <small className="muted">{option.detail}</small>}
                 {option.value === value && <Icon d="m5 12 5 5 9-11" size={13} />}
               </button>
             ))}

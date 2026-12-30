@@ -1,7 +1,7 @@
 # Mobile app
 
 The iOS app is native (apps/mobile/README.md) and opens the host's web page for a
-session's workspace. On the web: setup is always on Hosts; the phone shortcut
+session's workspace. On the web: setup is always in Settings, on the iPhone tab; the phone shortcut
 appears in session headers until an actual phone connection is recorded by the
 hub. The workspace tabs remain accessible on narrow screens. The native screens
 are checked by the iOS workflow's simulator tests and demo screenshots, not here.
@@ -24,9 +24,9 @@ yv iso down
 ### setup-entry-points
 
 Viewports: both
-The shortcut is present on new and existing sessions. It opens the persistent
-Hosts card, which offers the public TestFlight beta with no configuration.
-This host lists no address a phone can open, so the card asks for one; a
+The shortcut is present on new and existing sessions. It opens the
+iPhone tab in Settings, which offers the public TestFlight beta with no configuration.
+This host lists no address a phone can open, so the page asks for one; a
 valid one gives a QR code on a desktop and an Open link on a phone, and
 localhost (the phone itself) gives neither.
 
@@ -39,7 +39,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:button:Set up iPhone a
 ### qr-for-the-hosts-address
 
 Viewports: both
-The desktop app's page is on loopback, which a phone cannot open, so the card
+The desktop app's page is on loopback, which a phone cannot open, so the page
 uses the HTTPS address the host serves its page at (`YARD_ALLOW_ORIGIN`): a
 QR code, the address with Copy, and a TestFlight button when the invitation is
 set. A phone whose app is connected shows as connected now; once it leaves,
@@ -48,8 +48,8 @@ does nothing on a desktop, and said nothing about the phone.
 
 ```sh
 yv iso up --name phoneaddr --env "YARD_ALLOW_ORIGIN=https://crew.example.ts.net,YARD_TESTFLIGHT_URL=https://testflight.apple.com/join/AbCd1234"
-yv drive hosts --iso phoneaddr --viewport desktop --steps '[{"expect":"role:link:Install with TestFlight"},{"expect":"css:.phone-qr-code"},{"eval":"document.querySelector(\".phone-qr-code\").getAttribute(\"aria-label\")","equals":"QR code that opens Crew on your iPhone with crew.example.ts.net"},{"eval":"document.querySelector(\".phone-qr-code\").dataset.href","equals":"https://crew.example.ts.net/?phone&testflight=https%3A%2F%2Ftestflight.apple.com%2Fjoin%2FAbCd1234"},{"expect":"css:.phone-address code","text":"https://crew.example.ts.net"},{"expect":"role:status","text":"No phone connected yet"},{"eval":"(window.__phone = new WebSocket(location.origin.replace(\"http\",\"ws\") + \"/ws\"), window.__phone.onopen = () => window.__phone.send(JSON.stringify({op:\"mobile.connected\",device:\"TEST-iPhone\"})), 1)"},{"expect":"role:status","text":"TEST-iPhone connected now"},{"expect":"role:button:Set up iPhone app","count":0},{"shot":"phone-live"},{"eval":"(window.__phone.close(), 1)"},{"expect":"role:status","text":"TEST-iPhone · last seen just now"}]'
-yv drive hosts --iso phoneaddr --viewport mobile --steps '[{"expect":"role:link:Open in Crew"},{"expect":"css:.phone-address code","text":"https://crew.example.ts.net"},{"shot":"phone-address"}]'
+yv drive settings --iso phoneaddr --viewport desktop --steps '[{"click":"role:tab:iPhone"},{"expect":"role:link:Install with TestFlight"},{"expect":"css:.phone-qr-code"},{"eval":"document.querySelector(\".phone-qr-code\").getAttribute(\"aria-label\")","equals":"QR code that opens Crew on your iPhone with crew.example.ts.net"},{"eval":"document.querySelector(\".phone-qr-code\").dataset.href","equals":"https://crew.example.ts.net/?phone&testflight=https%3A%2F%2Ftestflight.apple.com%2Fjoin%2FAbCd1234"},{"expect":"css:.mobile-setup code","text":"https://crew.example.ts.net"},{"expect":"role:status","text":"No phone connected yet"},{"eval":"(window.__phone = new WebSocket(location.origin.replace(\"http\",\"ws\") + \"/ws\"), window.__phone.onopen = () => window.__phone.send(JSON.stringify({op:\"mobile.connected\",device:\"TEST-iPhone\"})), 1)"},{"expect":"role:status","text":"TEST-iPhone connected now"},{"expect":"role:button:Set up iPhone app","count":0},{"shot":"phone-live"},{"eval":"(window.__phone.close(), 1)"},{"expect":"role:status","text":"TEST-iPhone · last seen just now"}]'
+yv drive settings --iso phoneaddr --viewport mobile --steps '[{"click":"role:tab:iPhone"},{"expect":"role:link:Open in Crew"},{"expect":"css:.mobile-setup code","text":"https://crew.example.ts.net"},{"shot":"phone-address"}]'
 yv iso down --name phoneaddr
 ```
 
@@ -91,13 +91,13 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:butt
 
 Viewports: both
 A native connection is persisted by the hub. Reloading and reopening another
-session retains setup status; Hosts keeps its card for additional devices.
+session retains setup status; the iPhone tab keeps the steps for additional devices.
 
 ```sh
 yv api '{"op":"mobile.connected"}' --wait '{"op":"mobile.status","mobile":{"configured":true}}'
 yv drive new --steps '[{"expect":"role:button:Set up iPhone app","count":0}]'
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:button:Set up iPhone app","count":0},{"reload":true},{"expect":"css:.thread"},{"expect":"role:button:Set up iPhone app","count":0},{"shot":"configured-session"}]'
-yv drive hosts --steps '[{"expect":"role:status","text":"iPhone · last seen"},{"shot":"configured-host"}]'
+yv drive settings --steps '[{"click":"role:tab:iPhone"},{"expect":"role:status","text":"iPhone · last seen"},{"shot":"configured-host"}]'
 ```
 
 ### push-alert-content

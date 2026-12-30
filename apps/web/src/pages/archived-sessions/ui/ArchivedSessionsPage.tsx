@@ -1,7 +1,7 @@
 import type { useSeen } from "@/entities/session";
 import type { Actions, State } from "@/entities/yard";
 import type { SessionMeta } from "@/shared/api";
-import { MenuButton } from "@/shared/ui";
+import { Page } from "@/shared/ui";
 import { SessionRow, sessionTrees } from "@/widgets/sidebar";
 
 export function ArchivedSessionsPage({
@@ -30,22 +30,14 @@ export function ArchivedSessionsPage({
     />
   ));
   return (
-    <div className="hosts">
-      <header className="bar">
-        <MenuButton />
-        <h1>Archived sessions</h1>
-      </header>
-      <div className="scroll">
-        <main className="focused-page">
-          {sessions.length ? (
-            <div className="archived-session-list">{roots(sessions).map(tree)}</div>
-          ) : (
-            <div className="focused-empty" role="status">
-              No archived sessions.
-            </div>
-          )}
-        </main>
-      </div>
-    </div>
+    <Page title="Archived sessions">
+      {sessions.length ? (
+        <div className="archived-session-list">{roots(sessions).map(tree)}</div>
+      ) : (
+        <p className="page-empty" role="status">
+          No archived sessions.
+        </p>
+      )}
+    </Page>
   );
 }

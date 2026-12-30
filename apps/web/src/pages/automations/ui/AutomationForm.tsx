@@ -1,13 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { describeSchedule, scheduleProblem, usageCaps } from "@/entities/automation";
-import { DEFAULT_ACCOUNT, effortFor, isAgentHome, loadChoice, metersFor, pickerEngines, readRecent } from "@/entities/engine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { describeSchedule, runsOf, scheduleProblem, usageCaps } from "@/entities/automation";
+import { DEFAULT_ACCOUNT, effortFor, isAgentHome, loadChoice, metersFor, readRecent } from "@/entities/engine";
 import { type Actions, branchKey, homeOn, hostName, hostOnline, modelsOn, type State, usageOn } from "@/entities/yard";
 import { ConnectorPicker } from "@/features/connector-picker";
-import { BranchPicker, EffortPicker, FolderPicker, HostPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
-import { type AutomationWindow, hostOf, type Permission, type Schedule } from "@/shared/api";
-import { MenuButton, SelectPicker } from "@/shared/ui";
+import { BranchPicker, FolderPicker, HostPicker, PermissionPicker, RunPicker } from "@/features/session-setup";
+import { type Automation, type AutomationWindow, hostOf, type Permission, type Schedule } from "@/shared/api";
+import { BackButton, Group, Icon, MenuAction, MoreMenu, Page, PLAY, Row, SelectPicker, Switch } from "@/shared/ui";
+import { useRunClock } from "../model/useRunClock";
+import { RunList } from "./RunList";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const KINDS: { value: Schedule["kind"]; label: string }[] = [
+  { value: "interval", label: "Every" },
+  { value: "daily", label: "Every day" },
+  { value: "weekly", label: "Every week" },
+  { value: "manual", label: "Only when started" },
+];
 
 const percent = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 
@@ -44,7 +53,9 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
   const [mcpTouched, setMcpTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const now = useRunClock(state.sessions);
+  const runs = useMemo(() => (existing ? runsOf(state.sessions, host0, existing.id) : []), [state.sessions, host0, existing?.id]);
 
   useEffect(() => {
     if (editing) return;
@@ -80,70 +91,135 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
       ? "A usage limit is a percentage from 0 to 100."
       : null);
 
+  const draft: Partial<Automation> = {
+    ...(existing ? { id: existing.id } : {}),
+    name,
+    prompt,
+    cwd,
+    ...choice,
+    effort: effortFor(
+      models[choice.engine]?.find((m) => m.id === choice.model),
+      choice.effort,
+    ),
+    permission,
+    base,
+    schedule,
+    window,
+    skipWhileRunning: skip,
+    maxFiveHour: caps.fiveHour ? percent(fiveHour) : null,
+    maxWeek: caps.week ? percent(week) : null,
+    ...(!existing || mcpTouched ? { mcp: mcp ?? [] } : {}),
+  };
+  const written = JSON.stringify([name, prompt, cwd, choice, permission, base, schedule, window, skip, fiveHour, week, mcpTouched && mcp]);
+  const opened = useRef(written);
+  const changed = !editing || written !== opened.current;
+  const leave = () => actions.go({ page: "automations" });
+
   const save = async () => {
     setSaving(true);
     setError(null);
-    const r = await actions.saveAutomation(target, {
-      ...(existing ? { id: existing.id } : {}),
-      name,
-      prompt,
-      cwd,
-      ...choice,
-      effort: effortFor(
-        models[choice.engine]?.find((m) => m.id === choice.model),
-        choice.effort,
-      ),
-      permission,
-      base,
-      schedule,
-      window,
-      skipWhileRunning: skip,
-      maxFiveHour: caps.fiveHour ? percent(fiveHour) : null,
-      maxWeek: caps.week ? percent(week) : null,
-      ...(!existing || mcpTouched ? { mcp: mcp ?? [] } : {}),
-    });
+    const r = await actions.saveAutomation(target, draft);
     setSaving(false);
     if (r.error) setError(r.error);
-    else actions.go({ page: "automations" });
+    else leave();
   };
+  const run = async () => {
+    setStarting(true);
+    setError(null);
+    const r = await actions.runAutomation(host0, existing!.id);
+    setStarting(false);
+    if (r.error) setError(r.error);
+  };
+  const clock = (label: string, value: string, onChange: (next: string) => void) => (
+    <input
+      aria-label={label}
+      className="field field-time"
+      type="text"
+      placeholder="HH:MM"
+      maxLength={5}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+  const limit = (label: string, value: string, onChange: (next: string) => void) => (
+    <>
+      <input
+        aria-label={label}
+        className="field field-number"
+        type="number"
+        min={0}
+        max={100}
+        placeholder="Off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <span className="muted">%</span>
+    </>
+  );
 
   return (
-    <div className="hosts automations">
-      <header className="bar">
-        <MenuButton />
-        <h1>{editing ? "Edit automation" : "New automation"}</h1>
-      </header>
-      <div className="scroll">
-        <div className="hosts-inner automation-form">
-          <div className="automation-field">
-            <label htmlFor="automation-name">Name</label>
-            <input
-              id="automation-name"
-              className="field"
-              aria-label="Automation name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Patrol"
+    <Page
+      title={editing ? existing.name : "New automation"}
+      back={<BackButton label="Automations" onClick={leave} />}
+      action={
+        existing && (
+          <>
+            <button type="button" className="btn" aria-label="Run now" disabled={starting || !hostOnline(state, host0)} onClick={() => void run()}>
+              <Icon d={PLAY} size={13} />
+              <span className="bar-label">{starting ? "Starting" : "Run now"}</span>
+            </button>
+            <Switch
+              label={`Enabled: ${existing.name}`}
+              on={existing.enabled}
+              title={existing.enabled ? "On: runs on its schedule" : "Off: runs only when you start it"}
+              disabled={!hostOnline(state, host0)}
+              onChange={(enabled) => void actions.saveAutomation(host0, { id: existing.id, enabled })}
             />
-          </div>
-          <div className="automation-field">
-            <label htmlFor="automation-prompt">Prompt</label>
-            <textarea
-              id="automation-prompt"
-              className="field automation-prompt"
-              aria-label="Prompt"
-              rows={4}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="What each run should do"
-            />
-          </div>
-          <div className="automation-field">
-            <span className="automation-label">Workspace</span>
-            <div className="new-chips">
-              {editing ? (
-                <span className="muted small">Runs on {hostName(state, host0)}</span>
-              ) : (
+            <MoreMenu label="More for this automation">
+              {() => (
+                <MenuAction
+                  confirm="Click again to delete"
+                  title="Its runs stay as sessions"
+                  onPick={() => {
+                    actions.deleteAutomation(host0, existing.id);
+                    leave();
+                  }}
+                >
+                  Delete automation
+                </MenuAction>
+              )}
+            </MoreMenu>
+          </>
+        )
+      }
+    >
+      {existing && <RunList name={existing.name} runs={runs} state={state} actions={actions} now={now} />}
+      <Group title="Task">
+        <input
+          className="field"
+          aria-label="Automation name"
+          value={name}
+          autoFocus={!editing}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Name, such as Morning patrol"
+        />
+        <textarea
+          className="field automation-prompt"
+          aria-label="Prompt"
+          rows={5}
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder="What each run should do"
+        />
+        <Row
+          className="page-row-stack"
+          label="Works in"
+          title="Works in"
+          detail={isRepo ? `A new worktree each run, cut from ${base || "the default branch"}` : "The folder itself, one run at a time"}
+        >
+          {editing
+            ? state.hosts.length > 0 && <span className="muted small">{hostName(state, host0)}</span>
+            : state.hosts.length > 0 && (
                 <HostPicker
                   state={state}
                   value={target}
@@ -155,233 +231,130 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                   onAddHost={() => actions.go({ page: "hosts" })}
                 />
               )}
-              <FolderPicker
-                host={target}
-                home={home}
-                workspace={workspace}
-                value={cwd}
-                recent={recent}
-                dirs={state.dirs}
-                listDirs={actions.listDirs}
-                onChange={(f) => {
-                  setCwd(f);
-                  setBase("");
-                }}
-              />
-              {isRepo && <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={base} onChange={setBase} />}
-            </div>
-            <div className="automation-pickers">
-              <ModelPicker models={models} value={choice} engines={pickerEngines(models)} onChange={setChoice} />
-              <EffortPicker models={models} value={choice} onChange={(effort) => setChoice({ ...choice, effort })} />
-              <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
-            </div>
-            <span className="muted small">
-              {isRepo
-                ? `Each run gets a new worktree cut from ${base || "the default branch"}, fetched first.`
-                : "Not a git repository: runs work in the folder itself, one at a time."}
-            </span>
-          </div>
-          <div className="automation-field">
-            <span className="automation-label">Connectors</span>
-            <ConnectorPicker
-              state={state}
-              actions={actions}
-              host={target}
-              engine={choice.engine}
-              account={DEFAULT_ACCOUNT}
-              value={mcp}
-              who="Each run"
-              onChange={(list) => {
-                setMcp(list);
-                setMcpTouched(true);
-              }}
-            />
-          </div>
-          <div className="automation-field">
-            <span className="automation-label">Schedule</span>
-            <div className="row automation-schedule">
-              <SelectPicker<Schedule["kind"]>
-                label="Schedule type"
-                value={kind}
-                onChange={setKind}
+          <FolderPicker
+            host={target}
+            home={home}
+            workspace={workspace}
+            value={cwd}
+            recent={recent}
+            dirs={state.dirs}
+            listDirs={actions.listDirs}
+            onChange={(f) => {
+              setCwd(f);
+              setBase("");
+            }}
+          />
+          {isRepo && <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={base} onChange={setBase} />}
+        </Row>
+        <Row className="page-row-stack" label="Runs with" title="Runs with">
+          <RunPicker state={state} host={target} value={choice} onChange={setChoice} />
+          <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
+        </Row>
+      </Group>
+      <Group
+        title="Schedule"
+        footer={
+          kind === "manual"
+            ? "Start it with Run now, or from a script."
+            : `${describeSchedule(schedule, window)}, in ${hostName(state, target)}'s time zone. A run missed while Crew was off starts once it is back.`
+        }
+      >
+        <Row className="page-row-stack" label="Runs" title="Runs">
+          <SelectPicker<Schedule["kind"]> label="Schedule type" value={kind} onChange={setKind} options={KINDS} />
+          {kind === "interval" && (
+            <>
+              <input aria-label="Repeat every" className="field field-number" type="number" min={1} value={every} onChange={(e) => setEvery(e.target.value)} />
+              <SelectPicker<"minutes" | "hours">
+                label="Repeat unit"
+                value={unit}
+                onChange={setUnit}
                 options={[
-                  { value: "interval", label: "Every few minutes or hours" },
-                  { value: "daily", label: "Daily" },
-                  { value: "weekly", label: "Weekly" },
-                  { value: "manual", label: "Manual: only when started" },
+                  { value: "minutes", label: "minutes" },
+                  { value: "hours", label: "hours" },
                 ]}
               />
-              {kind === "interval" && (
+            </>
+          )}
+          {kind === "weekly" && <SelectPicker label="Day of the week" value={day} onChange={setDay} options={DAYS.map((label, value) => ({ value, label }))} />}
+          {(kind === "daily" || kind === "weekly") && (
+            <>
+              <span className="muted">at</span>
+              {clock("Time", time, setTime)}
+            </>
+          )}
+        </Row>
+        {kind === "interval" && (
+          <Row
+            title="Only between certain hours"
+            below={
+              limited && (
                 <>
-                  <input aria-label="Repeat every" className="field" type="number" min={1} value={every} onChange={(e) => setEvery(e.target.value)} />
-                  <SelectPicker<"minutes" | "hours">
-                    label="Repeat unit"
-                    value={unit}
-                    onChange={setUnit}
-                    options={[
-                      { value: "minutes", label: "minutes" },
-                      { value: "hours", label: "hours" },
-                    ]}
-                  />
-                </>
-              )}
-              {kind === "weekly" && (
-                <SelectPicker label="Day of the week" value={day} onChange={setDay} options={DAYS.map((label, value) => ({ value, label }))} />
-              )}
-              {(kind === "daily" || kind === "weekly") && (
-                <input
-                  aria-label="Time"
-                  className="field"
-                  type="text"
-                  placeholder="HH:MM"
-                  maxLength={5}
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              )}
-            </div>
-            {kind === "interval" && (
-              <>
-                <div className="row automation-schedule">
-                  <label className="check">
-                    <input type="checkbox" checked={limited} onChange={(e) => setLimited(e.target.checked)} />
-                    Only between
-                  </label>
-                  {limited && (
-                    <div className="row">
-                      <input
-                        aria-label="Window start"
-                        className="field"
-                        type="text"
-                        placeholder="HH:MM"
-                        maxLength={5}
-                        value={start}
-                        onChange={(e) => setStart(e.target.value)}
-                      />
-                      <span className="muted">and</span>
-                      <input
-                        aria-label="Window end"
-                        className="field"
-                        type="text"
-                        placeholder="HH:MM"
-                        maxLength={5}
-                        value={end}
-                        onChange={(e) => setEnd(e.target.value)}
-                      />
-                    </div>
-                  )}
-                </div>
-                {limited && (
-                  <>
-                    <div className="row automation-days" role="group" aria-label="Window start days">
+                  <div className="automation-window">
+                    {clock("Window start", start, setStart)}
+                    <span className="muted">to</span>
+                    {clock("Window end", end, setEnd)}
+                    <div className="day-picks" role="group" aria-label="Window start days">
                       {DAYS.map((d, i) => (
                         <button
                           type="button"
                           key={d}
-                          className="btn-text"
+                          className="btn-icon"
                           aria-label={`Window starts on ${d}`}
+                          title={d}
                           aria-pressed={days.includes(i)}
-                          onClick={() => setDays(days.includes(i) ? days.filter((day) => day !== i) : [...days, i].sort())}
+                          onClick={() => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort())}
                         >
-                          {d.slice(0, 3)}
+                          {d[0]}
                         </button>
                       ))}
                     </div>
-                    <span className="muted small">
-                      {days.length ? "Selected days" : "Every day"}; days name when the window starts, including overnight runs.
-                    </span>
-                  </>
-                )}
-              </>
-            )}
-            <span className="muted small">
-              {kind === "manual"
-                ? "Runs only when started, with Run now or by a script."
-                : `${describeSchedule(schedule, window)}, in ${hostName(state, target)}'s local time zone. A run missed while Crew was off starts once when it is back${window ? ", only inside the window" : ""}.`}
-            </span>
-          </div>
-          <div className="automation-field">
-            <span className="automation-label">Skip a run</span>
-            <label className="check">
-              <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
-              While the previous run is still going
-            </label>
-            <div className="row automation-limits">
-              <label>
-                When 5-hour usage is above
-                <input
-                  aria-label="5-hour usage limit percent"
-                  className="field"
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder={caps.fiveHour ? "no limit" : "n/a"}
-                  disabled={!caps.fiveHour}
-                  value={caps.fiveHour ? fiveHour : ""}
-                  onChange={(e) => setFiveHour(e.target.value)}
-                />
-                %
-              </label>
-              <label>
-                {caps.weekLabel}
-                <input
-                  aria-label={choice.engine === "grok" ? "Credit usage limit percent" : "Weekly usage limit percent"}
-                  className="field"
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder={caps.week ? "no limit" : "n/a"}
-                  disabled={!caps.week}
-                  value={caps.week ? week : ""}
-                  onChange={(e) => setWeek(e.target.value)}
-                />
-                %
-              </label>
-            </div>
-            <span className="muted small">{caps.note}</span>
-          </div>
-          {(error || problem) && (
-            <div className="small automation-reason" role="alert">
-              {error ?? problem}
-            </div>
-          )}
-          <div className="form-actions">
-            {editing && confirmDelete ? (
-              <>
-                <span className="muted small">Its runs stay as sessions.</span>
-                <button
-                  type="button"
-                  className="btn danger"
-                  onClick={() => {
-                    actions.deleteAutomation(host0, existing!.id);
-                    actions.go({ page: "automations" });
-                  }}
-                >
-                  Confirm delete
-                </button>
-                <button type="button" className="btn-text" onClick={() => setConfirmDelete(false)}>
-                  Keep it
-                </button>
-              </>
-            ) : (
-              <>
-                {editing && (
-                  <button type="button" className="btn-text danger" aria-label="Delete automation" onClick={() => setConfirmDelete(true)}>
-                    Delete<span className="action-detail"> automation</span>
-                  </button>
-                )}
-                <span className="spacer" />
-                <button type="button" className="btn-text" onClick={() => actions.go({ page: "automations" })}>
-                  Cancel
-                </button>
-                <button type="button" className="btn-primary" disabled={!!problem || saving || !state.connected} onClick={() => void save()}>
-                  {saving ? "Saving" : "Save automation"}
-                </button>
-              </>
-            )}
-          </div>
+                  </div>
+                  <span className="page-row-detail">
+                    {days.length ? "On the days you picked, counted from when the window starts." : "Every day. Pick days to narrow it."}
+                  </span>
+                </>
+              )
+            }
+          >
+            <Switch label="Only between certain hours" on={limited} onChange={setLimited} />
+          </Row>
+        )}
+      </Group>
+      <Group title="Skip a run" footer={caps.note}>
+        <Row title="While the last one is still going">
+          <Switch label="Skip while the previous run is still going" on={skip} onChange={setSkip} />
+        </Row>
+        {caps.fiveHour && <Row title="When 5-hour usage is above">{limit("5-hour usage limit percent", fiveHour, setFiveHour)}</Row>}
+        {caps.week && (
+          <Row title={caps.weekLabel}>{limit(choice.engine === "grok" ? "Credit usage limit percent" : "Weekly usage limit percent", week, setWeek)}</Row>
+        )}
+      </Group>
+      <ConnectorPicker
+        state={state}
+        actions={actions}
+        host={target}
+        engine={choice.engine}
+        account={DEFAULT_ACCOUNT}
+        value={mcp}
+        who="Each run"
+        onChange={(list) => {
+          setMcp(list);
+          setMcpTouched(true);
+        }}
+      />
+      {(changed || error) && (
+        <div className="page-save">
+          <span className={`page-save-note small ${error ? "bad" : "muted"}`} role={error ? "alert" : "status"}>
+            {error ?? problem}
+          </span>
+          <button type="button" className="btn-text" onClick={leave}>
+            Cancel
+          </button>
+          <button type="button" className="btn-primary" disabled={!!problem || saving || !changed || !state.connected} onClick={() => void save()}>
+            {saving ? "Saving" : editing ? "Save" : "Create automation"}
+          </button>
         </div>
-      </div>
-    </div>
+      )}
+    </Page>
   );
 }

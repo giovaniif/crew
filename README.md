@@ -197,7 +197,7 @@ Crew drives the CLIs installed on each host using their own logins. Add multiple
 
 ### 2. Add a Remote Linux Server (`x64` / `arm64`)
 
-Open **Hosts → Add host**, enter `you@your-server` (SSH key or Tailscale SSH), and click **Install Crew**.
+Open **Settings → Hosts → Add host**, enter `you@your-server` (SSH key or Tailscale SSH), and click **Install Crew**.
 
 Or install directly on any Linux host:
 

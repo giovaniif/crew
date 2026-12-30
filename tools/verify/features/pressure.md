@@ -5,7 +5,7 @@ under `YARD_MIN_FREE_GB`: the same rule that holds the queue) yardd records
 an episode. Swap at least 90% full is noted beside low memory and is never
 an overload by itself. The episode keeps its peaks and the top sessions and
 stray processes at its worst sample. Nothing is shown over a page: an
-overloaded host is told on its System tab, where the episode going on is
+overloaded host is told on its card in Settings, Hosts, where the episode going on is
 listed with its peaks and top use, each session linking to its conversation.
 A running turn quiet for 5 minutes meanwhile gets a note in its thread. Closed
 episodes are listed there too. Nothing is stopped automatically.
@@ -38,11 +38,11 @@ yv iso down
 
 Viewports: both
 Nothing over the page while the host has room, even with a turn running: no
-banner, no note, and no episode on the System tab.
+banner, no note, and no overload on the host's card.
 
 ```sh
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.thread","text":"Echo:"},{"wait":3500},{"expect":"css:.pressure-banner","count":0},{"expect":"css:.stall-note","count":0},{"shot":"calm"}]'
-yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":"css:.pressure-episode","count":0},{"shot":"calm-system"}]'
+yv drive hosts --steps '[{"expect":"role:region:iso-host","text":"None in 7 days"},{"shot":"calm-hosts"}]'
 ```
 
 ### full-swap-on-a-calm-host
@@ -55,7 +55,7 @@ is recorded.
 
 ```sh
 printf '{"cpu":12,"load":1.3,"swapUsed":4276183040,"swapTotal":4294963200}' > "$(v readings)"
-yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":"css:.host-system","text":"4.0 of 4.0 GB used"},{"wait":3500},{"expect":"css:.pressure-banner","count":0},{"expect":"css:.pressure-now","count":0},{"expect":"css:.pressure-episode","count":0},{"expect":"css:.host-system","text":"Healthy"},{"shot":"swap-full-calm"}]'
+yv drive hosts --steps '[{"wait":3500},{"expect":"css:.pressure-banner","count":0},{"expect":"role:region:iso-host","text":"None in 7 days"},{"expect":"role:region:iso-host","text":"Healthy"},{"shot":"swap-full-calm"}]'
 test ! -e "$(v data)/pressure.json"
 printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
 ```
@@ -63,28 +63,29 @@ printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
 ### overload-is-told-on-the-system-tab
 
 Viewports: both
-CPU at 99% on the host: nothing stands over the page, and the System tab says so
-— the episode going on, its peak, the session using the most CPU and a link to
-its conversation.
+CPU at 99% on the host: nothing stands over the page, and the host's card says
+so. It names the heaviest sessions with a Stop each, and Overloads lists the
+episode going on, its peak, the session using the most CPU and a link to its
+conversation.
 
 ```sh
 printf '{"cpu":99,"load":140,"swapUsed":0,"swapTotal":0,"sessions":{"%s":{"cpu":800,"mem":9663676416}}}' "$(v busy)" > "$(v readings)"
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.pressure-banner","count":0},{"shot":"no-banner"}]'
-yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":{"css":".pressure-episode"},"text":"Now"},{"expect":{"css":".pressure-tops","hasText":"8.0 cores, 9.0 GB"}},{"expect":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"eval":"(() => { document.querySelector(\".pressure-history\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"system-tab"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"expect":"css:.thread","text":"[slow] TEST-busy build"}]'
+yv drive hosts --steps '[{"expect":"role:region:iso-host","text":"Under pressure"},{"expect":"role:button:Stop [slow] TEST-busy build"},{"click":{"css":".btn[aria-expanded=false]","within":"role:region:iso-host"}},{"expect":{"css":".pressure-episode"},"text":"Now"},{"expect":{"css":".pressure-tops","hasText":"8.0 cores, 9.0 GB"}},{"expect":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"eval":"(() => { document.querySelector(\".pressure-list\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"system-tab"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"expect":"css:.thread","text":"[slow] TEST-busy build"}]'
 ```
 
 ### stop-from-the-sessions-own-thread
 
 Viewports: desktop
 While the host stays overloaded, the session's own Stop works from its thread
-(the way in is the System tab's link): the turn ends, the Stop goes, and no
+(the way in is the link under Overloads): the turn ends, the Stop goes, and no
 page carries a banner.
 
 ```sh
 # Whatever the setup's turn is doing, this recipe needs its own.
 yv api '{"op":"session.interrupt","sessionId":"{{busy}}"}' >/dev/null 2>&1 || true
 yv api '{"op":"session.send","sessionId":"{{busy}}","text":"[slow] TEST-stop me under pressure"}' --wait '{"op":"event","sessionId":"{{busy}}","event":{"type":"assistant_delta"}}'
-yv drive hosts --viewport desktop --steps '[{"expect":"css:.pressure-banner","count":0},{"click":"role:tab:System"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"expect":"role:button:Stop"},{"click":"role:button:Stop"},{"expect":"role:button:Stop","count":0}]'
+yv drive hosts --viewport desktop --steps '[{"expect":"css:.pressure-banner","count":0},{"click":{"css":".btn[aria-expanded=false]","within":"role:region:iso-host"}},{"click":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"expect":"role:button:Stop"},{"click":"role:button:Stop"},{"expect":"role:button:Stop","count":0}]'
 yv state --expect '{"sessions":[{"id":"{{busy}}","status":"idle"}]}'
 ```
 
@@ -99,33 +100,33 @@ printf '{"cpu":99,"load":140,"swapUsed":0,"swapTotal":0,"sessions":{"%s":{"cpu":
 # Whatever the setup's turn is doing, this recipe needs its own.
 yv api '{"op":"session.interrupt","sessionId":"{{busy}}"}' >/dev/null 2>&1 || true
 yv api '{"op":"session.send","sessionId":"{{busy}}","text":"[slow] TEST-quiet under pressure"}' --wait '{"op":"event","sessionId":"{{busy}}","event":{"type":"assistant_delta"}}'
-yv drive 'session:{{busy}}' --steps '[{"wait":2500},{"expect":"css:.stall-note","text":"the host is overloaded"},{"expect":"css:.stall-note","text":"CPU 99% busy"},{"shot":"stalled"},{"click":"role:button:See Hosts"},{"expect":"role:tab:System","text":"System"}]'
+yv drive 'session:{{busy}}' --steps '[{"wait":2500},{"expect":"css:.stall-note","text":"the host is overloaded"},{"expect":"css:.stall-note","text":"CPU 99% busy"},{"shot":"stalled"},{"click":"role:button:See Hosts"},{"expect":{"css":"[role=tab][aria-selected=true]"},"text":"Hosts"}]'
 yv state --expect '{"sessions":[{"id":"{{busy}}","status":"running"}]}'
 ```
 
 ### history-on-the-system-tab
 
 Viewports: both
-Calm again: the episode is listed on the System tab with its peaks and top use,
+Calm again: the episode is listed under Overloads with its peaks and top use,
 the session linking to its conversation, and nothing stands over a page.
 
 ```sh
 printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
-yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":{"css":".pressure-episode","hasText":"CPU 99% busy"}},{"expect":"css:.pressure-now","count":0},{"expect":"css:.pressure-banner","count":0},{"expect":{"css":".pressure-tops","hasText":"8.0 cores, 9.0 GB"}},{"eval":"(() => { document.querySelector(\".pressure-history\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"history"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"expect":"css:.thread","text":"[slow] TEST-busy build"}]'
+yv drive hosts --steps '[{"click":{"css":".btn[aria-expanded=false]","within":"role:region:iso-host"}},{"expect":{"css":".pressure-episode","hasText":"CPU 99% busy"}},{"expect":"css:.pressure-now","count":0},{"expect":"css:.pressure-banner","count":0},{"expect":{"css":".pressure-tops","hasText":"8.0 cores, 9.0 GB"}},{"eval":"(() => { document.querySelector(\".pressure-list\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"history"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-busy build"}},{"expect":"css:.thread","text":"[slow] TEST-busy build"}]'
 ```
 
 ### a-stray-process-is-named
 
 Viewports: both
 The worst user belongs to no session (here a `sleep` the recipe started):
-nothing stands over a page, and the System tab lists it with its pid as not a
+nothing stands over a page, and Overloads lists it with its pid as not a
 session, with no link (there is no conversation to open).
 
 ```sh
 sleep 600 >/dev/null 2>&1 &
 yv var set stray "$!"
 printf '{"cpu":99,"load":140,"swapUsed":0,"swapTotal":0,"procs":{"%s":{"cpu":2400,"mem":4294967296}}}' "$(v stray)" > "$(v readings)"
-yv drive hosts --steps '[{"expect":"css:.pressure-banner","count":0},{"click":"role:tab:System"},{"expect":{"css":".pressure-episode","hasText":"Now"},"text":"not a session"},{"expect":{"css":".pressure-episode"},"text":"sleep"},{"expect":{"css":".pressure-episode .pressure-session","hasText":"sleep"},"count":0},{"eval":"(() => { document.querySelector(\".pressure-history\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"stray"}]'
+yv drive hosts --steps '[{"expect":"css:.pressure-banner","count":0},{"click":{"css":".btn[aria-expanded=false]","within":"role:region:iso-host"}},{"expect":{"css":".pressure-episode","hasText":"Now"},"text":"not a session"},{"expect":{"css":".pressure-episode"},"text":"sleep"},{"expect":{"css":".pressure-episode .pressure-session","hasText":"sleep"},"count":0},{"eval":"(() => { document.querySelector(\".pressure-list\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"stray"}]'
 printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
 ```
 
@@ -133,7 +134,7 @@ printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
 
 Viewports: both
 Each yardd records its own. A remote host overloaded: nothing stands over the
-hub's pages, and that host's System tab lists the episode with the session
+hub's pages, and that host's card lists the episode with the session
 linking to its conversation through the hub.
 
 ```sh
@@ -144,7 +145,7 @@ yv api '{"op":"host.add","name":"TEST-remote","kind":"direct","url":"ws://127.0.
 yv api '{"op":"session.create","host":"{{remote_id}}","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{remote_work}}","text":"[slow] TEST-remote hog"}' --wait '{"op":"created"}' --save rsid=sessionId
 printf '{"cpu":99,"load":99,"swapUsed":0,"swapTotal":0,"sessions":{"%s":{"cpu":600,"mem":5368709120}}}' "$(v rsid | sed 's/.*~//')" > "$(v remote_readings)"
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.pressure-banner","count":0},{"shot":"no-banner"}]'
-yv drive hosts --steps '[{"expect":"css:.pressure-banner","count":0},{"click":"role:button:Select TEST-remote"},{"click":"role:tab:System"},{"expect":{"css":".pressure-episode","hasText":"Now"},"text":"[slow] TEST-remote hog"},{"eval":"(() => { document.querySelector(\".pressure-history\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"remote"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-remote hog"}},{"expect":"css:.thread","text":"[slow] TEST-remote hog"}]'
+yv drive hosts --steps '[{"expect":"css:.pressure-banner","count":0},{"click":{"css":".btn[aria-expanded=false]","within":"role:region:TEST-remote"}},{"expect":{"css":".pressure-episode","hasText":"Now"},"text":"[slow] TEST-remote hog"},{"eval":"(() => { document.querySelector(\".pressure-list\").scrollIntoView({ block: \"start\" }); return true; })()","equals":true},{"shot":"remote"},{"click":{"css":".pressure-session","hasText":"[slow] TEST-remote hog"}},{"expect":"css:.thread","text":"[slow] TEST-remote hog"}]'
 printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v remote_readings)"
 yv api '{"op":"host.remove","hostId":"{{remote_id}}"}' --wait '{"op":"hosts"}'
 yv iso down --name map-pressure-remote
@@ -152,7 +153,7 @@ yv iso down --name map-pressure-remote
 
 ## Gotchas
 
-- An overload is not announced over a page: the System tab is where it is
+- An overload is not announced over a page: the host's card is where it is
   said, with each session linking to its conversation. A session is stopped
   with its own Stop (`session.interrupt`) in its header; memory held by an
   idle session's processes is stopped from its Processes tab.

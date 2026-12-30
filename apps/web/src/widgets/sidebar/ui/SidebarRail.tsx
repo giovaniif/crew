@@ -31,6 +31,7 @@ export function SidebarRail({
   const { route } = state;
   const approvals = approvalCount(state.sessions, state.agents);
   const runsMark = runsAttention(Object.values(state.sessions).filter(hiddenFromSidebar));
+  const inSettings = route.page === "settings" || route.page === "hosts" || route.page === "subscriptions";
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
   const asksConnector = Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome));
   const listed = [...layout.pinned, ...layout.ungrouped, ...layout.groups.flatMap((g) => g.sessions)];
@@ -89,7 +90,7 @@ export function SidebarRail({
             <button type="button" className="rail-item" aria-label="Import" title="Import" onClick={onImport}>
               <Icon d={IMPORT} size={17} />
             </button>
-            {place("Settings", GEAR, { page: "settings" }, route.page === "settings")}
+            {place("Settings", GEAR, { page: "settings" }, inSettings)}
           </>
         )}
       </div>

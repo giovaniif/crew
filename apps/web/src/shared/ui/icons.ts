@@ -41,3 +41,5 @@ export const OUT = "M14 5h5v5M19 5l-8 8M11 6H6v12h12v-5";
 export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
 export const SLACK_MARK = "M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15";
+export const PLAY = "M7 5v14l11-7Z";
+export const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";

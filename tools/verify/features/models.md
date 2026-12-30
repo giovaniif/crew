@@ -1,7 +1,8 @@
 # Models, efforts and permission modes
 
-The composer's model button lists the current engine's models (each other
-engine folded into a row of its own) and the current model's efforts.
+The composer has one dropdown for engine, account, model, effort and speed: a
+tab per engine, that engine's accounts when there is more than one, its
+models, then the current model's efforts and speeds.
 Same-engine switches apply from the next turn, and so does a Codex speed. Picking another
 engine's model asks to hand off, then starts a new session in the same folder
 with a brief of the work so far. The permission picker (Ask first, Accept
@@ -32,20 +33,20 @@ with its name and efforts from the local API catalog.
 yv iso up --name map-opencode-v2 --env YARD_TEST_OPENCODE_V2=1
 trap 'yv iso down --name map-opencode-v2 >/dev/null' EXIT
 STEPS='[
-  {"click":"css:.account-trigger"},
-  {"expect":"role:menuitemradio:OpenCode · Default","enabled":true},
-  {"shot":"opencode-account"},
-  {"press":"Escape"},
   {"click":"css:.model-trigger"},
-  {"click":"role:button:OpenCode · 2 models"},
-  {"click":"role:button:OpenCode Go · 1 model"},
-  {"click":{"role":"button","name":"Fake Go","exact":true}},
+  {"click":"role:tab:OpenCode"},
+  {"expect":"role:group:OpenCode Go"},
+  {"shot":"opencode-models"},
+  {"click":{"role":"menuitemradio","name":"Fake Go","exact":true}},
+  {"press":"Escape"},
   {"eval":"(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
   {"expect":"role:button:Model Fake Go (OpenCode Go)"},
-  {"click":{"css":"button[aria-label^=\"Effort\"]"}},
-  {"click":"role:menuitemradio:Default"},
-  {"click":"role:button:Effort Default"},
-  {"click":"role:menuitemradio:High"},
+  {"click":"css:.model-trigger"},
+  {"click":{"role":"button","name":"Default","exact":true,"within":"role:group:Effort"}},
+  {"expect":"css:.model-trigger","text":"Default"},
+  {"click":{"role":"button","name":"High","exact":true,"within":"role:group:Effort"}},
+  {"expect":"css:.model-trigger","text":"High"},
+  {"press":"Escape"},
   {"shot":"opencode-go-selected"},
   {"press":"Escape"},
   {"fill":"label:Message","value":"TEST-OpenCode Go"},
@@ -67,7 +68,7 @@ full label can wrap in the mate editor.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-OpenCode mate","engine":"opencode","model":"opencode-go/deepseek-v4.1-flash-1017-extended-context-preview","effort":"high","permission":"full"}}' --wait '{"op":"agent.saved"}'
-OPEN='{"click":"css:.agent-card[aria-label=\"TEST-OpenCode mate\"] .agent-message"}'
+OPEN='{"click":"role:button:Message TEST-OpenCode mate"}'
 yv drive agents --viewport desktop --out .verify/opencode-picker-desktop --steps "[$OPEN,
   {\"eval\":\"document.querySelector('.composer').style.width = '560px'\"},
   {\"shot\":\"composer\"},
@@ -75,7 +76,7 @@ yv drive agents --viewport desktop --out .verify/opencode-picker-desktop --steps
   {\"expect\":\"role:button:Full access\"},
   {\"expect\":\"css:.composer-setup\",\"count\":0},
   {\"click\":\"css:.model-trigger\"},
-  {\"expect\":\"role:dialog:Model\"},
+  {\"expect\":\"role:dialog:Model, account and effort\"},
   {\"shot\":\"model-picker\"}]"
 yv drive agents --viewport mobile --out .verify/opencode-picker-mobile --steps "[$OPEN,
   {\"click\":\"role:button:Mate setup\"},
@@ -85,34 +86,37 @@ yv drive agents --viewport mobile --out .verify/opencode-picker-mobile --steps "
   {\"shot\":\"mate-setup\"}]"
 yv drive agents --viewport mobile --steps '[
   {"click":"role:button:Edit: TEST-OpenCode mate"},
-  {"expect":"css:.automation-pickers .model-trigger"},
-  {"eval":"(() => { const b = document.querySelector(\".automation-pickers .model-trigger\"); return b.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()","equals":true},
+  {"expect":"css:.page .model-trigger"},
+  {"eval":"(() => { const b = document.querySelector(\".page .model-trigger\"); return b.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()","equals":true},
   {"shot":"mate-editor"}]'
 ```
 
 ### model-list-scrolls-under-the-header
 
 Viewports: both
-A ten-model Codex catalog scrolls inside the picker. The speed control stays in
-place while scrolling, and reopening the picker shows the selected model.
+A ten-model Codex catalog scrolls inside the dropdown. The engines above it and
+the effort and speed under it stay in place while it scrolls, and reopening the
+dropdown shows the selected model.
 
 ```sh
 STEPS='[
   {"click":"role:button:Model Fake Fast"},
-  {"expect":"role:button:Speed Standard","inViewport":true},
-  {"eval":"(() => { const list = document.querySelector(\".model-popover\"); return list.scrollHeight - list.clientHeight >= 36; })()","equals":true},
-  {"eval":"(() => { const list = document.querySelector(\".model-popover\"); return list.offsetWidth - list.clientWidth >= 6; })()","equals":true},
-  {"eval":"window.modelHeadingTop = document.querySelector(\".model-panel .popover-heading\").getBoundingClientRect().top"},
+  {"expect":"role:group:Codex speed","inViewport":true},
+  {"eval":"(() => { const list = document.querySelector(\".run-models\"); return list.scrollHeight - list.clientHeight >= 36; })()","equals":true},
+  {"eval":"(() => { const list = document.querySelector(\".run-models\"); return list.offsetWidth - list.clientWidth >= 6; })()","equals":true},
+  {"eval":"window.enginesTop = document.querySelector(\".run-engines\").getBoundingClientRect().top; true","equals":true},
   {"shot":"model-list-top"},
   {"press":"End"},
-  {"eval":"(() => { const list = document.querySelector(\".model-popover\"); const panel = list.closest(\".model-panel\"); return list.scrollTop > 0 && panel.scrollTop === 0 && panel.querySelector(\".popover-heading\").getBoundingClientRect().top === window.modelHeadingTop; })()","equals":true},
-  {"expect":"role:button:Speed Standard","inViewport":true},
+  {"eval":"(() => { const list = document.querySelector(\".run-models\"); return list.scrollTop > 0 && list.closest(\".run-panel\").scrollTop === 0 && document.querySelector(\".run-engines\").getBoundingClientRect().top === window.enginesTop; })()","equals":true},
+  {"expect":"role:group:Effort","inViewport":true},
+  {"expect":"role:group:Codex speed","inViewport":true},
   {"shot":"model-list-bottom"},
-  {"click":{"role":"button","name":"Fake Option 8","exact":true}},
+  {"click":{"role":"menuitemradio","name":"Fake Option 8","exact":true}},
+  {"press":"Escape"},
   {"click":"role:button:Model Fake Option 8"},
-  {"eval":"(() => { const list = document.querySelector(\".model-popover\"); const row = list.querySelector(\"[aria-current=true]\").getBoundingClientRect(); const clip = list.getBoundingClientRect(); return list.scrollTop > 0 && row.top >= clip.top - 1 && row.bottom <= clip.bottom + 1; })()","equals":true},
+  {"eval":"(() => { const list = document.querySelector(\".run-models\"); const row = list.querySelector(\"[aria-checked=true]\").getBoundingClientRect(); const clip = list.getBoundingClientRect(); return list.scrollTop > 0 && row.top >= clip.top - 1 && row.bottom <= clip.bottom + 1; })()","equals":true},
   {"press":"Home"},
-  {"click":{"role":"button","name":"Fake Fast","exact":true}}
+  {"click":{"role":"menuitemradio","name":"Fake Fast","exact":true}}
 ]'
 yv drive 'session:{{sid_echo}}' --viewport desktop --show-scrollbars --steps "$STEPS"
 yv drive 'session:{{sid_echo}}' --viewport mobile --show-scrollbars --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
@@ -121,42 +125,34 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --show-scrollbars --steps "$(j
 ### opencode-catalog-is-compact-and-searchable
 
 Viewports: both
-OpenCode's large catalog has readable labels and provider folds. A filter pinned
-above the scrolling list searches every provider, and a model with variants gets
-its own Default/Low/High/Max effort menu.
+OpenCode's large catalog has readable labels grouped by provider. A filter
+pinned above the scrolling list searches every provider, and a model with
+variants offers its own Default/Low/High/Max efforts.
 
 ```sh
 STEPS='[
-  {"click":"css:.account-trigger"},
-  {"click":{"role":"menuitemradio","name":"OpenCode · Default"}},
-  {"click":"role:button:Model Fake Free (OpenCode)"},
+  {"click":"css:.model-trigger"},
+  {"click":"role:tab:OpenCode"},
   {"expect":"label:Filter models","inViewport":true},
-  {"expect":"role:button:OpenAI · 3 models"},
-  {"eval":"!document.querySelector(\".model-popover\").textContent.includes(\"opencode/gpt-5.5\")","equals":true},
-  {"shot":"opencode-providers"},
-  {"fill":"label:Filter models","value":"terra"},
-  {"expect":"css:.model-popover .picker-model","count":1},
-  {"expect":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
-  {"expect":"css:.provider-fold","count":0},
-  {"hover":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
-  {"eval":"(() => { const row = document.querySelector(\".model-popover .picker-model\"); return Math.abs(row.getBoundingClientRect().width - row.parentElement.getBoundingClientRect().width) < 1; })()","equals":true},
-  {"click":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
-  {"eval":"(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
-  {"expect":"role:button:Model GPT 5.6 Terra (OpenCode)"},
-  {"click":{"css":"button[aria-label^=\"Effort\"]"}},
-  {"expect":"role:menuitemradio:Low"},
-  {"expect":"role:menuitemradio:High"},
-  {"expect":"role:menuitemradio:Max"},
-  {"click":"role:menuitemradio:High"},
-  {"expect":"role:button:Effort High"},
-  {"click":"role:button:Model GPT 5.6 Terra (OpenCode)"},
+  {"expect":"role:group:OpenAI"},
+  {"eval":"!document.querySelector(\".run-models\").textContent.includes(\"opencode/gpt-5.5\")","equals":true},
+  {"eval":"window.filterTop = document.querySelector(\".picker-filter\").getBoundingClientRect().top; const list = document.querySelector(\".run-models\"); list.scrollTop = list.scrollHeight; true","equals":true},
+  {"eval":"document.querySelector(\".picker-filter\").getBoundingClientRect().top === window.filterTop && document.querySelector(\".run-models\").scrollTop > 0","equals":true},
+  {"shot":"opencode-filter-pinned"},
   {"fill":"label:Filter models","value":"no such model"},
-  {"expect":"css:.model-popover","text":"No models match"},
-  {"fill":"label:Filter models","value":""},
-  {"click":{"role":"button","name":"Codex · 10 models","exact":true}},
-  {"eval":"window.filterTop = document.querySelector(\".picker-filter\").getBoundingClientRect().top; const list = document.querySelector(\".model-popover\"); list.scrollTop = list.scrollHeight; true","equals":true},
-  {"eval":"document.querySelector(\".picker-filter\").getBoundingClientRect().top === window.filterTop && document.querySelector(\".model-popover\").scrollTop > 0","equals":true},
-  {"shot":"opencode-filter-pinned"}
+  {"expect":"css:.run-models","text":"No models match"},
+  {"fill":"label:Filter models","value":"terra"},
+  {"expect":"css:.run-models [role=menuitemradio]","count":1},
+  {"hover":"role:menuitemradio:GPT 5.6 Terra"},
+  {"eval":"(() => { const row = document.querySelector(\".run-models [role=menuitemradio]\"); return Math.abs(row.getBoundingClientRect().width - row.parentElement.getBoundingClientRect().width) < 1; })()","equals":true},
+  {"shot":"opencode-filtered"},
+  {"click":"role:menuitemradio:GPT 5.6 Terra"},
+  {"expect":{"role":"button","name":"Low","exact":true,"within":"role:group:Effort"}},
+  {"expect":{"role":"button","name":"Max","exact":true,"within":"role:group:Effort"}},
+  {"click":{"role":"button","name":"High","exact":true,"within":"role:group:Effort"}},
+  {"press":"Escape"},
+  {"eval":"(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
+  {"expect":"role:button:Model GPT 5.6 Terra (OpenCode), High"}
 ]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
@@ -167,23 +163,23 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"cl
 Choosing Fake Deep in a Codex session saves the new model.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":{"role":"button","name":"Fake Deep","exact":true}},{"press":"Escape"},{"expect":"role:button:Fake Deep"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":{"role":"menuitemradio","name":"Fake Deep","exact":true}},{"press":"Escape"},{"expect":"role:button:Fake Deep"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_echo}}","model":"fake-deep"}]}'
 ```
 
-### effort-is-its-own-chip
+### effort-in-the-model-dropdown
 
 Viewports: both
-Effort is a chip of its own next to the model's: the model chip and its menu
-show models only, the effort chip opens a menu of the model's efforts, and
-picking one changes the session's effort, kept by yardd across a reload (the
-session keeps its model). It uses a session of its own on Fake Fast (Low or
-High).
+Model, account and effort share one dropdown, and its button reads all of
+them. Picking an effort changes the session's effort and keeps the dropdown
+open; yardd keeps it across a reload and the session keeps its model. It uses
+a session of its own on Fake Fast (Low or High).
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","text":"TEST-effort chip"}' --wait '{"op":"created"}' --save effort_sid=sessionId
-yv drive 'session:TEST-effort chip' --viewport desktop --steps '[{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":".model-popover .picker-item","hasText":"Fake Fast"}},{"expect":{"css":".model-popover .picker-head","hasText":"Effort"},"count":0},{"press":"Escape"},{"click":"role:button:Effort Low"},{"expect":"role:menuitemradio:High"},{"shot":"effort-menu"},{"click":"role:menuitemradio:High"},{"expect":"role:button:Effort High"},{"expect":"role:button:Model Fake Fast"},{"reload":true},{"expect":"role:button:Effort High"},{"click":"role:button:Effort High"},{"click":"role:menuitemradio:Low"},{"expect":"role:button:Effort Low"}]'
-yv drive 'session:TEST-effort chip' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":".model-popover .picker-item","hasText":"Fake Fast"}},{"expect":{"css":".model-popover .picker-head","hasText":"Effort"},"count":0},{"press":"Escape"},{"click":"role:button:Effort Low"},{"expect":"role:menuitemradio:High"},{"shot":"effort-menu"},{"click":"role:menuitemradio:High"},{"expect":"role:button:Effort High"},{"expect":"role:button:Model Fake Fast"},{"reload":true},{"click":"role:button:Session setup"},{"expect":"role:button:Effort High"},{"click":"role:button:Effort High"},{"click":"role:menuitemradio:Low"},{"expect":"role:button:Effort Low"}]'
+yv drive 'session:TEST-effort chip' --viewport desktop --steps '[{"expect":"role:button:Model Fake Fast, Low"},{"expect":"css:.model-trigger","count":1},{"click":"css:.model-trigger"},{"expect":{"css":"[aria-label=\"Effort\"] [aria-pressed=true]"},"text":"Low"},{"shot":"effort"},{"click":{"role":"button","name":"High","exact":true,"within":"role:group:Effort"}},{"expect":"role:group:Effort"},{"press":"Escape"},{"expect":"role:button:Model Fake Fast, High"},{"reload":true},{"expect":"role:button:Model Fake Fast, High"},{"click":"css:.model-trigger"},{"click":{"role":"button","name":"Low","exact":true,"within":"role:group:Effort"}},{"press":"Escape"},{"expect":"role:button:Model Fake Fast, Low"}]'
+yv drive 'session:TEST-effort chip' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"expect":"role:button:Model Fake Fast, Low"},{"expect":"css:.model-trigger","count":1},{"click":"css:.model-trigger"},{"expect":{"css":"[aria-label=\"Effort\"] [aria-pressed=true]"},"text":"Low"},{"shot":"effort"},{"click":{"role":"button","name":"High","exact":true,"within":"role:group:Effort"}},{"expect":"role:group:Effort"},{"press":"Escape"},{"expect":"role:button:Model Fake Fast, High"},{"reload":true},{"click":"role:button:Session setup"},{"expect":"role:button:Model Fake Fast, High"},{"click":"css:.model-trigger"},{"click":{"role":"button","name":"Low","exact":true,"within":"role:group:Effort"}},{"press":"Escape"},{"expect":"role:button:Model Fake Fast, Low"}]'
+yv state --full | jq -e --arg id "$(v effort_sid)" '.snapshot.sessions[] | select(.id == $id) | .model == "fake-fast" and .effort == "low"'
 ```
 
 ### permission-mode
@@ -201,7 +197,7 @@ Picking a Claude model asks first; "Hand off" starts a Claude session with the
 same title in the same folder.
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":{"css":".picker-fold"}},{"click":{"role":"button","name":"Haiku 5.5","exact":true}},{"expect":"role:group:Confirm hand-off"},{"click":{"role":"button","name":"Hand off","exact":true}},{"expect":"role:button:Haiku 5.5","timeout":15000}]'
+yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":"role:tab:Claude"},{"expect":"role:dialog:Model, account and effort","text":"Starts a new session"},{"click":{"role":"menuitemradio","name":"Haiku 5.5","exact":true}},{"expect":"role:group:Confirm hand-off"},{"click":{"role":"button","name":"Hand off","exact":true}},{"expect":"role:button:Haiku 5.5","timeout":15000}]'
 yv state --expect '{"sessions":[{"engine":"claude","title":"[edit] TEST-fix the greeting"}]}'
 ```
 
@@ -212,7 +208,7 @@ session: "Handed off from Codex." goes back to the source, "Handed off to
 Claude." goes to the new one.
 
 ```sh
-yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":{"css":".picker-fold"}},{"click":{"role":"button","name":"Sonnet 5.5","exact":true}},{"click":{"role":"button","name":"Hand off","exact":true}},{"expect":"role:button:Sonnet 5.5","timeout":15000},{"expect":{"css":".note","hasText":"Handed off from Codex."}},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Model Fake Fast"},{"expect":"css:.thread","text":"Handed off to Claude."},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Sonnet 5.5"}]'
+yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"Sonnet 5.5","exact":true}},{"click":{"role":"button","name":"Hand off","exact":true}},{"expect":"role:button:Sonnet 5.5","timeout":15000},{"expect":{"css":".note","hasText":"Handed off from Codex."}},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Model Fake Fast"},{"expect":"css:.thread","text":"Handed off to Claude."},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Sonnet 5.5"}]'
 ```
 
 ### hand-off-note-links-survive-a-deleted-sibling
@@ -234,7 +230,7 @@ yv drive new --viewport desktop --steps '[{"click":{"css":".session-row:has-text
 
 Viewports: both
 A Codex model with service tiers (Fake Fast: Fast, Ultrafast) shows a Speed
-button in the model picker's header; Fake Deep has none. A speed picked in a
+row in the model dropdown; Fake Deep has none. A speed picked in a
 session survives a reload and goes to the engine with the next turn
 (`serviceTierForTurn`, read back from the fake's turn log); switching to a
 model without tiers drops it, so the next turn goes at Standard. On the New
@@ -243,19 +239,19 @@ viewport uses a session of its own.
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-speed desktop"}' --wait '{"op":"created"}' --save speed_desktop=sessionId
-yv drive 'session:{{speed_desktop}}' --viewport desktop --steps '[{"expect":"css:.thread","text":"Echo: TEST-speed desktop"},{"click":"role:button:Model Fake Fast"},{"click":"role:button:Speed Standard"},{"expect":{"role":"menuitemradio","name":"Standard Default speed"},"text":"Standard"},{"shot":"speed-menu"},{"click":"role:menuitemradio:Fast Higher speed"},{"expect":"role:button:Speed Fast"},{"press":"Escape"},{"reload":true},{"click":"role:button:Model Fake Fast"},{"expect":"role:button:Speed Fast"},{"press":"Escape"},{"fill":"label:Message","value":"TEST-fast turn desktop"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-fast turn desktop"},{"click":"role:button:Model Fake Fast"},{"click":{"role":"button","name":"Fake Deep","exact":true}},{"press":"Escape"},{"click":"role:button:Model Fake Deep"},{"expect":"css:.model-panel","text":"Fake Deep"},{"expect":"css:.speed-trigger","count":0},{"press":"Escape"},{"fill":"label:Message","value":"TEST-deep turn desktop"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-deep turn desktop"}]'
+yv drive 'session:{{speed_desktop}}' --viewport desktop --steps '[{"expect":"css:.thread","text":"Echo: TEST-speed desktop"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Standard"},{"shot":"speed-menu"},{"click":{"role":"button","name":"Fast","exact":true,"within":"role:group:Codex speed"}},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Fast"},{"press":"Escape"},{"reload":true},{"click":"role:button:Model Fake Fast"},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Fast"},{"press":"Escape"},{"fill":"label:Message","value":"TEST-fast turn desktop"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-fast turn desktop"},{"click":"role:button:Model Fake Fast"},{"click":{"role":"menuitemradio","name":"Fake Deep","exact":true}},{"press":"Escape"},{"click":"role:button:Model Fake Deep"},{"expect":{"css":".run-models [aria-checked=true]"},"text":"Fake Deep"},{"expect":"role:group:Codex speed","count":0},{"press":"Escape"},{"fill":"label:Message","value":"TEST-deep turn desktop"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-deep turn desktop"}]'
 test "$(grep '"TEST-fast turn desktop"' "$(v fake)/turn-inputs.jsonl" | jq -r .serviceTierForTurn)" = priority
 test "$(grep '"TEST-deep turn desktop"' "$(v fake)/turn-inputs.jsonl" | jq -r .serviceTierForTurn)" = null
 ```
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-speed mobile"}' --wait '{"op":"created"}' --save speed_mobile=sessionId
-yv drive 'session:{{speed_mobile}}' --viewport mobile --steps '[{"expect":"css:.thread","text":"Echo: TEST-speed mobile"},{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"click":"role:button:Speed Standard"},{"click":"role:menuitemradio:Ultrafast"},{"expect":"role:button:Speed Ultrafast"},{"shot":"speed-picked"},{"press":"Escape"},{"press":"Escape"},{"fill":"label:Message","value":"TEST-ultrafast turn mobile"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-ultrafast turn mobile"}]'
+yv drive 'session:{{speed_mobile}}' --viewport mobile --steps '[{"expect":"css:.thread","text":"Echo: TEST-speed mobile"},{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"click":{"role":"button","name":"Ultrafast","exact":true,"within":"role:dialog:Model, account and effort"}},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Ultrafast"},{"shot":"speed-picked"},{"press":"Escape"},{"press":"Escape"},{"fill":"label:Message","value":"TEST-ultrafast turn mobile"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-ultrafast turn mobile"}]'
 test "$(grep '"TEST-ultrafast turn mobile"' "$(v fake)/turn-inputs.jsonl" | jq -r .serviceTierForTurn)" = ultrafast
 ```
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Codex · Default"}},{"press":"Escape"},{"click":"role:button:Model Fake Fast"},{"click":"role:button:Speed Standard"},{"click":"role:menuitemradio:Ultrafast"},{"expect":"role:button:Speed Ultrafast"},{"press":"Escape"},{"click":"role:button:work"},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-ultrafast start"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-ultrafast start"},{"click":"role:button:Model Fake Fast"},{"expect":"role:button:Speed Ultrafast"}]'
+yv drive new --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":"role:menuitemradio:Fake Fast"},{"click":{"role":"button","name":"Ultrafast","exact":true,"within":"role:dialog:Model, account and effort"}},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Ultrafast"},{"press":"Escape"},{"click":"role:button:work"},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-ultrafast start"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-ultrafast start"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Ultrafast"}]'
 test "$(grep '"TEST-ultrafast start"' "$(v fake)/turn-inputs.jsonl" | jq -r .serviceTierForTurn)" = ultrafast
 ```
 
@@ -265,13 +261,13 @@ Viewports: both
 Claude's models are what Claude Code reports for the account (the fake
 sidecar's `models`: Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5), not a list
 built into yardd, which had no Fable. Fable 5.2 is offered and picking it saves
-the session on `claude-fable-5-2`. Codex, in a Claude session, is one folded
-row that says how many models it holds (its models are not missing).
+the session on `claude-fable-5-2`. Codex, in a Claude session, is one tab
+away with all its models.
 
 ```sh
-yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"expect":{"css":".picker-model","hasText":"Fable 5.2"}},{"expect":{"css":".picker-fold","hasText":"Codex · 10 models"}},{"shot":"claude-models"},{"click":{"role":"button","name":"Fable 5.2","exact":true}},{"expect":"css:.model-trigger","text":"Fable 5.2"}]'
+yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"expect":"role:menuitemradio:Fable 5.2"},{"shot":"claude-models"},{"click":"role:tab:Codex"},{"expect":"css:.run-models [role=menuitemradio]","count":10},{"click":"role:tab:Claude"},{"click":"role:menuitemradio:Fable 5.2"},{"press":"Escape"},{"expect":"css:.model-trigger","text":"Fable 5.2"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-fable-5-2"}]}'
-yv drive 'session:{{sid_claude}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"expect":{"css":".picker-model[aria-current=true]","hasText":"Fable 5.2"}},{"expect":{"css":".picker-fold","hasText":"Codex · 10 models"}},{"shot":"claude-models"},{"click":{"role":"button","name":"Haiku 5.5","exact":true}},{"expect":"css:.model-trigger","text":"Haiku 5.5"}]'
+yv drive 'session:{{sid_claude}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"expect":{"css":".run-models [aria-checked=true]"},"text":"Fable 5.2"},{"shot":"claude-models"},{"click":"role:menuitemradio:Haiku 5.5"},{"press":"Escape"},{"expect":"css:.model-trigger","text":"Haiku 5.5"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-haiku-5-5"}]}'
 ```
 
@@ -281,4 +277,4 @@ Changing a Claude session's effort mid-session goes through `applyFlagSettings`,
 
 ## Gotchas
 
-- The model menu opens on the current engine; the other engine is one row ("Claude · N models · switching hands off") that expands, and its models are labelled "Picking one hands off to a new session." Plan usage in the picker is covered in [usage](usage.md).
+- The model dropdown opens on the current engine's tab; another engine's tab says "Starts a new session" in a running session, and picking one of its models or accounts asks before handing off. Plan usage in the picker is covered in [usage](usage.md).

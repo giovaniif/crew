@@ -40,15 +40,16 @@ yv drive new --steps '[{"expect":"role:button:Attach files"},{"expect":"role:but
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"expect":"role:dialog:Session setup"},{"expect":"role:button:Ask first"},{"press":"Escape"},{"shot":"reply-composer"}]'
 ```
 
-### one-card-per-service
+### one-row-per-service
 
 Viewports: both
-A service is one card whatever account lists it, under Needs you, Connected or
-Available, with a mark per account that says where it works. The account
+A service is one row whatever account lists it, under Needs you, Connected or
+Available, with a mark for each account it works on; its dialog has a row per
+account. The account
 boxes the page had before are gone (the owner's redesign).
 
 ```sh
-yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role:region:Connected"},{"expect":"role:region:Available"},{"expect":{"css":".cx-card","hasText":"chart"},"count":1},{"expect":"css:.cx-card:has-text(\"chart\") .cx-acct","count":3},{"expect":"css:.cx-card:has-text(\"chart\") .cx-acct-on","count":2},{"expect":"css:.connectors-card","count":0},{"shot":"service-cards"}]'
+yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role:region:Connected"},{"expect":"role:region:Available"},{"expect":{"css":".service-line","hasText":"chart"},"count":1},{"expect":{"css":".service-line","hasText":"chart"},"text":"2 of 3 accounts"},{"expect":"css:.connectors-card","count":0},{"shot":"service-rows"},{"click":"role:button:Details of chart"},{"expect":"css:.dialog .page-group:has(h2:text-matches(\"^Accounts on\")) .page-row","count":3}]'
 ```
 
 ### compact-usage
@@ -81,7 +82,7 @@ one row per window (label, bar, percent, reset time), resets as rows with
 **Use**, a footer with Manage accounts.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Codex · Default usage"},{"shot":"usage-desktop"},{"eval":"(() => { const p = document.querySelector(\u0027.usage-popover\u0027).getBoundingClientRect(); const a = document.querySelector(\u0027.usage-chip[aria-expanded=true]\u0027).getBoundingClientRect(); return [p.left - a.left, a.top - p.bottom, p.width].map(Math.round).join(); })()","equals":"0,6,300"},{"expect":"css:.usage-card-head","text":"Codex · Default"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Connectors"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Codex · Default usage"},{"shot":"usage-desktop"},{"eval":"(() => { const p = document.querySelector(\u0027.usage-popover\u0027).getBoundingClientRect(); const a = document.querySelector(\u0027.usage-chip[aria-expanded=true]\u0027).getBoundingClientRect(); return [p.left - a.left, a.top - p.bottom, p.width].map(Math.round).join(); })()","equals":"0,6,300"},{"expect":"css:.usage-card-head","text":"Codex · Default"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"click":"role:button:Manage accounts"},{"expect":{"css":"[role=tab][aria-selected=true]"},"text":"Accounts"}]'
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Codex · Default usage"},{"shot":"usage-phone"},{"eval":"(() => { const p = document.querySelector(\u0027.usage-popover\u0027).getBoundingClientRect(); return [p.left, p.right - innerWidth, p.bottom - innerHeight].map(Math.round).join(); })()","equals":"0,0,0"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"press":"Escape"},{"expect":"role:dialog:Codex · Default","count":0}]'
 ```
 
@@ -92,7 +93,7 @@ The top menu has no duplicate Hosts entry. The host status rows and page
 search still open the Hosts page.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button","hasText":"Hosts","exact":true},"count":0},{"expect":{"css":".sidebar-top button","hasText":"Automations","exact":true}},{"click":"css:.host-status-chip"},{"expect":"role:heading:Hosts"},{"press":"Meta+k"},{"fill":"role:combobox","value":"hosts"},{"press":"Enter"},{"expect":"role:heading:Hosts"}]'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button","hasText":"Hosts","exact":true},"count":0},{"expect":{"css":".sidebar-top button","hasText":"Automations","exact":true}},{"click":"css:.host-status-chip"},{"expect":{"css":"[role=tab][aria-selected=true]"},"text":"Hosts"},{"press":"Meta+k"},{"fill":"role:combobox","value":"hosts"},{"press":"Enter"},{"expect":{"css":"[role=tab][aria-selected=true]"},"text":"Hosts"}]'
 ```
 
 ### toolbar-at-320-with-full-access
@@ -121,6 +122,6 @@ Viewports: both
 The Codex model menu offers reported speed tiers. An existing session keeps its selection.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":"role:button:Speed Standard"},{"expect":"role:menuitemradio:Standard"},{"expect":"role:menuitemradio:Fast"},{"expect":"role:menuitemradio:Ultrafast"},{"shot":"codex-speeds"},{"click":"role:menuitemradio:Ultrafast"},{"expect":"role:button:Speed Ultrafast"},{"reload":true},{"click":"role:button:Model Fake Fast"},{"expect":"role:button:Speed Ultrafast"}]'
-yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"click":"role:button:Speed Standard"},{"expect":"role:menuitemradio:Standard"},{"expect":"role:menuitemradio:Fast"},{"expect":"role:menuitemradio:Ultrafast"},{"shot":"codex-speeds"},{"click":"role:menuitemradio:Ultrafast"},{"expect":"role:button:Speed Ultrafast"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Standard"},{"expect":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Standard"}},{"expect":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Fast"}},{"expect":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Ultrafast"}},{"shot":"codex-speeds"},{"click":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Ultrafast"}},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Ultrafast"},{"reload":true},{"click":"role:button:Model Fake Fast"},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Ultrafast"}]'
+yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Standard"},{"expect":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Standard"}},{"expect":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Fast"}},{"expect":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Ultrafast"}},{"shot":"codex-speeds"},{"click":{"css":"[aria-label=\"Codex speed\"] button","hasText":"Ultrafast"}},{"expect":{"css":"[aria-label=\"Codex speed\"] [aria-pressed=true]"},"text":"Ultrafast"}]'
 ```

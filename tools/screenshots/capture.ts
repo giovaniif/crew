@@ -116,7 +116,7 @@ await page.locator(".permission").first().click();
 await shot("permission-modes");
 await page.keyboard.press("Escape");
 
-await page.locator(".host-row").first().click();
+await page.goto(`${HUB}/#/hosts`);
 await page.waitForTimeout(1500);
 await shot("hosts");
 await browser.close();

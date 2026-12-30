@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { Actions, State } from "@/entities/yard";
-import { MenuButton } from "@/shared/ui";
+import { BackButton, Page } from "@/shared/ui";
 import { useNewAgent } from "../model/useNewAgent";
 
 export function NewAgentRedirect({ state, actions }: { state: State; actions: Actions }) {
@@ -10,14 +10,10 @@ export function NewAgentRedirect({ state, actions }: { state: State; actions: Ac
   }, [state.connected]);
   if (!fresh.error) return null;
   return (
-    <div className="hosts automations agents">
-      <header className="bar">
-        <MenuButton />
-        <h1>New mate</h1>
-      </header>
-      <div className="small automation-message" role="alert">
+    <Page title="New mate" back={<BackButton label="Mates" onClick={() => actions.go({ page: "agents" })} />}>
+      <p className="page-error" role="alert">
         {fresh.error}
-      </div>
-    </div>
+      </p>
+    </Page>
   );
 }

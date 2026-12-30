@@ -3,7 +3,9 @@ import { LANGUAGES, loadReading, modelsFor, type ReadingChoice, saveReading, typ
 import { type Actions, hostName, hostOnline, type State, type VoiceChange } from "@/entities/yard";
 import { HostPicker } from "@/features/session-setup";
 import type { VoiceInfo } from "@/shared/api";
-import { SelectPicker } from "@/shared/ui";
+import { Group, Row, SelectPicker } from "@/shared/ui";
+
+const SUGGESTED = ["Base", "Small", "Large v3 Turbo"];
 
 function size(mb: number): string {
   return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`;
@@ -32,6 +34,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   const [host, setHost] = useState("local");
   const [voice, setVoice] = useState<VoiceInfo | null>(null);
   const [problem, setProblem] = useState("");
+  const [allModels, setAllModels] = useState(false);
   const [reading, setReading] = useState<ReadingChoice>(loadReading);
   const voices = useBrowserVoices();
   const chosenHost = useRef(false);
@@ -100,6 +103,9 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   const models = knowsSettings ? modelsFor(voice.models, language) : [];
   const hidden = knowsSettings ? voice.models.length - models.length : 0;
   const inUse = voice?.available ? voice.model : null;
+  const matters = (file: string) => file === inUse || file === voice?.download?.file || file === voice?.downloadError?.file;
+  const short = models.filter((m) => m.installed || matters(m.file) || SUGGESTED.includes(m.name));
+  const shown = allModels || !short.length ? models : short;
   const speaking = voicesFor(voices, language);
   const voiceOptions = [
     { value: "", label: "Browser default" },
@@ -107,55 +113,73 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   ];
   const missing = voice && !voice.available ? voice.missing.filter((m) => m !== "a whisper model") : [];
 
+  const note = !voice
+    ? problem
+      ? ""
+      : `Asking ${hostName(state, host)}…`
+    : !knowsSettings
+      ? `${hostName(state, host)} runs an older Crew. Update it to choose its voice model and language.`
+      : missing.length > 0
+        ? `${hostName(state, host)} is missing ${missing.join(" and ")}. Run scripts/install-whisper.sh on it.`
+        : "";
+
   return (
-    <section className="host-card voice-settings" aria-labelledby="settings-voice">
-      <div className="settings-text">
-        <h2 id="settings-voice">Voice</h2>
-        <span className="muted small">Whisper transcribes speech on the selected host. Choose its language and model here.</span>
-      </div>
-      <div className="row" role="group" aria-label="Voice host and language">
-        <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
-        {knowsSettings && voice.fixed.language && <span>{languages.find((l) => l.value === language)?.label}</span>}
-        {knowsSettings && !voice.fixed.language && <SelectPicker label="Spoken language" value={language} options={languages} onChange={changeLanguage} />}
-      </div>
-      {!voice && !problem && <span className="muted small">Asking {hostName(state, host)}…</span>}
-      {voice && !knowsSettings && (
-        <span className="muted small">{hostName(state, host)} runs an older Crew: update it to choose its voice model and language.</span>
-      )}
-      {knowsSettings && voice.fixed.language && <span className="muted small">YARD_VOICE_LANGUAGE sets the language on this host.</span>}
-      {missing.length > 0 && <span className="muted small">This host is missing {missing.join(" and ")}: run scripts/install-whisper.sh on it.</span>}
-      {knowsSettings && (
-        <div className="settings-list voice-models" role="list" aria-label="Speech-to-text models">
-          {models.map((m) => {
+    <>
+      <Group title="Dictation" hint="Whisper turns your speech into text on the host you choose.">
+        <Row title="Runs on">
+          <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
+        </Row>
+        {knowsSettings && (
+          <Row title="You speak" detail={voice.fixed.language ? "Set by YARD_VOICE_LANGUAGE on this host." : undefined}>
+            {voice.fixed.language ? (
+              <span>{languages.find((l) => l.value === language)?.label}</span>
+            ) : (
+              <SelectPicker label="Spoken language" value={language} options={languages} onChange={changeLanguage} />
+            )}
+          </Row>
+        )}
+        {note && (
+          <p className="page-row muted" role="status">
+            {note}
+          </p>
+        )}
+      </Group>
+      {knowsSettings && models.length > 0 && (
+        <Group
+          title="Model"
+          action={
+            short.length > 0 &&
+            short.length < models.length && (
+              <button type="button" className="btn-text" aria-expanded={allModels} onClick={() => setAllModels(!allModels)}>
+                {allModels ? "Show fewer" : `Show all ${models.length}`}
+              </button>
+            )
+          }
+          hint={voice.fixed.model ? "Set by YARD_WHISPER_MODEL on this host." : undefined}
+          footer={allModels && hidden > 0 ? "English-only models are hidden while you speak another language." : undefined}
+        >
+          {shown.map((m) => {
             const active = m.file === inUse;
             const fetching = voice.download?.file === m.file ? voice.download : null;
-            const pct = fetching?.total ? Math.floor((fetching.received / fetching.total) * 100) : null;
             const failed = voice.downloadError?.file === m.file ? voice.downloadError.error : "";
             return (
-              <div key={m.file} role="listitem" className={`settings-row voice-model${active ? " active" : ""}`}>
-                <span className="settings-text">
-                  <span className="voice-model-name">{m.name}</span>
-                  <span className="muted small">{[size(m.sizeMb), m.hint, m.englishOnly ? "English only" : null].filter(Boolean).join(" · ")}</span>
-                  {failed && (
-                    <span className="voice-model-error small" role="alert">
+              <Row
+                key={m.file}
+                label={m.name}
+                title={m.name}
+                detail={[size(m.sizeMb), m.hint, m.englishOnly ? "English only" : null].filter(Boolean).join(" · ")}
+                below={
+                  failed && (
+                    <span className="bad small" role="alert">
                       Download failed: {failed}
                     </span>
-                  )}
-                </span>
+                  )
+                }
+              >
                 {fetching ? (
-                  <span
-                    className="voice-progress"
-                    role="progressbar"
-                    aria-label={`Downloading ${m.name}`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={pct ?? undefined}
-                  >
-                    <span className="voice-progress-bar" style={{ width: `${pct ?? 0}%` }} />
-                    <span className="muted small">{pct === null ? "Starting…" : `${pct}%`}</span>
-                  </span>
+                  <Progress name={m.name} percent={fetching.total ? Math.floor((fetching.received / fetching.total) * 100) : null} />
                 ) : active ? (
-                  <span className="muted small voice-in-use">In use</span>
+                  <span className="page-status-ok">In use</span>
                 ) : m.installed ? (
                   <button
                     type="button"
@@ -177,32 +201,45 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
                     Download
                   </button>
                 )}
-              </div>
+              </Row>
             );
           })}
-        </div>
+        </Group>
       )}
-      {hidden > 0 && <span className="muted small">English-only models are hidden while the language is not English.</span>}
-      {knowsSettings && voice.fixed.model && <span className="muted small">YARD_WHISPER_MODEL sets the model on this host.</span>}
-      <div className="settings-row">
-        <span className="settings-text">
-          <span className="voice-model-name">Reading voice</span>
-          <span className="muted small">
-            {speaking.length ? "Reads answers aloud in voice mode." : "This browser has no voices for this language; it reads with its default."}
-          </span>
-        </span>
-        <SelectPicker
-          label="Reading voice"
-          value={reading.voice && speaking.some((v) => v.voiceURI === reading.voice) ? reading.voice : ""}
-          options={voiceOptions}
-          onChange={(uri) => changeReading({ ...(reading.lang ? { lang: reading.lang } : {}), ...(uri ? { voice: uri } : {}) })}
-        />
-      </div>
+      <Group title="Reading aloud">
+        <Row
+          title="Voice"
+          detail={speaking.length ? "Reads answers to you in voice mode." : "This browser has no voices for this language, so it reads with its default."}
+        >
+          <SelectPicker
+            label="Reading voice"
+            value={reading.voice && speaking.some((v) => v.voiceURI === reading.voice) ? reading.voice : ""}
+            options={voiceOptions}
+            onChange={(uri) => changeReading({ ...(reading.lang ? { lang: reading.lang } : {}), ...(uri ? { voice: uri } : {}) })}
+          />
+        </Row>
+      </Group>
       {problem && (
-        <span className="muted small" role="status">
+        <p className="page-error" role="status">
           {problem}
-        </span>
+        </p>
       )}
-    </section>
+    </>
+  );
+}
+
+function Progress({ name, percent }: { name: string; percent: number | null }) {
+  return (
+    <span
+      className="voice-progress"
+      role="progressbar"
+      aria-label={`Downloading ${name}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent ?? undefined}
+    >
+      <span className="voice-progress-bar" style={{ width: `${percent ?? 0}%` }} />
+      <span className="muted small">{percent === null ? "Starting…" : `${percent}%`}</span>
+    </span>
   );
 }

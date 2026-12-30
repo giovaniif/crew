@@ -1,7 +1,7 @@
 # OpenCode, Grok, Gemini and Antigravity
 
 OpenCode (`opencode acp`), Grok (`grok agent stdio`), Gemini (`gemini --acp`) and Antigravity (`agy acp`) run through yardd's
-ACP driver. Where their CLI is installed, the account picker lists its identities and the separate model picker lists its models; a session on either streams its reply,
+ACP driver. Where their CLI is installed, the model dropdown has a tab for it with its accounts and models; a session on either streams its reply,
 asks before commands and edits (Ask first), and takes the approval like the
 other engines. Messages sent mid-turn wait for the next turn: neither engine
 takes input inside a running one. The scripted `opencode` and `grok` in
@@ -25,10 +25,11 @@ yv iso down
 
 ### picker-lists-opencode-and-grok
 
-Expect at both viewports: the account picker lists OpenCode, Grok and Gemini identities. Choosing Grok opens its own model list.
+Expect at both viewports: the model dropdown has a tab for OpenCode, Grok,
+Gemini and Antigravity. Grok's tab lists its own models.
 
 ```sh
-STEPS='[{"click":"css:.account-trigger"},{"expect":{"role":"menuitemradio","name":"OpenCode · Default"}},{"expect":{"role":"menuitemradio","name":"Gemini · Default"}},{"click":{"role":"menuitemradio","name":"Grok · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"expect":{"css":".picker-model","hasText":"Fake Large"}},{"shot":"picker"}]'
+STEPS='[{"click":"css:.model-trigger"},{"expect":"role:tab:OpenCode"},{"expect":"role:tab:Gemini"},{"expect":"role:tab:Antigravity"},{"click":"role:tab:Grok"},{"expect":"role:menuitemradio:Fake Large"},{"expect":"role:menuitemradio:Fake Small"},{"shot":"picker"}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
 ```
@@ -39,7 +40,7 @@ Expect at both viewports: a session started on OpenCode's free model answers
 "Echo: <prompt>" and its row names the model.
 
 ```sh
-PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}}]'
+PICK='[{"click":"css:.model-trigger"},{"click":"role:tab:OpenCode"},{"click":{"role":"menuitemradio","name":"Fake Free"}},{"press":"Escape"}]'
 REST='[{"fill":"label:Message","value":"TEST-hello from OpenCode"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hello from OpenCode","timeout":15000},{"shot":"opencode-session"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + $b')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '[{"click":"role:button:Session setup"}] + $a + [{"press":"Escape"}] + $b')"
@@ -51,7 +52,7 @@ Expect at both viewports: a Grok session in Ask first shows the command's
 approval card; Allow once runs it and the reply follows.
 
 ```sh
-PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Grok · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Small"}}]'
+PICK='[{"click":"css:.model-trigger"},{"click":"role:tab:Grok"},{"click":{"role":"menuitemradio","name":"Fake Small"}},{"press":"Escape"}]'
 REST='[{"fill":"label:Message","value":"[cmd] TEST-check with Grok"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Allow this command?","timeout":15000},{"shot":"approval"},{"click":"role:button:Allow once"},{"expect":"css:.thread","text":"Ran it.","timeout":15000}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + $b')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '[{"click":"role:button:Session setup"}] + $a + [{"press":"Escape"}] + $b')"
@@ -59,13 +60,13 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 
 ### opencode-hands-off-from-its-picker
 
-Expect on desktop: inside an OpenCode session the picker folds Claude, Codex
-and Grok into rows that say switching hands off.
+Expect on desktop: inside an OpenCode session the other engines are tabs that
+say a pick starts a new session, and picking a Codex model asks first.
 
 Viewports: desktop
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:button[aria-label^=\"Model \"]"},{"expect":"role:button:Grok · 2 models · switching hands off"},{"expect":"role:button:Codex · 2 models · switching hands off"}]'
+yv drive new --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:OpenCode"},{"click":{"role":"menuitemradio","name":"Fake Free"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:.model-trigger"},{"click":"role:tab:Grok"},{"expect":"css:.run-models [role=menuitemradio]","count":2},{"expect":"role:dialog:Model, account and effort","text":"Starts a new session"},{"click":"role:tab:Codex"},{"expect":"css:.run-models [role=menuitemradio]","count":2},{"click":"role:menuitemradio:Fake Fast"},{"expect":"role:group:Confirm hand-off","text":"Continue on Fake Fast?"},{"shot":"hand-off"}]'
 ```
 
 ### queued-message-steers-opencode-and-returns-on-stop
@@ -89,7 +90,7 @@ Expect at both viewports: Gemini lists its session-discovered models; its
 session streams a reply, asks before a command and takes Allow once.
 
 ```sh
-PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Gemini · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Small"}}]'
+PICK='[{"click":"css:.model-trigger"},{"click":"role:tab:Gemini"},{"click":{"role":"menuitemradio","name":"Fake Small"}},{"press":"Escape"}]'
 REST='[{"fill":"label:Message","value":"[cmd] TEST-check with Gemini"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Allow this command?","timeout":15000},{"shot":"gemini-approval"},{"click":"role:button:Allow once"},{"expect":"css:.thread","text":"Ran it.","timeout":15000}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + $b + [{"expect":"role:button:Model Fake Small"},{"shot":"gemini-reply"}]')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '[{"click":"role:button:Session setup"}] + $a + [{"press":"Escape"}] + $b + [{"click":"role:button:Session setup"},{"expect":"role:button:Model Fake Small"},{"shot":"gemini-reply"}]')"
@@ -105,18 +106,18 @@ lines, while the setup sheet itself had no Effort row.
 Viewports: mobile
 
 ```sh
-yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}},{"press":"Escape"},{"expect":"role:button:Session setup: Fake Free (OpenCode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"new-chip"},{"fill":"label:Message","value":"TEST-opencode chip"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-opencode chip","timeout":15000},{"expect":"role:button:Session setup: Fake Free (OpenCode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"session-chip"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":"role:tab:OpenCode"},{"click":{"role":"menuitemradio","name":"Fake Free"}},{"press":"Escape"},{"expect":"role:button:Session setup: Fake Free (OpenCode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"new-chip"},{"fill":"label:Message","value":"TEST-opencode chip"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-opencode chip","timeout":15000},{"expect":"role:button:Session setup: Fake Free (OpenCode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"session-chip"}]'
 ```
 
 ### gemini-separate-account-terminal-login
 
 Expect at both viewports: an added Gemini account is logged out and offers
 its own terminal command and Check login. The long command wraps inside the
-dialog. Closing it returns to Hosts without starting a model turn.
+dialog. Closing it returns to Accounts without starting a model turn.
 
 ```sh
 yv api '{"op":"account.add","engine":"gemini","name":"TEST-Gemini Work"}' --wait '{"op":"accounts"}'
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Gemini Work"}},{"click":"role:button:Log in TEST-Gemini Work"},{"expect":"css:.login-command","text":"GEMINI_CLI_HOME="},{"expect":"role:button:Check login"},{"shot":"gemini-login"},{"click":"role:button:Close"}]'
+yv drive subscriptions --steps '[{"expect":"role:group:Gemini TEST-Gemini Work","text":"Needs sign-in"},{"click":"role:button:Sign in to Gemini TEST-Gemini Work"},{"expect":"css:.dialog .copy-line","text":"GEMINI_CLI_HOME="},{"expect":"role:button:Check login"},{"shot":"gemini-login"},{"click":"role:button:Close"}]'
 ```
 
 ### antigravity-picker-effort-and-question
@@ -127,9 +128,9 @@ card whose answer reaches the agent (the daemon suite checks that Full access
 does not answer it).
 
 ```sh
-PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Antigravity · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"fake-small"}}]'
+PICK='[{"click":"css:.model-trigger"},{"click":"role:tab:Antigravity"},{"click":{"role":"menuitemradio","name":"fake-small"}},{"press":"Escape"}]'
 REST='[{"fill":"label:Message","value":"[question] TEST-pick with Antigravity"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Which colour?","timeout":15000},{"click":"role:radio:Blue"},{"shot":"antigravity-question"},{"click":"role:button:Send answer"},{"expect":"css:.thread","text":"Picked q-blue","timeout":15000}]'
-yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + [{"expect":"css:button[aria-label^=\"Effort \"]"}] + $b + [{"shot":"antigravity-reply"}]')"
+yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + [{"expect":"css:.run-trigger-effort"}] + $b + [{"shot":"antigravity-reply"}]')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '[{"click":"role:button:Session setup"}] + $a + [{"press":"Escape"}] + $b + [{"shot":"antigravity-reply"}]')"
 ```
 
@@ -137,12 +138,12 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 
 Expect at both viewports: an added Antigravity account is logged out and
 offers its own terminal command, which signs agy in to that account's
-profile (`--gemini-dir`), and Check login. Closing it returns to Hosts
+profile (`--gemini-dir`), and Check login. Closing it returns to Accounts
 without starting a model turn.
 
 ```sh
 yv api '{"op":"account.add","engine":"antigravity","name":"TEST-Antigravity Work"}' --wait '{"op":"accounts"}'
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Antigravity Work"}},{"click":"role:button:Log in TEST-Antigravity Work"},{"expect":"css:.login-command","text":"--gemini-dir"},{"expect":"role:button:Check login"},{"shot":"antigravity-login"},{"click":"role:button:Close"}]'
+yv drive subscriptions --steps '[{"expect":"role:group:Antigravity TEST-Antigravity Work","text":"Needs sign-in"},{"click":"role:button:Sign in to Antigravity TEST-Antigravity Work"},{"expect":"css:.dialog .copy-line","text":"--gemini-dir"},{"expect":"role:button:Check login"},{"shot":"antigravity-login"},{"click":"role:button:Close"}]'
 ```
 
 ### antigravity-steers-selected-queued-message

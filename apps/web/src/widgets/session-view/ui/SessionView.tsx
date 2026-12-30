@@ -21,7 +21,6 @@ import {
   ENGINE_NAME,
   EngineIcon,
   modelName,
-  pickerEngines,
   queuedHint,
   STANDARD_SPEED,
   setupSettings,
@@ -42,7 +41,7 @@ import { EngineNotice, LoginDialog } from "@/features/engine-login";
 import { StallNote } from "@/features/host-status";
 import { MobileSetupButton } from "@/features/mobile-setup";
 import { canLinkSession } from "@/features/session-links";
-import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
+import { AgentRunPickers, agentSettings, PermissionPicker, RunPicker } from "@/features/session-setup";
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
 import { type Agent, type Attachment, hostOf, type Item, type MessageOrigin, type SessionMeta, type TaskMark } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
@@ -466,7 +465,7 @@ export function SessionView({
                     </span>
                   )}
                   <span className="spacer" />
-                  <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
+                  <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "settings", section: "phone" })} />
                   {wide ? (
                     <button
                       type="button"
@@ -709,20 +708,15 @@ export function SessionView({
                       />
                     ) : (
                       <>
-                        <ModelPicker
-                          models={models}
+                        <RunPicker
+                          state={state}
+                          host={host}
                           value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
-                          engines={pickerEngines(models, meta.engine)}
+                          account={accountOf(meta)}
                           onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
                           speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
-                          handoff={{ blocked: busy, onConfirm: (c) => actions.handoff(meta.id, c.engine, c.model, c.effort) }}
-                          accounts={{ [meta.engine]: accountOf(meta) }}
-                        />
-                        <AccountPicker state={state} host={host} engine={meta.engine} account={accountOf(meta)} onManage={() => actions.go({ page: "new" })} />
-                        <EffortPicker
-                          models={models}
-                          value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
-                          onChange={(effort) => actions.setModel(meta.id, meta.model, effort)}
+                          handoff={{ blocked: busy, onConfirm: (c, account) => actions.handoff(meta.id, c.engine, c.model, c.effort, account) }}
+                          onManage={() => actions.go({ page: "subscriptions" })}
                         />
                         <PermissionPicker engine={meta.engine} value={meta.permission ?? "ask"} onChange={(p) => actions.setPermission(meta.id, p)} />
                       </>

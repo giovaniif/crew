@@ -21,11 +21,11 @@ yv iso down
 ### slack-for-mates
 
 Viewports: both
-By default Slack setup goes through the mates. Bot tool permissions stay accessible.
+By default Slack setup goes through the mates. What a mate's app may do stays accessible, and there is no Your Slack.
 
 ```sh
 for vp in desktop mobile; do
-  yv drive connectors --viewport "$vp" --steps '[{"expect":"role:heading:Connectors"},{"expect":"css:.slack-card","text":"Who can request tool use"},{"expect":"css:.slack-card","text":"Slack for mates"},{"expect":"role:button:Connect Slack","count":0},{"shot":"bot-permissions"},{"click":"css:.slack-card button.manage-mates"},{"expect":"role:heading:Mates"}]'
+  yv drive connectors --viewport "$vp" --steps '[{"expect":"role:heading:Connectors"},{"expect":"role:region:Mates in Slack","text":"No mate is in Slack yet"},{"expect":"role:region:Your Slack","count":0},{"shot":"bot-permissions"},{"click":"role:button:All mates"},{"expect":"role:heading:Mates"}]'
 done
 ```
 

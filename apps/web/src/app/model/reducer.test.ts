@@ -224,11 +224,12 @@ describe("route in the URL", () => {
     for (const route of [
       { page: "new" },
       { page: "hosts" },
-      { page: "hosts", host: "h/1 space", tab: "engines" },
+      { page: "hosts", host: "h/1 space" },
       { page: "subscriptions" },
-      { page: "sessions" },
       { page: "archivedSessions" },
       { page: "settings" },
+      { page: "settings", section: "voice" },
+      { page: "settings", section: "phone" },
       { page: "session", id: "s1a1e19674866" },
       { page: "automations" },
       { page: "approvals" },
@@ -237,6 +238,8 @@ describe("route in the URL", () => {
     ] as const)
       expect(parseHash(routeHash(route))).toEqual(route);
     expect(parseHash("")).toEqual({ page: "new" });
+    expect(parseHash("#/hosts?host=h1&tab=engines")).toEqual({ page: "subscriptions" });
+    expect(parseHash("#/hosts?host=h1&tab=system")).toEqual({ page: "hosts", host: "h1" });
     expect(parseHash("#/s/%E0%A4%A")).toEqual({ page: "new" });
     expect(routeHash({ page: "settings" })).toBe("#/settings");
     expect(routeHash({ page: "connectors" })).toBe("#/connectors");

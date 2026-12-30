@@ -67,7 +67,7 @@ export function AccountList({
               {f.loggedOut ? (
                 <span className="bad small">
                   Not logged in ·{" "}
-                  <button type="button" className="btn-text btn-small design-relogin" onClick={() => actions.go({ page: "hosts", tab: "engines" })}>
+                  <button type="button" className="btn-text btn-small design-relogin" onClick={() => actions.go({ page: "subscriptions" })}>
                     Log in
                   </button>
                 </span>

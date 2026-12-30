@@ -25,9 +25,6 @@ export function PermissionPicker({ engine, value, onChange }: { engine: Engine; 
       </button>
       {open && (
         <AnchoredPopover anchor={anchor} label="Permissions" onClose={() => setOpen(false)}>
-          <div className="popover-heading">
-            <strong>Permissions</strong>
-          </div>
           <div className="permission-menu choice-menu" role="menu">
             {PERMISSIONS.map((p) => (
               <button

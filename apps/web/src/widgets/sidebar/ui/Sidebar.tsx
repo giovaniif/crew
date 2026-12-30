@@ -133,6 +133,7 @@ export function Sidebar({
   const runsMark = runsAttention(runs);
   const approvals = approvalCount(state.sessions, state.agents);
   const archivedMark = runsAttention(archived);
+  const inSettings = route.page === "settings" || route.page === "hosts" || route.page === "subscriptions";
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -245,7 +246,7 @@ export function Sidebar({
               <Icon d={IMPORT} />
               Import
             </button>
-            <button type="button" className={`nav-row ${route.page === "settings" ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
+            <button type="button" className={`nav-row ${inSettings ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
               <Icon d={GEAR} />
               Settings
             </button>

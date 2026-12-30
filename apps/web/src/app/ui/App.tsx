@@ -66,8 +66,8 @@ export function App() {
       online: hostOnline(state, host),
     })),
     selected: selectedUsageAccount,
-    onManageAccounts: () => actions.go({ page: "connectors" }),
-    onManage: (host: string) => actions.go({ page: "hosts", host, tab: "engines" }),
+    onManageAccounts: () => actions.go({ page: "subscriptions" }),
+    onManage: () => actions.go({ page: "subscriptions" }),
     onRefresh: actions.refreshUsage,
     onReset: actions.resetUsage,
   };

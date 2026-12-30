@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fullResets, metersFor, noLimitsNote, reportsLimits, resetGroups } from "@/entities/engine";
 import { chipMeter, type SubscriptionSource, subscriptionRows } from "../lib/rows";
-import { Subscriptions } from "./Subscriptions";
+import { Accounts } from "./Accounts";
 import { UsageBar } from "./UsageBar";
 
 const MIN = 60_000;
@@ -142,18 +142,23 @@ describe("Claude's limit resets", () => {
     expect(groups).toEqual([{ key: "codex", name: "Full reset", count: 3, id: "a", expiresAt: at(now + 13 * DAY) * 1000, clears: ["primary", "secondary"] }]);
   });
 
-  test("Subscriptions lists every kind an account holds", () => {
+  test("Accounts lists every kind an account holds", () => {
     const now = Date.now();
     const html = renderToStaticMarkup(
-      <Subscriptions sources={[{ ...source(now), usage: { claude: { ...claude(now), resets: claudeResets(now) } } as any }]} onManage={() => {}} />,
+      <Accounts
+        sources={[{ ...source(now), usage: { claude: { ...claude(now), resets: claudeResets(now) } } as any }]}
+        onSignIn={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+      />,
     );
     expect(html).toContain("1 full reset · 2 Fable resets available");
   });
 });
 
 describe("reset times at a glance", () => {
-  test("Subscriptions gives each reset as a time and as a countdown", () => {
-    const html = renderToStaticMarkup(<Subscriptions sources={[source(Date.now())]} onManage={() => {}} />);
+  test("Accounts gives each reset as a time and as a countdown", () => {
+    const html = renderToStaticMarkup(<Accounts sources={[source(Date.now())]} onSignIn={() => {}} onAdd={() => {}} onRemove={() => {}} />);
     expect(html).toMatch(/Resets [^<]*\d:\d\d[^<]* · in 1 h 35 min/);
     expect(html).toContain("in 2 d 3 h");
   });
@@ -168,8 +173,8 @@ describe("Codex full resets and per-model limits", () => {
     expect(r?.expiresAt).toBe(at(now + 13 * DAY) * 1000);
   });
 
-  test("Subscriptions shows them on the Codex account", () => {
-    const html = renderToStaticMarkup(<Subscriptions sources={[source(Date.now())]} onManage={() => {}} />);
+  test("Accounts shows them on the Codex account", () => {
+    const html = renderToStaticMarkup(<Accounts sources={[source(Date.now())]} onSignIn={() => {}} onAdd={() => {}} onRemove={() => {}} />);
     expect(html).toContain("3 full resets available");
   });
 
@@ -180,7 +185,12 @@ describe("Codex full resets and per-model limits", () => {
     const r = fullResets("codex", withCredits(now, { availableCount: 2, credits: null }), now);
     expect(r).toEqual({ count: 2, title: "Full reset", expiresAt: null });
     const html = renderToStaticMarkup(
-      <Subscriptions sources={[{ ...source(now), usage: withCredits(now, { availableCount: 2, credits: null }) }]} onManage={() => {}} />,
+      <Accounts
+        sources={[{ ...source(now), usage: withCredits(now, { availableCount: 2, credits: null }) }]}
+        onSignIn={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+      />,
     );
     expect(html).toContain("2 full resets available");
     expect(html).not.toContain("xpires");
