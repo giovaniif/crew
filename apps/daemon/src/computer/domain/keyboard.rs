@@ -24,7 +24,7 @@ pub fn keymap(chars: &[char]) -> String {
     let taken: String = UNNAMED.iter().chain(&BROWSER_BACK_FORWARD_RELOAD).map(|code| format!(" key <I{code}> {{ [ VoidSymbol ] }};")).collect();
     let keys: String = chars.iter().zip(spare()).map(|(c, code)| format!(" key <I{code}> {{ [ U{:04X} ] }};", *c as u32)).collect();
     format!(
-        "xkb_keymap {{\nxkb_keycodes {{ include \"evdev+aliases(qwerty)\"{codes} }};\nxkb_types {{ include \"complete\" }};\nxkb_compat {{ include \"complete\" }};\nxkb_symbols {{ include \"pc+us\"{taken}{keys} }};\n}};\n"
+        "xkb_keymap {{\nxkb_keycodes {{ include \"evdev+aliases(qwerty)\"{codes} }};\nxkb_types {{ include \"complete\" }};\nxkb_compat {{ include \"complete\" }};\nxkb_symbols {{ include \"pc+us\" key <LNFD> {{ [ Linefeed ] }};{taken}{keys} }};\n}};\n"
     )
 }
 
@@ -84,6 +84,11 @@ mod tests {
         assert_eq!((all.len(), &all[0].load), (1, &None));
         assert_eq!(all[0].steps[4..], ["--args", "1", "--", "--file /etc/passwd; ls\n"]);
         assert_eq!(strokes("a\0b", &[])[0].steps.last().unwrap(), "ab");
+    }
+
+    #[test]
+    fn a_line_break_has_its_own_key() {
+        assert!(keymap(&common()).contains("key <LNFD> { [ Linefeed ] };"));
     }
 
     #[test]
