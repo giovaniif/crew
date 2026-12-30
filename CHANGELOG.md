@@ -2,6 +2,16 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.39.0 (2026-12-30)
+
+- **A mate now has one chat, and works on several things at once.** Send it as many requests as you like. Each longer one becomes a task that runs in the background, and the mate stays free to talk. Open tasks are listed above the message box, each with Stop; open one to see its steps. About three run at once, fewer when memory is low, and the rest wait their turn. Tasks interrupted by a restart carry on.
+- A task's result comes back to the chat with your request quoted above it. **Reply** on a result sends a follow-up to that task. Approvals, questions and connector requests from every task show in the chat too.
+- Slack feeds the same chat, and answers still go to the Slack thread they came from. An alert from a watched channel shows in the chat only when it needs you. The rest are on the mate's new **Tasks** page, with your older Slack conversations. The sidebar shows one row per mate.
+- The iPhone app shows task results as plain messages for now, without the task list or Reply.
+- A Claude mate answers you while it runs a long command, instead of only after the command ends. In other Claude sessions, **Steer** does the same.
+- **Steer** works on a message queued for a mate that is busy in Slack. When the mate is answering someone else there, the button is hidden and the message says it waits for that turn to end.
+- A Claude session shows that it is working whenever Claude is, including when Claude starts again by itself after a background command.
+
 ## 0.38.1 (2026-12-30)
 
 - Remote hosts connect directly when your Mac reaches them through a proxy. If your SSH settings use a `ProxyCommand` for a host, such as a second Tailscale running as a local proxy, Crew now uses it for the host's https address too. Before, such a host stayed on SSH.
