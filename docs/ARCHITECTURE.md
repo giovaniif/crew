@@ -139,6 +139,7 @@ Session status (`idle`, `running`, `needs_approval`, `queued`, `error`) is deriv
 **Stop** (`session.interrupt`) asks the engine to stop. If it cannot be asked, or the turn is still open 5 s later, yardd ends the turn itself (`turn_completed` `interrupted`, with a note): a Claude sidecar is killed, and its next message starts a new one that resumes the conversation; a Codex turn is closed on our side. A Claude sidecar that exits on its own is also dropped, so the next message starts a fresh one instead of writing into a dead pipe.
 
 - **Claude's turns** (`packages/claude-sidecar/src/turns.ts`). Claude Code also works without a new message: when a background command ends, it takes up the notice (`origin.kind` `task-notification`) by itself, with a `result` of its own. yardd starts a turn only for a message it sends, so that work used to run in an idle-looking session: no working badge, no Stop, and a new message could not steer it. The sidecar now emits `turn_started` when Claude begins work with no turn open. After a resume, Claude Code first settles notices left from the last process, in silence, before it reads the user's message; the `result` of such a notice no longer ends the user's turn (it showed "Worked for 1s" and left the real work unmarked). A failed `result` always ends the turn.
+- **A Claude mate reads what the owner types at once** (`Meta::reads_at_once`, `packages/claude-sidecar/src/foreground.ts`). Claude Code reads a new message only between steps, so a mate inside a ten-minute command left the owner without an answer for ten minutes. A message that may join the turn now goes to Claude right away, and the daemon sends `background`: the sidecar moves each command or subagent that has blocked the turn for 3 s to the background (`query.backgroundTasks`, what Ctrl+B does in the terminal), and Claude answers. Quick commands finish where they are. Other sessions do this only when the owner presses Steer, since there he may want the command where it is. Claude can end that turn while the command still runs, and takes up its result later by itself. The sidecar marks such an end `later`; `Meta.answers_later` then keeps whoever is owed an answer (`answering`), so a Slack thread gets the result and not the aside. If the sidecar goes away first, the last answer is sent instead (`App::answer_now`).
 - Item ids come from the engine (Codex item ids, Claude `tool_use` ids; the sidecar's own ids carry a per-process prefix). The UI matches an id only within the current turn, after the last user message, so a reused id can never pull new text up into an earlier turn. Order is the log's order.
 - **Subagents** (Claude's Agent tool, formerly Task). The SDK streams a subagent's messages with `parent_tool_use_id` set, plus system `task_started` and `task_notification`. `packages/claude-sidecar/src/subagents.ts` keeps the subagent's tool calls (`tool_started` with `parent`, `tool_completed`) and drops its thinking, text and diffs; the Agent call ends with its `task_notification` (`tool_completed` with the subagent's last words as `output`, its duration as `ms`), and its own `tool_result` is ignored. Checked on a real Haiku turn: an Agent call runs in the background by default, so its `tool_result` is only "launched" and the report arrives in the notification, even after the turn that started it has ended; a foreground one gets its notification before the `tool_result`. So a completed turn leaves a still-running Agent call (and its steps) running, Stop or a failure ends it, and `tool_completed` finds an Agent call in an earlier turn. `layout` nests each step under its call (`steps`, as deep as subagents nest); a still-running Agent call stays out of the turn's fold. The UI shows it as one collapsed line: its description, type, "running" or "done · 2s", its step count; open, the steps and the report. Codex maps collab and subagent activity reports to the same tool events, keyed by child thread. The Workspace Subagents tab groups activity across the whole session, so it can show steps reported after the original turn. An Agent call that names no `subagent_type` runs Claude Code's general-purpose agent and is tagged `general-purpose` (untagged, a background one was folded away as a finished step). While Agent calls are still at work after their turn ended, `Meta.background` lists them (added on `tool_started` with `agent`, removed on its `tool_completed`, cleared by Stop, a failed turn or a yardd restart), and the session's sidebar row keeps its working badge until they report.
 - Codex errors with `willRetry` ("Reconnecting... 2/5") are dropped; a turn that fails still ends with its error.
@@ -381,7 +382,7 @@ The sidebar's **Handover** menu can also continue an ordinary session on another
 - **No memory cap.** yardd never stops a running session for its size. A per-session cap (`YARD_SESSION_MEM_CAP_GB`) existed until 0.2.1 and was removed on 2026-11-15: a polling soft cap killed real work, and the queue below already keeps new sessions off a busy host.
 - Threads are not processes: on Linux `sysinfo` lists each thread with its process as parent and the process's memory as its own. They are skipped; counting them made a Claude CLI look 8.7 GB (2026-11-14).
 - **Queue:** a new session waits (status `queued`) while the CPU is at least 95% busy or free memory is under `YARD_MIN_FREE_GB` (default 2). The daemon tests ignore the test host’s CPU usage (`YARD_TEST_IGNORE_LOAD=1`) and force pressure where they test the queue. An agent’s Slack places start immediately, with the pressure reason saved on the session if the host is under pressure. Slack places queued by an older daemon start at the first sample after an upgrade. One ordinary queued session starts per sample once there is room. "Start anyway" skips the wait. Queued sessions survive a restart. Linux busy time excludes iowait. The pressure history below was introduced with the original load-based gate. Episodes, notifications and stalls now use this CPU-busy rule too, with load still kept as a diagnostic.
-- **Parallel Slack sessions.** Manage agents opens Slack sessions for agents with their own app or recorded Slack places. It reads the same sessions and host samples as Hosts, and shows why a session started under pressure. It and the Hosts session list mark a queue wait as stuck after five minutes. Stop, Start anyway, Archive and Restore use the existing session operations. The PR links come from successful `gh pr create` results captured in that session’s log. Slack places can share a checkout, so its current branch cannot establish which session opened a PR.
+- **The Tasks page** (`#/agents/<id>/sessions`, `AgentSessionsPage.tsx`). A mate's header and card open it once the mate has tasks (see One chat, many tasks). It lists every task, the open ones first, the quiet alerts and the Slack conversations from before tasks included. It reads the same sessions and host samples as Hosts, and shows why a session started under pressure. It and the Hosts session list mark a queue wait as stuck after five minutes. Stop, Start anyway, Archive and Restore use the existing session operations. The PR links come from successful `gh pr create` results captured in that session’s log. Slack places can share a checkout, so its current branch cannot establish which session opened a PR.
 - **Processes tab:** `session.procs { sessionId }` answers `session.procs { sessionId, procs }`, the session's processes from the same sample (so up to 3 s old): `pid`, `ppid`, `name`, `cmd` (at most 400 characters), `cpu` (percent of one core), `memBytes`, `ageSecs`, `start` (seconds since the epoch), `origin` (`agent` for the sidecar tree or a Codex command, `terminal` for a shell) and `engine` (the engine's own process: a Claude sidecar, or the sidecar's child whose name or command line says `claude`, which is the CLI the SDK starts). It is asked for, not broadcast, and routes through the hub like any session op. The tab (`ProcPane`, next to Changes, Terminal and Pull request, so hidden below 1100 px) asks when opened and every 3 s while visible, and draws the tree with each command line shortened. An older remote yardd answers "unknown op": the tab stays on "Loading…".
 - **Stopping a process:** `session.kill { sessionId, pid, start?, signal: "term"|"kill", tree? }` answers `session.killed { sessionId, pid, signal, tree, result, reason?, running }` (and the request's `ref`). yardd does not trust the pid: it reads the process table again at that moment, works out every session's tree from it the same way as the sample, and refuses (`result: "refused"` with a `reason`, not an error) pid 0 or 1, its own pid, any engine process (a Claude sidecar or its CLI, a Codex app-server or ACP agent, which other sessions may share; these are never in the tab's reach, the session's Stop and Delete end them), a pid that is not in this session's tree now, a pid another session lists too, and a `start` that differs from the listed one (the pid was reused). It signals from that same read, then checks every 100 ms whether the processes are gone (a zombie counts as gone) for up to 3 s after SIGTERM or 2 s after SIGKILL: `killed`, or `running` with the pids still alive. Killed pids are dropped from the cached list so the next `session.procs` leaves them out. `tree: true` signals the process and everything below it in the session's list, children before parents in one pass with no pause between, so a parent waiting on a child has no time to start a replacement. Not by process group: a command that did not start its own group shares the one of whatever started it, which can be the engine, and the list is what was checked. Only `term` and `kill` exist; anything else, a missing pid or an unknown session is an error. It routes through the hub like any session op; an older remote answers `unknown op`, which the row shows as that host needing Update Crew. The tab offers each row a Stop (×, shown on hover, always on touch) that asks for a second click, with "Stop with children" when the row has children; a row still running after SIGTERM offers "Force kill", also confirmed. The engine's rows offer nothing. The tab refreshes the list after each answer. Known limit: a Codex or ACP child is matched to a session by folder and start time (above), so a helper the shared agent starts in that folder while a command runs there would look like the session's.
 - **Pressure episodes** (`pressure.rs`, 2026-11-27, after a load of ~140 on 28 threads with swap full for over an hour that nobody could explain afterwards): every sample also decides whether the host is overloaded: 1-minute load above the cores, free memory under `YARD_MIN_FREE_GB`, or `YARD_FORCE_PRESSURE`: the queue's rule above, so an episode is open exactly while the Hosts page reads "Under pressure". The sampler also reads swap (`host.swapUsed`/`swapTotal`) and keeps its peak, but full swap is never pressure by itself: Linux leaves stale pages there long after the trouble is over (this server sat calm at load 1.3 with 11.5 GB available and swap 4078 of 4095 MB used). Swap at least 90% full is listed as a reason (`swap`) only beside `memory`; PSI or paging rates would say more but are Linux-only and a second source. The first such sample opens an episode `{ id, start, end, lastSeen, reasons, peak, top }`; while it lasts yardd keeps each peak (load, memory used, swap used) and, at its worst sample (load per core plus memory and swap per GB of RAM), the top sessions (the top 3 by CPU and by memory from the guard's attribution, with title, engine and automation name) and the top processes that belong to no session (`pid`, `name`, `cmd`, CPU, RSS; another app or a test daemon left behind is often the culprit); anything under 0.05 cores and 64 MB is left out. A minute without pressure closes it, with `end` its last sample under pressure. Episodes are saved in `pressure.json` in the data dir, a week of them and at most 100; the open one is written when it opens and at most every 30 s while it grows, and one left open by a crash or power cut is closed at its last sample on startup. The `host` message carries `episode` (the open one, or null), `episodes` (the latest 5 closed, newest first) and `stalled` (`{ id, quietSecs }`: running turns with no event for 5 minutes while the host is under pressure, from `Session.event_at`); `host.pressure { host?, before?, limit? }` answers `host.pressure { episodes, more }` with older ones. Each yardd records its own; the hub prefixes the session ids in a remote's episodes and routes `host.pressure` by `host`. Once per episode, after 2 minutes, yardd sends the windows a `notify` ("<host> is overloaded"; the body says what the trouble is, "Load 140 on 28 cores" or "1.0 GB of memory free, swap full", and the worst contributor with its cores and memory, opening its session when that is one). Nothing is stopped. Test-only and inert unless set: `YARD_TEST_READINGS` (a JSON file read every sample whose `load`, `memFree`, `swapUsed`, `swapTotal`, `sessions` and `procs` replace what was read, for the queue as for the episodes; injected load and swap count for episodes even under `YARD_TEST_IGNORE_LOAD`, which otherwise ignores the test machine's own), `YARD_TEST_PRESSURE_CALM_SECS`, `YARD_TEST_STALL_SECS`, `YARD_TEST_PRESSURE_NOTIFY_SECS`. `yv iso up` gives every isolated daemon a calm readings file (var `readings`), so this machine's own load never shows there.
@@ -478,8 +479,8 @@ Scheduled work, built into yardd (`apps/daemon/src/automations/*/automations.rs`
   under the pointer get a fill, a tint of the Mac's material on glass, never
   an opaque tile per icon. It is 48 px wide, narrower than the Mac window
   buttons; in the Mac overlay the page header pads its content clear of them
-  while the rail is folded (2026-12-21). A mate's Slack threads fold with a
-  file-tree twisty in a gutter before its face (`AgentRow`).
+  while the rail is folded (2026-12-21). A mate is one row: its tasks are in
+  its chat, never listed under it (2026-12-30).
 - **Go to** (`apps/web/src/widgets/navigation-palette/ui/NavigationPalette.tsx`, search in `navigation.ts`): Cmd-K
   opens a session and page palette from anywhere, including the composer and
   terminal (Ctrl-K on non-Mac platforms). A wide sidebar shows no search row —
@@ -527,7 +528,7 @@ Scheduled work, built into yardd (`apps/daemon/src/automations/*/automations.rs`
 ## Approvals
 
 - **What waits on the owner** (`apps/daemon/src/sessions/*/approvals.rs`, 2026-12-04, after mates' alert runs sat overnight on a command nobody saw): every open `approval_request` is kept on its session's meta as `waiting` (`requestId`, `kind`, `title`, `detail`, `questions`, `at`), added by the request, removed by its `approval_resolved`, cleared when a turn starts or ends, and rebuilt at startup from the log for a session saved by an older yardd. Since it rides on the meta, every window lists it, a hub's included (a host's sessions come with their prefixed ids), without opening the session.
-- **The Approvals page** (`#/approvals`, `apps/web/src/pages/approvals/ui/ApprovalsPage.tsx`, `apps/web/src/features/approvals/lib/approvals.ts`): every waiting request across sessions and hosts, mates' Slack places first, then the longest waiting; who waits (the mate, else the session), where it came from (Open in Slack), how long, and the thread's own card (Allow once, Always allow, Deny; a question card; a Slack guest's access), answered with `session.approve` like in the thread. A session an older host reports as `needs_approval` without `waiting` shows with "Open conversation" only. The sidebar shows an Approvals row with the count while anything waits (and while the page is open); Cmd-K always finds it.
+- **The Approvals page** (`#/approvals`, `apps/web/src/pages/approvals/ui/ApprovalsPage.tsx`, `apps/web/src/features/approvals/lib/approvals.ts`): every waiting request across sessions and hosts, mates' Slack tasks first, then the longest waiting; who waits (the mate, else the session), where it came from (Open in Slack), how long, and the thread's own card (Allow once, Always allow, Deny; a question card; a Slack guest's access), answered with `session.approve` like in the thread. A session an older host reports as `needs_approval` without `waiting` shows with "Open conversation" only. The sidebar shows an Approvals row with the count while anything waits (and while the page is open); Cmd-K always finds it.
 - **Telling him**: his open windows already notify when a session starts waiting (Notifications). The host that runs the session also DMs him from the waiting mate's own Slack app (`slack/waits.rs`): what it asks, the place it came from, a link back to Crew (the first https origin in `YARD_ALLOW_ORIGIN`), and for a command or an edit on a Socket Mode app Allow once, Always allow and Deny. A click counts only from the app's owner, on one of those DMs, for a request that still waits in that mate's session, and answers it like `session.approve`. Not for a guest's access request (its own DM) nor when the waiting turn answers him in his DM with the mate (its own note says it there), nor for sessions that are not a mate's (no app to write from). While it waits, after `YARD_APPROVAL_REMIND_FIRST_SECS` (15 min) and then every `YARD_APPROVAL_REMIND_EVERY_SECS` (1 h), a reminder: a new DM and a `notify` to his windows. Once it no longer waits, every DM about it is updated to how it ended (Allowed once, Always allowed, Denied, Answered, or the turn ended) and loses its buttons. What was sent is kept on the waiting entry (`notifiedAt`, `remindedAt`, `reminders`, `dms`), so a restart neither repeats nor forgets. Each host tells about its own sessions only, so a hub never doubles them. `YARD_APPROVAL_TICK_MS` (5 s) is how often it looks.
 - Not covered: the iPhone app does not show reminders.
 
@@ -813,9 +814,8 @@ longer read.
 Named agents, after Orca's Bots: each has a display name ("Custom Domains
 Triage", spaces and all), a handle it is mentioned by (`@Custom-Domains-Triage`,
 made from the name), a colour, what it is for, how it runs, and two notes the user
-writes for it. Each agent has a main Crew conversation and separate
-sessions for its Slack places. Agent conversations stay together under
-Agents in the sidebar. There is no built-in agent: Scout, the read-only host agent that
+writes for it. Each agent has one chat with the owner, and does its work in
+background tasks that report there (see One chat, many tasks). There is no built-in agent: Scout, the read-only host agent that
 had replaced Switchy, was removed on 2026-11-24 at the owner's request, with
 its evidence collector (`host_context.rs`, `context.collect`); a Scout record
 and its conversation left by an older yardd are deleted at start
@@ -908,16 +908,63 @@ the composer and session view in `App.tsx`.
   rules ask the owner to use Edit. The Edit form stays for changing things
   by hand.
 - **The main conversation.** The agent page, Crew mentions and
-  `message_agent` send here (`sessions::send_message`). Watched-channel
-  batches arrive here too. Slack DMs and thread requests use dedicated place
-  sessions. The first message makes it (a `session.create` in the agent's
+  `message_agent` send here (`sessions::send_message`). What comes from Slack
+  is a task of its own. The first message makes it (a `session.create` in the agent's
   folder tagged `Meta.agent`); yardd answers `created { sessionId, ref }` as
   soon as it is known. In the agent's own folder it does not hold the folder;
   in a folder the user chose it runs in place, one writer at a time.
+- **One chat, many tasks** (2026-12-30, owner: "I don't want multiple mate
+  conversations anymore. It needs to be one chat and it needs to be able to
+  organize the different tasks I send to it in parallel"). The chat stays
+  free to talk; work runs in tasks.
+  - **A task** is a session tagged `Meta.task` (`{ ask, dm, hops, resumed }`),
+    with its own engine process, context and log. The mate opens one from its
+    chat with `start_task`, and follows up with `message_task`, `stop_task`
+    and `list_tasks` (`agents/domain/tasks.rs`, `application/tasks.rs`; the
+    tools exist only in the chat). A Slack message opens or joins one by
+    itself (see Place sessions). A task cannot see the chat: the mate writes
+    what it needs in the instructions, so a private chat cannot leak into a
+    channel. The chat's preamble carries `<parallel_work>`, a task's carries
+    `<task>`; each chat message starts with `<tasks>`, what runs and what
+    ended since the mate last spoke.
+  - **Shared by all of them:** setup, permission mode, connectors, memory and
+    folder are the mate's. A task takes the current ones before each turn
+    (`catch_up`). Answering a connector card answers the same service's cards
+    in the mate's other tasks. "Always allow" on a command stays with the
+    task that asked. A task that changes code is told to work in its own git
+    worktree; nothing enforces it.
+  - **The line** (`pump`, `turn_in_line`, `has_room`): three tasks of a mate
+    work at once (`YARD_TASKS_AT_ONCE`), one on the whole host while memory
+    or CPU is short. The rest wait `idle` with a queued message: the owner's
+    first, then people in Slack, then alerts, oldest first. Alerts leave one
+    of the three free. A task waiting for an approval holds no place, and a
+    guest's text-only reply never waits.
+  - **Results come back to the chat** (`report`) as an `assistant_message`
+    with `task: { id, title, quote, from?, failed?, asks? }`; a stop as a
+    `note`. No event type was added. These events are not the chat's own
+    turn: whoever reads a turn's answer skips events with `task`. A task's
+    approvals, questions and connector cards are drawn at the end of the
+    chat, from its meta (`TaskAsks.tsx`).
+  - **Alerts stay out of the chat** ("only alerts that need my action"). A
+    task whose messages are all watched posts nothing when it ends and has no
+    row, mark or notification. It shows when it needs an approval or calls
+    `notify_owner`, which posts in the chat. The first one that fails is
+    posted too, then no other until one succeeds, so a broken mate does not
+    go unnoticed.
+  - **The row above the box** (`TaskList.tsx`) lists open tasks with Stop;
+    a tap opens the task's own page. Reply under a result sends
+    `task.reply { sessionId, text, attachments }`: straight to that task,
+    without a turn of the chat, and logged in the chat as a `user_message`
+    with `task`.
+  - **A restart** ends the turn with `restarted: true`, reports nothing, and
+    the task goes on by itself once (`resume`); cut a second time before it
+    finishes, it waits for the owner.
+  - The iPhone app shows the results as plain messages. It has no task row
+    and no Reply yet.
 - **A chat, not a report** (2026-12-04, owner: "mates conversations messages
   should be much smaller than normal sessions … in bubbles, the same color
-  the mate is"). In any conversation of a mate (its main one, its Slack
-  places) each answer is a bubble on the left in the mate's colour, with
+  the mate is"). In any conversation of a mate (its chat, a task's
+  page) each answer is a bubble on the left in the mate's colour, with
   13 px type and tighter spacing than a session (`.mate-thread`,
   `.mate-bubble`). Each bubble uses a dark shade of the mate's colour with
   white text. The feature map checks text, links and inline
@@ -1806,16 +1853,15 @@ its engine framing and one arm in `origins::reply`.
     repository policies separately.
 - **Place sessions.** A channel thread uses `team/channel/thread_ts`. A DM
   uses `team/channel/` for the whole conversation. Each agent has its own
-  session for each key. In channels a plain follow-up reaches an agent
+  task for each key; what people asked and its answer also show in the
+  mate's chat (see One chat, many tasks). In channels a plain follow-up reaches an agent
   only in a thread routed to its app, and a message addressed to someone
   else stays with that recipient. The router deduplicates mentions per app,
   passes Slack markup as text and keeps file attachments in Slack. The
   first delivery fetches up to 30 recent messages using the bot token
   (`conversations.replies` or `conversations.history`). Slack API errors
   leave the current request usable on its own. History is clipped, escaped
-  and framed as data. The current message is framed separately. The
-  owner’s chat stays on the agent page beside **Slack places**, where each
-  place shows its most recent message time and any pending approval.
+  and framed as data. The current message is framed separately.
   An agent’s common setup and memory follow its place sessions. An
   agent’s app runs on the agent’s host (below), so its places, approvals
   and routed threads are that host’s, in its `slack.json`. A hub lists a
@@ -1830,6 +1876,26 @@ its engine framing and one arm in `origins::reply`.
   is still the agent’s where it runs (`places::on_current_host`), so
   nothing kept from before a move routes a message again, even after a
   move back: the agent’s next Slack message starts a new conversation.
+  **Where a new message belongs** (`agents/application/inbox.rs`, owner request
+  2026-12: every alert opened its own conversation, so a mate handled one
+  incident many times over). A reply in a thread the mate already has goes to
+  that conversation, with no model asked. A new root message is first compared
+  with the mate’s work of the last 3 days in the same channel (at most 20
+  conversations). A light model picks one, or `new`; it has no tools, sees the
+  mate’s own instructions, so the owner says in plain words how to group its
+  work, and everything from Slack reaches it as escaped data. It can also find
+  that a watched notice only says a problem ended: that one is kept as a note,
+  runs nothing, and is told to the mate at its next turn. Only a notice can be
+  just noted, never a person’s message. No light model, an error, no answer in
+  45 s (12 s for a person) or a doubt all start a conversation, as before.
+  Guests, capped people and messages waiting for permission are never sorted.
+  A conversation keeps the extra keys in `Meta.more_places`, so later replies in
+  those threads find it. The thread shows why a message was added
+  (`origin.joined`) with a Move menu (`agent.relocate`): to its own
+  conversation, or to another in the same channel. A conversation that was
+  started by mistake can’t be folded into another. Sorting takes turns per
+  agent and channel (`Lanes`), so two alerts about one problem that arrive
+  together don’t both start one.
   Place messages queue one at a time and never share a turn. What the owner
   types in the place's conversation in Crew does join the turn in progress, as
   in any session: when he presses Steer, or by itself at the next step on an
@@ -2054,7 +2120,7 @@ its engine framing and one arm in `origins::reply`.
       turns per agent an hour (the agent tools' limiter): past that the batch
       waits, still collecting, until a turn is free. The daemon logs the delay.
     - **The turn** (`deliver_watched`, through `agents::deliver_place`) stays in
-      the first alert thread’s Crew conversation. Its text
+      the conversation the first alert belongs to (above). Its text
       is one `<watched n from at thread_ts link? repeated?>` tag per message,
       written by yardd (attributes one line without quotes, the message
       escaped, so it can neither close its tag nor forge one); the link is a

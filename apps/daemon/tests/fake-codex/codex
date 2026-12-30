@@ -364,7 +364,7 @@ async function handle(msg) {
 }
 
 const AGENT_MARK = "\nThe user's message:\n";
-const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text);
+const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text).replace(/^<tasks>\n[\s\S]*?<\/tasks>\n/, "");
 
 async function runTurn(threadId, cwd, turn, text) {
   const behaviorText = typed(text);
@@ -386,6 +386,17 @@ async function runTurn(threadId, cwd, turn, text) {
     if (text.includes("[name-fail]")) return finish("failed", { message: "scripted naming failure" });
     const title = text.includes("[name]") ? '"Fake named session."' : "";
     say(title, [title]);
+    return finish("completed");
+  }
+
+  if (text.startsWith("You sort the incoming messages of ")) {
+    const message = text.split("<message at=")[1] ?? "";
+    if (message.includes("[sort-fail]")) return finish("failed", { message: "scripted sorting failure" });
+    const pick = /\[sort (\S+) (work|note)\]/.exec(message);
+    const answer = JSON.stringify(
+      pick ? { to: Number(pick[1]) || pick[1], work: pick[2] === "work", why: "TEST-same subject" } : { to: "new", work: true, why: "TEST-new subject" },
+    );
+    say(answer, [answer]);
     return finish("completed");
   }
 

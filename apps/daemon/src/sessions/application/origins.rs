@@ -160,8 +160,8 @@ pub async fn reply(app: &Arc<App>, owed: Owed) {
 pub async fn deliver_agent_reply(app: &Arc<App>, agent: &str, session: Option<&str>, text: &str, origin: &Value) -> anyhow::Result<()> {
     if let Some(sid) = session {
         anyhow::ensure!(
-            app.meta(sid).is_some_and(|meta| meta.slack_place.is_some() && meta.agent.as_deref() == Some(agent)),
-            "the Slack conversation that requested the answer is no longer available"
+            app.meta(sid).is_some_and(|meta| meta.task.is_some() && meta.agent.as_deref() == Some(agent)),
+            "the task that requested the answer is no longer available"
         );
         return crate::sessions::application::sessions::send_message(app, sid, text, &[], Some(origin)).await;
     }

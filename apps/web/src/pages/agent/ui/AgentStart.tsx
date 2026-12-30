@@ -8,7 +8,7 @@ import { SlackSetup } from "@/features/slack-setup";
 import type { Agent, Attachment } from "@/shared/api";
 import { tilde } from "@/shared/lib";
 import { Icon, SLACK_MARK } from "@/shared/ui";
-import { AgentBar, AgentRequests } from "@/widgets/session-view";
+import { AgentBar, AgentRequests, MateTasks } from "@/widgets/session-view";
 
 const FIRST_IDEAS = [
   "Review my pull requests and say what to fix",
@@ -73,6 +73,7 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
             </>
           )}
           {earlier}
+          <MateTasks state={state} actions={actions} agent={agent} />
           <AgentRequests state={state} actions={actions} agent={agent} />
           {state.slack?.agentApps?.[agent.id]?.ownerDmSync && <p className="muted small">Text messages sync with your Slack DM.</p>}
           <Composer

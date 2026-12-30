@@ -230,7 +230,7 @@ export function voiceCue(items: Item[]): { key: string; cue: Cue } | null {
   const key = `turn:${end.key}:${end.status}`;
   if (end.status === "interrupted") return { key, cue: { kind: "stopped", text: "" } };
   if (end.status === "failed") return { key, cue: failure(turn) };
-  const answer = [...turn].reverse().find((it) => it.kind === "assistant" && it.text.trim());
+  const answer = [...turn].reverse().find((it) => it.kind === "assistant" && !it.task && it.text.trim());
   const text = answer?.kind === "assistant" ? speakable(answer.text) : "";
   return { key, cue: { kind: "answer", text: text || "Done." } };
 }

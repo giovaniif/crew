@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 pub enum Taken {
     Done,
     Deliver,
+    Steer,
     Run(String, Vec<Value>),
 }
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { slackSource } from "@/entities/slack";
+import { sessionPlace, slackSource } from "@/entities/slack";
 import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
 import { ApprovalCard, approvalItem, askedFor, type PendingApproval, pendingApprovals, waitedFor } from "@/features/approvals";
 import { hostOf } from "@/shared/api";
@@ -30,7 +30,7 @@ function ApprovalRow({
   const { session, request } = row;
   const host = hostOf(session);
   const online = state.connected && hostOnline(state, host);
-  const place = state.slack?.places?.find((p) => p.sessionId === session.id);
+  const place = sessionPlace(state.slack?.places, session);
   const source = row.fromSlack ? slackSource(state, session, place) : undefined;
   const open = routeHash(openRoute(row, state));
   const who = row.agent?.name ?? session.title;

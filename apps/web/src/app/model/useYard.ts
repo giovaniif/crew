@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { agentOf } from "@/entities/agent";
 import { returnToComposer } from "@/entities/draft";
 import { rememberSession } from "@/entities/engine";
 import { peekKey, peekResult, prPeeks } from "@/entities/pull-request";
@@ -68,10 +69,14 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       if (route.page === "session") return route.id;
       return route.page === "agent" ? (agentsRef.current.find((a) => a.id === route.id)?.chat ?? null) : null;
     },
+    mateOf: (session) => {
+      const agent = agentOf(agentsRef.current, session);
+      return agent ? { name: agent.name, chat: agent.chat ?? null } : null;
+    },
     open: (id) => {
       const session = sessionsRef.current[id];
       if (!session) return;
-      const agent = session.agent && (!session.host || session.host === "local") ? agentsRef.current.find((a) => a.id === session.agent) : undefined;
+      const agent = agentOf(agentsRef.current, session);
       dispatch({ t: "route", route: agent ? { page: "agent", id: agent.id } : { page: "session", id } });
     },
   });
@@ -335,6 +340,14 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         if (reply.op !== "created" || typeof reply.sessionId !== "string") return { error: reply.error ?? "The message was not sent." };
         dispatch({ t: "route", route: { page: "agent", id: agentId } });
         return { sessionId: reply.sessionId };
+      },
+      replyTask: async (sessionId, text, attachments) => {
+        const reply = await ask({ op: "task.reply", sessionId, text, ...(attachments?.length ? { attachments } : {}) }, 60_000);
+        return reply.error ? { error: reply.error as string } : {};
+      },
+      moveSlackMessage: async (agentId, sessionId, key, to) => {
+        const reply = await ask({ op: "agent.relocate", agentId, sessionId, key, ...(to ? { to } : {}) }, 60_000);
+        return reply.error ? { error: reply.error as string } : {};
       },
       saveAgent: async (agent) => {
         const reply = await ask({ op: "agent.save", agent }, 30_000);

@@ -1,4 +1,4 @@
-import { AgentAvatar, type AgentTone, activePlaces, agentHost, agentStatus, conversationOf, handleOf, hasSlackSessions, runsOn } from "@/entities/agent";
+import { AgentAvatar, type AgentTone, agentHost, agentStatus, conversationOf, handleOf, hasTasks, runsOn } from "@/entities/agent";
 import { accountLabel, permissionLabel } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, hostOnline, modelsOn, type State } from "@/entities/yard";
 import type { Agent } from "@/shared/api";
@@ -42,10 +42,7 @@ function RunsLine({ state, agent, className }: { state: State; agent: Agent; cla
 
 export function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actions: Actions; agent: Agent; now: number; seenAt(id: string): number }) {
   const chat = conversationOf(agent, state.sessions);
-  const waiting = activePlaces(state, agent).some((p) => state.sessions[p.sessionId]?.status === "needs_approval");
-  const status = waiting
-    ? { tone: "approval" as const, text: "Slack request needs approval" }
-    : agentStatus(agent, state.sessions, now, chat ? seenAt(chat.id) : Infinity, offlineHost(state, agent));
+  const status = agentStatus(agent, state.sessions, now, chat ? seenAt(chat.id) : Infinity, offlineHost(state, agent));
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack);
   const tone: AgentTone = asks && status.tone !== "approval" ? "needsYou" : status.tone;
   const text = tone !== status.tone ? "Asks you for something" : status.text;
@@ -81,9 +78,9 @@ export function AgentCard({ state, actions, agent, now, seenAt }: { state: State
         <button type="button" className="btn agent-message" onClick={() => openAgent(agent, actions)}>
           Message
         </button>
-        {hasSlackSessions(state, agent) && (
+        {hasTasks(state, agent) && (
           <button type="button" className="btn" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
-            Slack sessions
+            Tasks
           </button>
         )}
         <span className="spacer" />

@@ -3,7 +3,6 @@ import { agentHost, conversationOf } from "@/entities/agent";
 import { PeekScope } from "@/entities/pull-request";
 import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
 import { AgentBar, SessionView } from "@/widgets/session-view";
-import { AgentPlaces } from "./AgentPlaces";
 import { AgentStart } from "./AgentStart";
 import { EarlierConversations } from "./EarlierConversations";
 
@@ -43,21 +42,7 @@ export function AgentView({ state, actions, id }: { state: State; actions: Actio
     );
   }
   const earlier = <EarlierConversations state={state} actions={actions} agent={agent} />;
-  if (!chat)
-    return (
-      <AgentStart
-        key={agent.id}
-        state={state}
-        actions={actions}
-        agent={agent}
-        earlier={
-          <>
-            <AgentPlaces state={state} actions={actions} agent={agent} />
-            {earlier}
-          </>
-        }
-      />
-    );
+  if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={earlier} />;
   return (
     <PeekScope sessionId={chat.id} peek={actions.peekPr}>
       <SessionView key={chat.id} meta={chat} state={state} actions={actions} before={earlier} />

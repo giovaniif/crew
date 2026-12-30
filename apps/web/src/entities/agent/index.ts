@@ -3,7 +3,6 @@ export {
   AGENT_NAME_MAX,
   type AgentTone,
   agentChoice,
-  agentHost,
   agentOf,
   agentStatus,
   agentWhere,
@@ -27,6 +26,20 @@ export {
   runsOn,
 } from "./lib/agents";
 export { AGENT_FACES, avatarSvg, faceOf, isCustomColor, matePaint } from "./lib/faces";
-export { mateThreads, placeKind, placeLabel, placeRoute, threadPreview, threadTitle } from "./lib/mateThreads";
-export { activePlaces, hasSlackSessions } from "./lib/places";
+export { agentHost } from "./lib/identity";
+export { activePlaces, hasTasks } from "./lib/places";
+export {
+  isQuiet,
+  isTaskOf,
+  needsOwner,
+  type OpenTask,
+  openTasks,
+  TASK_LABEL,
+  type TaskConnector,
+  type TaskState,
+  taskConnectors,
+  taskState,
+  taskTitle,
+} from "./lib/tasks";
+export { threadTitle } from "./lib/threadTitle";
 export { AgentAvatar } from "./ui/AgentAvatar";

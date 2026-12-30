@@ -129,7 +129,7 @@ async fn with_no_naming_model_the_title_stays() {
     let sid = c.create(&sb.folder("proj"), "[name] fix the login", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     until("the namer to give up", || d.log_text().contains("could not name session")).await;
-    assert!(d.log_text().contains("neither the Codex nor the Claude naming model is available"), "{}", d.log_text());
+    assert!(d.log_text().contains("neither the Codex nor the Claude light model is available"), "{}", d.log_text());
     let saved = saved_meta(&sb, &sid).unwrap();
     assert_eq!(saved["title"], "[name] fix the login");
     assert!(saved["titleSource"].is_null());
