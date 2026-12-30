@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "settings",
+  "build": {
+    "sha": "052a61177da6bc5ecc8f15f1a4015fab00d76b3c",
+    "short": "052a611",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-29T23:27:12.577Z"
+  },
+  "dir": ".verify/after4",
+  "shots": [
+    {
+      "viewport": "mobile",
+      "file": ".verify/after4/after-settings-mobile.png",
+      "size": {
+        "width": 780,
+        "height": 1688
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2284,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "file": ".verify/after4/after-settings-desktop.png",
+      "size": {
+        "width": 2880,
+        "height": 1800
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2436,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
