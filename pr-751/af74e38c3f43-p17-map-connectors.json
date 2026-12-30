@@ -1,0 +1,133 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "connectors",
+      "at": "2026-12-30T10:24:38.507Z",
+      "counts": {
+        "pass": 22,
+        "manual": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "connectors-page",
+          "status": "pass",
+          "ms": 7968
+        },
+        {
+          "label": "all-accounts-render-together",
+          "status": "pass",
+          "ms": 30529
+        },
+        {
+          "label": "slow-engine-does-not-block-connectors",
+          "status": "pass",
+          "ms": 7650
+        },
+        {
+          "label": "one-account-at-a-time",
+          "status": "pass",
+          "ms": 6311
+        },
+        {
+          "label": "search",
+          "status": "pass",
+          "ms": 7499
+        },
+        {
+          "label": "retry-a-failed-server",
+          "status": "pass",
+          "ms": 11236
+        },
+        {
+          "label": "a-card-opens-its-sheet",
+          "status": "pass",
+          "ms": 7040
+        },
+        {
+          "label": "claude-sign-in",
+          "status": "pass",
+          "ms": 10330
+        },
+        {
+          "label": "codex-sign-in-pasted",
+          "status": "pass",
+          "ms": 4896
+        },
+        {
+          "label": "connect-linear-on-two-accounts",
+          "status": "pass",
+          "ms": 8353
+        },
+        {
+          "label": "double-click-on-remove-only-asks",
+          "status": "pass",
+          "ms": 6220
+        },
+        {
+          "label": "your-own-server",
+          "status": "pass",
+          "ms": 7521
+        },
+        {
+          "label": "held-by-crew",
+          "status": "pass",
+          "ms": 7731
+        },
+        {
+          "label": "connect-card-in-a-conversation",
+          "status": "pass",
+          "ms": 8780
+        },
+        {
+          "label": "connect-card-skipped",
+          "status": "pass",
+          "ms": 7750
+        },
+        {
+          "label": "github-says-it-connected",
+          "status": "pass",
+          "ms": 18248
+        },
+        {
+          "label": "asked-for-on-the-page",
+          "status": "pass",
+          "ms": 9117
+        },
+        {
+          "label": "an-agent-asks-and-the-owner-allows",
+          "status": "pass",
+          "ms": 10456
+        },
+        {
+          "label": "codex-chart",
+          "status": "pass",
+          "ms": 9480
+        },
+        {
+          "label": "codex-notion-preview",
+          "status": "pass",
+          "ms": 7838
+        },
+        {
+          "label": "claude-chart",
+          "status": "pass",
+          "ms": 9547
+        },
+        {
+          "label": "widget-calls-and-sandbox",
+          "status": "manual",
+          "why": "`yv drive` cannot reach inside a frame"
+        },
+        {
+          "label": "many-services-stay-findable",
+          "status": "pass",
+          "ms": 6363
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,132 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-30T10:42:41.992Z",
+      "counts": {
+        "pass": 23
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "desktop-three-columns",
+          "status": "pass",
+          "ms": 2974
+        },
+        {
+          "label": "the-mac-apps-sidebar-is-glass",
+          "status": "pass",
+          "ms": 7424
+        },
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "pass",
+          "ms": 6845
+        },
+        {
+          "label": "narrow-hides-pane",
+          "status": "pass",
+          "ms": 2944
+        },
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "pass",
+          "ms": 6019
+        },
+        {
+          "label": "panels-and-menus-move",
+          "status": "pass",
+          "ms": 6065
+        },
+        {
+          "label": "desktop-sidebars-collapse-independently",
+          "status": "pass",
+          "ms": 11206
+        },
+        {
+          "label": "mobile-panels-have-close-controls",
+          "status": "pass",
+          "ms": 8875
+        },
+        {
+          "label": "mobile-main-column-usable",
+          "status": "pass",
+          "ms": 2990
+        },
+        {
+          "label": "mobile-hosts-page",
+          "status": "pass",
+          "ms": 2844
+        },
+        {
+          "label": "mobile-drawer-opens-and-closes",
+          "status": "pass",
+          "ms": 7056
+        },
+        {
+          "label": "mobile-menu-on-every-page",
+          "status": "pass",
+          "ms": 5418
+        },
+        {
+          "label": "mobile-delete-confirm-fits-the-bar",
+          "status": "pass",
+          "ms": 4497
+        },
+        {
+          "label": "mobile-delete-confirm-fits-the-bar-without-worktree",
+          "status": "pass",
+          "ms": 5465
+        },
+        {
+          "label": "mobile-delete-ask-keeps-the-title",
+          "status": "pass",
+          "ms": 5319
+        },
+        {
+          "label": "enter-twice-on-delete-keeps-it",
+          "status": "pass",
+          "ms": 10594
+        },
+        {
+          "label": "escape-closes-the-workspace-over-the-conversation",
+          "status": "pass",
+          "ms": 4889
+        },
+        {
+          "label": "double-click-on-delete-only-asks",
+          "status": "pass",
+          "ms": 21222
+        },
+        {
+          "label": "send-stays-at-the-right",
+          "status": "pass",
+          "ms": 10557
+        },
+        {
+          "label": "new-session-send-shares-controls-row",
+          "status": "pass",
+          "ms": 5061
+        },
+        {
+          "label": "desktop-sidebar-is-a-column",
+          "status": "pass",
+          "ms": 2818
+        },
+        {
+          "label": "workspace-tabs-fit-minimum-width",
+          "status": "pass",
+          "ms": 6944
+        },
+        {
+          "label": "workspace-tabs-fit-tunnels-and-computer",
+          "status": "pass",
+          "ms": 14953
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
