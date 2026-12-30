@@ -1,0 +1,148 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "hosts",
+      "at": "2026-12-30T11:57:06.017Z",
+      "counts": {
+        "pass": 25,
+        "manual": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "hosts-page",
+          "status": "pass",
+          "ms": 7219
+        },
+        {
+          "label": "empty-state-tile",
+          "status": "pass",
+          "ms": 5692
+        },
+        {
+          "label": "sessions-list-collapsed",
+          "status": "pass",
+          "ms": 6816
+        },
+        {
+          "label": "add-direct-host",
+          "status": "pass",
+          "ms": 2800
+        },
+        {
+          "label": "connected-host-names-its-route",
+          "status": "pass",
+          "ms": 21227
+        },
+        {
+          "label": "add-host-by-address",
+          "status": "pass",
+          "ms": 15829
+        },
+        {
+          "label": "remote-session",
+          "status": "pass",
+          "ms": 6568
+        },
+        {
+          "label": "hosts-grid",
+          "status": "pass",
+          "ms": 5928
+        },
+        {
+          "label": "selecting-a-host-shows-its-details",
+          "status": "pass",
+          "ms": 8080
+        },
+        {
+          "label": "ssh-host-unreachable",
+          "status": "pass",
+          "ms": 3976
+        },
+        {
+          "label": "remove-host",
+          "status": "pass",
+          "ms": 7962
+        },
+        {
+          "label": "double-click-on-remove-host-only-asks",
+          "status": "pass",
+          "ms": 14993
+        },
+        {
+          "label": "refused-add-keeps-the-form",
+          "status": "pass",
+          "ms": 10260
+        },
+        {
+          "label": "local-name-right-after-start",
+          "status": "pass",
+          "ms": 5934
+        },
+        {
+          "label": "no-memory-limit-says-load-only",
+          "status": "pass",
+          "ms": 6213
+        },
+        {
+          "label": "ip-destination-keeps-the-whole-address",
+          "status": "pass",
+          "ms": 12108
+        },
+        {
+          "label": "long-name-fits-the-add-button",
+          "status": "pass",
+          "ms": 14178
+        },
+        {
+          "label": "long-derived-name-asks-for-a-shorter-one",
+          "status": "pass",
+          "ms": 19030
+        },
+        {
+          "label": "install-on-host",
+          "status": "manual",
+          "why": "needs a real SSH server"
+        },
+        {
+          "label": "engine-status-keeps-cards-aligned",
+          "status": "pass",
+          "ms": 9234
+        },
+        {
+          "label": "processes-say-the-host-is-offline",
+          "status": "pass",
+          "ms": 6416
+        },
+        {
+          "label": "new-session-says-the-remembered-host-is-offline",
+          "status": "pass",
+          "ms": 13175
+        },
+        {
+          "label": "sessions-stay-listed-while-their-host-is-down",
+          "status": "pass",
+          "ms": 22443
+        },
+        {
+          "label": "subscriptions-sign-in-opens-the-accounts-host",
+          "status": "pass",
+          "ms": 11432
+        },
+        {
+          "label": "handover-to-another-host",
+          "status": "pass",
+          "ms": 52298
+        },
+        {
+          "label": "handover-round-trip-keeps-the-manual-parent",
+          "status": "pass",
+          "ms": 30655
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
