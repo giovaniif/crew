@@ -1,0 +1,1459 @@
+{
+  "v": 1,
+  "claim": "Agents get a shared computer, dev-server tunnels, GitHub sign-in by device code, a Windows app and a new layout; on main there is no Computer page, no Tunnels, no GitHub Connect, and Settings sends you from page to page.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-https-github-com-giovaniif-crew-0ab5",
+  "base": "44845d0017a4875a61b21031622a6ea7dc562941",
+  "head": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+  "changed": [
+    {
+      "status": "A",
+      "path": ".github/scripts/windows-smoke.ts"
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/release.yml"
+    },
+    {
+      "status": "A",
+      "path": ".github/workflows/windows-app.yml"
+    },
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "Dockerfile"
+    },
+    {
+      "status": "M",
+      "path": "README.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/modules.json"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/infra/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/app/state.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/application/computer.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/application/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/domain/lease.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/domain/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/domain/profile.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/domain/screen.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/infra/desktop.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/infra/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/connectors/application/held.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/connectors/domain/scope.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/application/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/application/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/application/codex.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/engines/application/github.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/application/login.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/application/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/domain/codex.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/engines/domain/github.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/domain/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/infra/login.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/engines/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/application/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/platform/web_origins.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/application/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/application/previews.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/domain/address.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/domain/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/domain/socket.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/infra/listening.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/infra/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/infra/previews.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/infra/proxy.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/previews/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/sessions/application/sessions.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/shared/computer_servers.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/shared/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/transport/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/workspace/infra/pr.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/workspace/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/common/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/tests/computer_github.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/fake-codex/claude"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/fake-codex/codex"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/tests/preview.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/release.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/connect/connect.css"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/connect/connect.js"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/connect/index.html"
+    },
+    {
+      "status": "M",
+      "path": "apps/desktop/src-tauri/Cargo.toml"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/src-tauri/scripts/start-in-wsl.sh"
+    },
+    {
+      "status": "M",
+      "path": "apps/desktop/src-tauri/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/src-tauri/src/microphone.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/src-tauri/src/place.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/src-tauri/src/this_pc.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/desktop/src-tauri/tauri.windows.conf.json"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/Crew/Core/HostLogin.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Transport.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/ConnectView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/MatesHomeView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/SessionsView.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/Crew/UI/SignInView.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/CrewTests/HostLoginTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/CrewTests/TransportTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/package.json"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/main.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/app/model/effects.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/useYard.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/styles/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/RoutePage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/connector/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/connector/lib/connectors.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/engine/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/engine/lib/engines.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/file/ui/FileBody.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/message/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/entities/message/model/previewUrl.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/message/ui/Markdown.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/entities/message/ui/WebLink.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/pull-request/ui/PrHoverCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/voice/config/languages.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/voice/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/entities/voice/lib/qualities.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/voice/lib/readingVoice.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/lib/keys.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/actions.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/state.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/lib/computerFor.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/lib/computerFor.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/lib/offText.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/lib/offText.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/ui/ComputerView.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/connector-picker/ui/ConnectorPicker.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/config/service.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/lib/githubSection.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/ui/GitHubCard.test.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/ui/GitHubCard.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/ui/GitHubDialog.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/ui/GitHubNotice.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/mobile-setup/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/mobile-setup/ui/MobileSetup.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/session-setup/lib/newFolder.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/session-setup/lib/newFolder.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/session-setup/ui/FolderPicker.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/session-setup/ui/NewFolder.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/tunnels/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/tunnels/lib/tunnelUrl.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/tunnels/ui/TunnelsPane.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/lib/rows.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/lib/rows.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/ui/Subscriptions.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/ui/Subscriptions.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/ui/UsageBar.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/ui/usageResets.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/agent-form/ui/AgentForm.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/automations/ui/AutomationForm.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/computer/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/computer/ui/ComputerPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/connectors/ui/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/connectors/ui/ServiceCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/model/accountActions.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/Engines.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/HostInspector.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/Hosts.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/new-session/ui/NewSession.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/preview/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/preview/ui/PreviewPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/settings/ui/SettingsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/settings/ui/VoiceSettings.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/subscriptions/ui/SubscriptionsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/protocol.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/api/socket.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/config/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/config/routes.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/lib/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/lib/keysyms.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/lib/keysyms.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/lib/motion.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/lib/preview.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/lib/preview.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/lib/scrollbars.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/lib/useEscape.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/AnchoredPopover.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/ConfirmButton.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/HeaderMenu.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/icons.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/widgets/session-view/lib/leavesWorkspace.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/widgets/session-view/lib/leavesWorkspace.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/ui/AgentBar.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/widgets/session-view/ui/DeleteButton.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/widgets/session-view/ui/DeleteItems.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/ui/SessionPullRequest.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/ui/SessionView.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/ui/WorkPane.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/widgets/settings-shell/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/widgets/settings-shell/ui/SettingsShell.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/NewSessionButton.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/SessionHandover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/SessionRow.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/Sidebar.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/SidebarRail.tsx"
+    },
+    {
+      "status": "M",
+      "path": "bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/web.md"
+    },
+    {
+      "status": "A",
+      "path": "docs/windows.md"
+    },
+    {
+      "status": "M",
+      "path": "packages/claude-sidecar/src/agentTools.ts"
+    },
+    {
+      "status": "A",
+      "path": "packages/claude-sidecar/src/computer.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "packages/claude-sidecar/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/fakes/gh"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/README.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/accounts.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/acp-engines.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/approved-design.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/attachments.md"
+    },
+    {
+      "status": "A",
+      "path": "tools/verify/features/computer.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/connectors.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/dropdowns.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/focused-pages.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/import.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/layout.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/logins.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/mobile.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/new-session.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/settings.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/usage.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/voice.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/worktrees.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/src/browser.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/src/cli.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/src/land.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-30T05:05:18.369Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "44845d0017a4875a61b21031622a6ea7dc562941",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-before-new.json",
+          "sha256": "c842abf3387e5cf85b64d3d0db39859bad913b560d3a2b13d8a5f31a34b1d762"
+        },
+        {
+          "path": "p1-before-new-mobile.png",
+          "sha256": "269eff6b0bfc18f26d345b39740d502bd9f4d3b64019820362b2d1290b7db4e7"
+        },
+        {
+          "path": "p1-before-new-desktop.png",
+          "sha256": "3e64ed68df8dee50e4a9014e311007f0f9d693b8ac65c7c51a829de7f96c4d4c"
+        }
+      ],
+      "addedAt": "2026-12-30T05:05:18.425Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "44845d0017a4875a61b21031622a6ea7dc562941",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-before-settings.json",
+          "sha256": "4c205dd9bfa18412772038450b1f5d9aca29a4155efd4166cdc097348b7d6bdd"
+        },
+        {
+          "path": "p2-before-settings-mobile.png",
+          "sha256": "1d10430639cf9157b6f073458c59dab3f007eaabcb1c11a0a37ed9d57fb16ee4"
+        },
+        {
+          "path": "p2-before-settings-desktop.png",
+          "sha256": "5ac4213e0404f68a398dcec8272fb2f13fbc4ef651fd07a2cc442c77acfbf6d5"
+        }
+      ],
+      "addedAt": "2026-12-30T05:05:18.484Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "44845d0017a4875a61b21031622a6ea7dc562941",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-before-connectors.json",
+          "sha256": "7b8a1479a1424240d1ac7a17705e27412c1b7d6a33746a63032d54b27f23d890"
+        },
+        {
+          "path": "p3-before-connectors-mobile.png",
+          "sha256": "9855588b206c1ec47aa5f284a076b80bc1aca00756661c1dd062a4e639eb5e09"
+        },
+        {
+          "path": "p3-before-connectors-desktop.png",
+          "sha256": "22cfb5f93048226a9156091cad10d79300b56945fca3e46a376e62949bb6ffb3"
+        }
+      ],
+      "addedAt": "2026-12-30T05:05:18.544Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "44845d0017a4875a61b21031622a6ea7dc562941",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-before-subscriptions.json",
+          "sha256": "97aececf307e0f2b218af19d2a3f3091b11880b55a02ee5213e6005c0b8363c9"
+        },
+        {
+          "path": "p4-before-subscriptions-mobile.png",
+          "sha256": "9aed964030b91d57056fb587a87429d09b753cd80c9f9f8ebd1494b8edb0b58e"
+        },
+        {
+          "path": "p4-before-subscriptions-desktop.png",
+          "sha256": "0a2b87953b6498c4289e5469b329a4826146800677588619c47d946c8cd361b4"
+        }
+      ],
+      "addedAt": "2026-12-30T05:05:18.601Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "repro",
+      "at": "44845d0017a4875a61b21031622a6ea7dc562941",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-before-session.json",
+          "sha256": "d6879ca9a9f628237ef17376bd601d05405d751c2b6de5e1c8ce0b53d5e030b4"
+        },
+        {
+          "path": "p5-before-session-mobile.png",
+          "sha256": "822f598b4f3785fcfba4a04f72001243b21021b80686fb8d5cc604b71f5a43f7"
+        },
+        {
+          "path": "p5-before-session-desktop.png",
+          "sha256": "2de522205b1079ba27e8730496a0c854c51ff5256c1764e89555760261dd9295"
+        }
+      ],
+      "addedAt": "2026-12-30T05:05:18.661Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "repro",
+      "at": "44845d0017a4875a61b21031622a6ea7dc562941",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-before-hosts.json",
+          "sha256": "c5ea7e7432114575cb34fedef9723619358d6d4a0195b647c07287db9d9d578b"
+        },
+        {
+          "path": "p6-before-hosts-mobile.png",
+          "sha256": "fcf4fba591910e520c06e7bfc83df2d10987067cf65ec65f195708d12e960c97"
+        },
+        {
+          "path": "p6-before-hosts-desktop.png",
+          "sha256": "19cf7ee237134c49bcb85d9f11a3e6ebf9117a6be1f731996dadc7ff7b447868"
+        }
+      ],
+      "addedAt": "2026-12-30T05:05:18.722Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "note",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-30T05:05:18.823Z",
+      "text": "no-failing-test: a feature PR; its recipes (computer/control-lost-says-so, connectors/github-says-it-connected, layout/panels-and-menus-move) and the preview tests cover screens and routes that do not exist on main, so failing there would prove nothing."
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-after-new.json",
+          "sha256": "0914cc86734cd6ab75e22d352787448834247c53aa83be39450e938b6322990a"
+        },
+        {
+          "path": "p8-after-new-mobile.png",
+          "sha256": "cbbede9356b1aa5e94190c8d393e1f1827af1450c71dabe64102dba7ba81a3b2"
+        },
+        {
+          "path": "p8-after-new-desktop.png",
+          "sha256": "af8ecc06958c7c8523fe6d8b09d10fe43d22a5d7f2b313e5d31b72526f4baa79"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:06.862Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-after-settings.json",
+          "sha256": "cb08fc2ef959cb8fdbcc02b93e5811de910c59f6a80e06733d53c48aed44d1e5"
+        },
+        {
+          "path": "p9-after-settings-mobile.png",
+          "sha256": "32eb7714704517f5c08ef25a9dd6e84dcc0d9d707b8f0bc2e4e1cba9521097a5"
+        },
+        {
+          "path": "p9-after-settings-desktop.png",
+          "sha256": "51e96a322d8be5778e802739ea78c071af6f233cf4182bb721bb5760bb0f38e2"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:06.916Z",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p10-after-connectors.json",
+          "sha256": "d7785ea321ef647a84d14575413fb7bb88a4bcf0c0fc31ebdc841da8f1997a6b"
+        },
+        {
+          "path": "p10-after-connectors-mobile.png",
+          "sha256": "79783caf081169900f1a1528f69a22bd0bb0442abb3a39cf0de3dc0162dbd568"
+        },
+        {
+          "path": "p10-after-connectors-desktop.png",
+          "sha256": "e08649c99ec71f47cee3702e30976000afd351927bd73bfea113e476e1a95e73"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:06.968Z",
+      "failedApi": []
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p11-after-subscriptions.json",
+          "sha256": "95a973a64f82fb6844f9e6ba954a2495d692e8b0c0e9fbaffc54c85fc711d108"
+        },
+        {
+          "path": "p11-after-subscriptions-mobile.png",
+          "sha256": "200bf98d3cc184a02877923f73948eeb518943a9b29fd4a3cdb37a2e8ead6301"
+        },
+        {
+          "path": "p11-after-subscriptions-desktop.png",
+          "sha256": "490e8c2dae7dca79241eb7aa12efdbf18757de6e3d25abc2a307eb0165d0f933"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:07.024Z",
+      "failedApi": []
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p12-after-session.json",
+          "sha256": "a8cc81219005fe750068f4863db1c0850c6653429aca8b32b07f2b3fa119e712"
+        },
+        {
+          "path": "p12-after-session-mobile.png",
+          "sha256": "0991cad4b5660e1778259a8be0d621005a2589ddff12f041398d3e4fa3d5f29f"
+        },
+        {
+          "path": "p12-after-session-desktop.png",
+          "sha256": "97ec5c6027c52a45ac0cd897b5c061e5ba11ce2c67869ebfbdaf3178e484ed48"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:07.079Z",
+      "failedApi": []
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p13-after-hosts.json",
+          "sha256": "83901e96e0f60396009e41630fef8e5c7a3501c89b87afc2c83ce862732f1f33"
+        },
+        {
+          "path": "p13-after-hosts-mobile.png",
+          "sha256": "236c669b6a9342f0d02aecc60de7028798cf83e958612704114869e2f9564eae"
+        },
+        {
+          "path": "p13-after-hosts-desktop.png",
+          "sha256": "29aab8c1663443b263d87a8ce84e91499fa1e1a49033ef43bb39cdde48e7e4b8"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:07.134Z",
+      "failedApi": []
+    },
+    {
+      "id": 14,
+      "ref": "head",
+      "kind": "fix",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p14-drive.json",
+          "sha256": "397192ccce722f03f80398717dcf9727560e4b31bb7fa083d04e352475c9cba0"
+        },
+        {
+          "path": "p14-after-computer-mobile.png",
+          "sha256": "d4c207682bedcc7b2cba5006ca68d40b2e5346ca37989e8ed389df7b38390d75"
+        },
+        {
+          "path": "p14-after-computer-desktop.png",
+          "sha256": "2955d4233aa2b7c9e0d73e3c970666abf8b32e934a9bc28b612973cdea9a11b0"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:07.190Z",
+      "failedApi": []
+    },
+    {
+      "id": 15,
+      "ref": "head",
+      "kind": "test",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p15-cmd.log",
+          "sha256": "a348ff47d0b7b69bccd5d482b02db7d15e88ae825795af6fdc9e74552a6cb246"
+        }
+      ],
+      "addedAt": "2026-12-30T05:06:07.495Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd apps/web && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 16,
+      "ref": "head",
+      "kind": "design",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p16-design.json",
+          "sha256": "33e8b0cc1517c3cf7d2b1609da389d068a51234bd6cf7a6b725804021d81db3f"
+        }
+      ],
+      "addedAt": "2026-12-30T05:09:17.929Z",
+      "cmd": "tools/verify/yv design-check --base 44845d0017a4",
+      "exit": 0
+    },
+    {
+      "id": 17,
+      "ref": "head",
+      "kind": "regression",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p17-map-connectors.json",
+          "sha256": "900fc1713732204d7e7c2246058ff7ac51cee5b133775c030b708aaae89ed5eb"
+        }
+      ],
+      "addedAt": "2026-12-30T05:09:18.072Z",
+      "cmd": "tools/verify/yv map run connectors",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "connectors/connectors-page",
+        "connectors/all-accounts-render-together",
+        "connectors/slow-engine-does-not-block-connectors",
+        "connectors/one-account-at-a-time",
+        "connectors/search",
+        "connectors/retry-a-failed-server",
+        "connectors/a-card-opens-its-sheet",
+        "connectors/claude-sign-in",
+        "connectors/codex-sign-in-pasted",
+        "connectors/connect-linear-on-two-accounts",
+        "connectors/double-click-on-remove-only-asks",
+        "connectors/your-own-server",
+        "connectors/held-by-crew",
+        "connectors/connect-card-in-a-conversation",
+        "connectors/connect-card-skipped",
+        "connectors/github-says-it-connected",
+        "connectors/asked-for-on-the-page",
+        "connectors/an-agent-asks-and-the-owner-allows",
+        "connectors/codex-chart",
+        "connectors/codex-notion-preview",
+        "connectors/claude-chart",
+        "connectors/many-services-stay-findable"
+      ]
+    },
+    {
+      "id": 18,
+      "ref": "head",
+      "kind": "regression",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p18-map-computer.json",
+          "sha256": "e2738be556ddb011ffd9df82c7727f2571cb9f88b6382638fae3d339c5835cdb"
+        }
+      ],
+      "addedAt": "2026-12-30T05:12:50.935Z",
+      "cmd": "tools/verify/yv map run computer",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "computer/control-lost-says-so",
+        "computer/text-reaches-the-computer"
+      ]
+    },
+    {
+      "id": 19,
+      "ref": "head",
+      "kind": "regression",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p19-map-layout.json",
+          "sha256": "d22e55172645a2666ebaac091675b54889e592cc7bdb16489518b3dfd0b15994"
+        }
+      ],
+      "addedAt": "2026-12-30T05:13:06.074Z",
+      "cmd": "tools/verify/yv map run layout",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "layout/desktop-three-columns",
+        "layout/the-mac-apps-sidebar-is-glass",
+        "layout/collapsed-rail-on-glass-is-bare-icons",
+        "layout/narrow-hides-pane",
+        "layout/mac-overlay-titlebar",
+        "layout/panels-and-menus-move",
+        "layout/desktop-sidebars-collapse-independently",
+        "layout/mobile-panels-have-close-controls",
+        "layout/mobile-main-column-usable",
+        "layout/mobile-hosts-page",
+        "layout/mobile-drawer-opens-and-closes",
+        "layout/mobile-menu-on-every-page",
+        "layout/mobile-delete-confirm-fits-the-bar",
+        "layout/mobile-delete-confirm-fits-the-bar-without-worktree",
+        "layout/mobile-delete-ask-keeps-the-title",
+        "layout/enter-twice-on-delete-keeps-it",
+        "layout/escape-closes-the-workspace-over-the-conversation",
+        "layout/double-click-on-delete-only-asks",
+        "layout/send-stays-at-the-right",
+        "layout/new-session-send-shares-controls-row",
+        "layout/desktop-sidebar-is-a-column",
+        "layout/workspace-tabs-fit-minimum-width",
+        "layout/workspace-tabs-fit-tunnels-and-computer"
+      ]
+    },
+    {
+      "id": 20,
+      "ref": "head",
+      "kind": "regression",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p20-map-hosts.json",
+          "sha256": "5a40932dc6c7d8d6b262338d65621a18fe1e5df04b1ada7140800532eeff36ad"
+        }
+      ],
+      "addedAt": "2026-12-30T05:15:53.124Z",
+      "cmd": "tools/verify/yv map run hosts",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "hosts/hosts-page",
+        "hosts/empty-state-tile",
+        "hosts/sessions-list-collapsed",
+        "hosts/add-direct-host",
+        "hosts/connected-host-names-its-route",
+        "hosts/add-host-by-address",
+        "hosts/remote-session",
+        "hosts/hosts-grid",
+        "hosts/selecting-a-host-shows-its-details",
+        "hosts/ssh-host-unreachable",
+        "hosts/remove-host",
+        "hosts/double-click-on-remove-host-only-asks",
+        "hosts/refused-add-keeps-the-form",
+        "hosts/local-name-right-after-start",
+        "hosts/no-memory-limit-says-load-only",
+        "hosts/ip-destination-keeps-the-whole-address",
+        "hosts/long-name-fits-the-add-button",
+        "hosts/long-derived-name-asks-for-a-shorter-one",
+        "hosts/engine-status-keeps-cards-aligned",
+        "hosts/processes-say-the-host-is-offline",
+        "hosts/new-session-says-the-remembered-host-is-offline",
+        "hosts/sessions-stay-listed-while-their-host-is-down",
+        "hosts/subscriptions-sign-in-opens-the-accounts-host",
+        "hosts/handover-to-another-host",
+        "hosts/handover-round-trip-keeps-the-manual-parent"
+      ]
+    },
+    {
+      "id": 21,
+      "ref": "head",
+      "kind": "regression",
+      "at": "114babd44825f031b33d1908f859ae2fa1f2ae78",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p21-map-settings.json",
+          "sha256": "9c5c562311946bb2ce59d621f0f6896644e9d241bc1794a933234568d46b47fe"
+        }
+      ],
+      "addedAt": "2026-12-30T05:21:01.692Z",
+      "cmd": "tools/verify/yv map run settings",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "settings/settings-page",
+        "settings/sections-stay-in-settings",
+        "settings/hide-this-mac",
+        "settings/strip-from-shown-hosts",
+        "settings/sign-out-names-the-host",
+        "settings/long-host-name"
+      ]
+    }
+  ]
+}
