@@ -11,6 +11,7 @@ use tokio::sync::{mpsc, watch};
 
 use crate::app::App;
 use crate::hosts::domain::address::socket_url;
+use crate::hosts::domain::proxy::Proxy;
 use crate::hosts::domain::pulse::worth_showing;
 use crate::hosts::domain::remote::{
     agent_ref, check_destination, prefix, prefixed_agent, remember_label, rewrite_episode, rewrite_event, rewrite_session, rewrite_stats, strip, Label,
@@ -23,6 +24,7 @@ use crate::notifications::push::About;
 use crate::shared::host_ref::SEP;
 
 const DIRECT_TRY: Duration = Duration::from_secs(5);
+const SSH_CONFIG_TRY: Duration = Duration::from_secs(3);
 const GIVE_UP_AFTER: Duration = Duration::from_secs(4);
 const DRAIN: Duration = Duration::from_secs(15);
 const STEADY: Duration = Duration::from_secs(5);
@@ -62,8 +64,12 @@ pub fn start(app: &Arc<App>) {
 }
 
 fn spawn_host(app: &Arc<App>, config: HostConfig) -> Entry {
-    let way =
-        config.url.as_deref().filter(|_| config.kind == "direct").and_then(|url| socket_url(url).ok()).map(|url| Way { url, yard: None, route: "direct" });
+    let way = config.url.as_deref().filter(|_| config.kind == "direct").and_then(|url| socket_url(url).ok()).map(|url| Way {
+        url,
+        yard: None,
+        proxy: None,
+        route: "direct",
+    });
     let conn = Arc::new(watch::Sender::new(Conn { way, status: "connecting", ..Default::default() }));
     let ssh_pid = Arc::new(Mutex::new(None));
     let direct = Arc::new(watch::Sender::new(config.direct.clone()));
@@ -235,7 +241,7 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
 }
 
 async fn connect(way: &Way) -> Result<Wire> {
-    Wire::open(&way.url, way.yard.as_deref(), crate::sessions::attachments::WS_MAX_MESSAGE).await
+    Wire::open(&way.url, way.yard.as_deref(), way.proxy.as_ref(), crate::sessions::attachments::WS_MAX_MESSAGE).await
 }
 
 async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, agents: Arc<Mutex<HostAgents>>) {
@@ -476,17 +482,29 @@ struct Ssh {
     pid: Arc<Mutex<Option<u32>>>,
 }
 
-fn ways(direct: &Option<Direct>) -> Vec<Way> {
+async fn ways(direct: &Option<Direct>, destination: &str) -> Vec<Way> {
     let Some(direct) = direct else { return Vec::new() };
-    let way = |address: &String| Some(Way { url: socket_url(address).ok()?, yard: Some(direct.yard.clone()), route: "direct" });
+    let proxy = ssh_proxy(destination).await;
+    let way = |address: &String| Some(Way { url: socket_url(address).ok()?, yard: Some(direct.yard.clone()), proxy: proxy.clone(), route: "direct" });
     direct.addresses.iter().filter_map(way).collect()
+}
+
+async fn ssh_proxy(destination: &str) -> Option<Proxy> {
+    let config = Command::new(ssh_program())
+        .args(["-G", "--", destination])
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    let config = tokio::time::timeout(SSH_CONFIG_TRY, config).await.ok()?.ok()?;
+    Proxy::in_ssh_config(&String::from_utf8_lossy(&config.stdout))
 }
 
 async fn keep_way(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, mut direct: watch::Receiver<Option<Direct>>, ssh: Ssh) {
     let mut backoff = Backoff::new(Duration::from_secs(30));
     loop {
         let known = direct.borrow().clone();
-        for way in ways(&known) {
+        for way in ways(&known, &ssh.destination).await {
             set(&app, &conn, |c| {
                 c.way = Some(way);
                 c.status = "connecting";
@@ -516,7 +534,7 @@ async fn keep_way(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, mut direct: wat
         }
         tokio::select! {
             _ = backoff.wait() => {}
-            _ = direct_way(&mut direct) => {}
+            _ = direct_way(&mut direct, &ssh.destination) => {}
         }
     }
 }
@@ -535,7 +553,7 @@ async fn ride_ssh(app: &App, conn: &watch::Sender<Conn>, direct: &mut watch::Rec
             });
             return false;
         }
-        way = direct_way(direct) => way,
+        way = direct_way(direct, &ssh.destination) => way,
     };
     let carrying = conn.borrow().way.is_some();
     set(app, conn, |c| {
@@ -560,11 +578,11 @@ async fn lost(conn: &watch::Sender<Conn>) {
     }
 }
 
-async fn direct_way(direct: &mut watch::Receiver<Option<Direct>>) -> Way {
+async fn direct_way(direct: &mut watch::Receiver<Option<Direct>>, destination: &str) -> Way {
     let mut look = Backoff::new(LONGEST_LOOK);
     loop {
         let known = direct.borrow_and_update().clone();
-        for way in ways(&known) {
+        for way in ways(&known, destination).await {
             if matches!(tokio::time::timeout(DIRECT_TRY, connect(&way)).await, Ok(Ok(_))) {
                 return way;
             }
@@ -635,7 +653,7 @@ async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remot
         }
     }
     set(app, conn, |c| {
-        c.way = Some(Way { url: format!("ws://127.0.0.1:{port}/ws"), yard: None, route: "ssh" });
+        c.way = Some(Way { url: format!("ws://127.0.0.1:{port}/ws"), yard: None, proxy: None, route: "ssh" });
         c.silent = false;
     });
     let mut heard = conn.subscribe();
@@ -1178,7 +1196,7 @@ mod tests {
     }
 
     fn connected(url: Option<String>) -> Conn {
-        Conn { way: url.map(|url| Way { url, yard: None, route: "direct" }), status: "connected", ..Default::default() }
+        Conn { way: url.map(|url| Way { url, yard: None, proxy: None, route: "direct" }), status: "connected", ..Default::default() }
     }
 
     fn op(r: &str) -> Value {
