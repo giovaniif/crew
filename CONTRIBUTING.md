@@ -116,7 +116,7 @@ Every PR body shows at least one image or video. A change in `apps/web/` shows b
 
 ## Releasing
 
-1. Add a `## X.Y.Z (date)` section to [CHANGELOG.md](CHANGELOG.md): what changed, for people who use the app. It becomes the release notes, on GitHub and in the app's update window. Committing it is optional.
+1. Add a `## X.Y.Z (date)` section to [CHANGELOG.md](CHANGELOG.md): what changed, for people who use the app. It becomes the release notes, on GitHub and in the app's update window. Committing it is optional. If notes are waiting under `## Unreleased` at the top, rename that heading; the script drops it from `main`.
 2. Run `scripts/release.sh X.Y.Z`. That's all.
 
 The script never switches your checkout. It builds the release commit from `origin/main` in a temporary worktree: your changelog section, and every version (yardd, the app, `tauri.conf.json`, `Cargo.lock`) set to `X.Y.Z`. It pushes that as `release/X.Y.Z`, opens the PR `release: X.Y.Z` and turns on auto-merge (squash), so it merges once the required checks pass. `--dry-run` makes the commit and shows it without pushing anything. It refuses a version without a changelog section, one that is already tagged or released, and one not newer than `main`'s. If `main` moves before the checks finish, the protected branch wants the PR updated: use Update branch on the PR.
