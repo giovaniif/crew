@@ -1,4 +1,5 @@
 use std::fs::{File, OpenOptions, TryLockError};
+use std::io::ErrorKind;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -51,9 +52,10 @@ fn lock(data: &Path) -> Result<Option<File>> {
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),
         Err(TryLockError::WouldBlock) => anyhow::bail!("another yardd is already running on {}", data.display()),
-        Err(TryLockError::Error(e)) => {
-            eprintln!("yardd: could not lock {}: {e}", path.display());
+        Err(TryLockError::Error(e)) if e.kind() == ErrorKind::Unsupported => {
+            eprintln!("yardd: this disk has no file locks, so nothing stops a second yardd on {}", data.display());
             Ok(None)
         }
+        Err(TryLockError::Error(e)) => Err(e).with_context(|| format!("could not lock {}", path.display())),
     }
 }

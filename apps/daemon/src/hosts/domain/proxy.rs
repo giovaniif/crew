@@ -12,13 +12,13 @@ impl Proxy {
             return None;
         }
         let proxy = Proxy { command: command.to_string(), user: value("user").unwrap_or_default().to_string() };
-        let elsewhere = proxy.command_for("a.example", 443)? != proxy.command_for("b.example", 443)?;
-        elsewhere.then_some(proxy)
+        let command = proxy.command_for("a.example", 443)?;
+        let goes_anywhere = command != proxy.command_for("b.example", 443)? && command != proxy.command_for("a.example", 22)?;
+        goes_anywhere.then_some(proxy)
     }
 
     pub fn command_for(&self, host: &str, port: u16) -> Option<String> {
-        let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':');
-        if host.is_empty() || host.starts_with('-') || !host.chars().all(plain) {
+        if !plain(host, ".-:") {
             return None;
         }
         let mut command = String::new();
@@ -32,12 +32,16 @@ impl Proxy {
                 '%' => command.push('%'),
                 'h' | 'n' => command.push_str(host),
                 'p' => command.push_str(&port.to_string()),
-                'r' => command.push_str(&self.user),
+                'r' if plain(&self.user, ".-_") => command.push_str(&self.user),
                 _ => return None,
             }
         }
         Some(command)
     }
+}
+
+fn plain(word: &str, marks: &str) -> bool {
+    !word.is_empty() && !word.starts_with('-') && word.chars().all(|c| c.is_ascii_alphanumeric() || marks.contains(c))
 }
 
 #[cfg(test)]
@@ -61,8 +65,17 @@ mod tests {
         assert_eq!(Proxy::in_ssh_config("user me\nhostname box\nproxyusefdpass no\n"), None);
         assert_eq!(Proxy::in_ssh_config(&config("none")), None);
         assert_eq!(Proxy::in_ssh_config(&config("ssh gate nc box 22")), None, "it only ever reaches one place");
+        assert_eq!(Proxy::in_ssh_config(&config("nc %h 22")), None, "it only ever reaches one port");
         assert_eq!(Proxy::in_ssh_config(&config("nc %h %p %C")), None);
         assert_eq!(Proxy::in_ssh_config(&config("nc %h %p").replace("fdpass no", "fdpass yes")), None);
+    }
+
+    #[test]
+    fn a_user_name_never_becomes_shell() {
+        for user in ["$(id)", "a;b", "a b", "-oops", "`id`"] {
+            let config = config("nc -u %r %h %p").replace("user me", &format!("user {user}"));
+            assert_eq!(Proxy::in_ssh_config(&config), None, "{user}");
+        }
     }
 
     #[test]
