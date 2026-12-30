@@ -203,7 +203,7 @@ impl App {
     pub fn take_queued(&self, sid: &str, id: &str, only_running: bool) -> Option<Value> {
         let mut taken = None;
         self.update_meta(sid, |m| {
-            if only_running && m.status != "running" {
+            if only_running && !m.takes_steering() {
                 return;
             }
             if let Some(i) = m.pending.iter().position(|p| p["id"] == id) {
@@ -221,17 +221,16 @@ impl App {
         {
             let map = self.sessions.lock().unwrap();
             match map.get(sid) {
-                Some(s) if s.meta.status == "running" && s.meta.pending.iter().any(|p| crate::sessions::origins::can_steer(&p["origin"])) => {}
+                Some(s) if s.meta.takes_steering() && s.meta.pending.iter().any(|p| s.meta.joins_running_turn(p)) => {}
                 _ => return Vec::new(),
             }
         }
         let mut taken = Vec::new();
         self.update_meta(sid, |m| {
-            if m.status == "running" {
-                let (ro, rest): (Vec<Value>, Vec<Value>) =
-                    std::mem::take(&mut m.pending).into_iter().partition(|p| !crate::sessions::origins::can_steer(&p["origin"]));
-                m.pending = ro;
-                taken = rest;
+            if m.takes_steering() {
+                let (joining, rest): (Vec<Value>, Vec<Value>) = std::mem::take(&mut m.pending).into_iter().partition(|p| m.joins_running_turn(p));
+                m.pending = rest;
+                taken = joining;
             }
         });
         taken
@@ -667,11 +666,7 @@ impl App {
                 None
             } else if completed || (s.meta.slack_place.is_some() && turn_end.as_deref() == Some("failed")) {
                 Some(Delivery::NextTurn)
-            } else if step
-                && s.meta.slack_place.is_none()
-                && s.meta.status == "running"
-                && s.meta.pending.iter().any(|p| crate::sessions::origins::can_steer(&p["origin"]))
-            {
+            } else if step && s.meta.takes_steering() && s.meta.pending.iter().any(|p| s.meta.joins_running_turn(p)) {
                 Some(Delivery::Steer)
             } else {
                 None

@@ -44,7 +44,7 @@ pub mod naming {
 pub mod origins {
     pub use super::application::origins::{answer, capped, deliver_agent_reply, engine_text, from_hub, run, turn_permission};
     pub use super::domain::origins::{
-        answer_text, attr, can_steer, escape_data, from_somebody_else, is_tagged, kind, next_hops, read_only, slack_guest, slack_permission, slack_place,
+        answer_text, attr, escape_data, from_somebody_else, is_tagged, kind, next_hops, read_only, slack_guest, slack_permission, slack_place,
         wants_approval_note, Owed, MAX_HOPS,
     };
 }

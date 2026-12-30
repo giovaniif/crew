@@ -103,6 +103,14 @@ impl Access {
 }
 
 impl Meta {
+    pub fn takes_steering(&self) -> bool {
+        self.status == "running" && !self.answering.iter().any(crate::sessions::domain::origins::slack_guest)
+    }
+
+    pub fn joins_running_turn(&self, item: &Value) -> bool {
+        crate::sessions::domain::origins::joins_running_turn(&item["origin"], self.slack_place.is_some())
+    }
+
     pub fn priority_slack_place(&self) -> bool {
         self.agent.is_some() && self.slack_place.is_some()
     }
