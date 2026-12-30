@@ -3014,9 +3014,15 @@ button.rv-st:hover { background: var(--side); }
   .workspace-tabs.with-tunnels:not(:has(.file-tab)) > .tab > svg { display: none; }
   .workspace-tabs.with-tunnels > .tab { padding-inline: 8px; }
 }
-@container workspace (max-width: 560px) {
+@container workspace (max-width: 700px) {
   .workspace-tabs:is(.with-tunnels:has(.file-tab), :has(.file-tab ~ .file-tab)) > .tab:not(.active) .tab-label { display: none; }
   .workspace-tabs:is(.with-tunnels:has(.file-tab), :has(.file-tab ~ .file-tab)) .file-tab .tab { padding-inline: 8px; }
+}
+@container workspace (max-width: 430px) {
+  .workspace-tabs:has(.file-tab ~ .file-tab) > .tab .tab-label { display: none; }
+}
+@container workspace (max-width: 340px) {
+  .workspace-tabs.with-tunnels:has(.file-tab) > .tab .tab-label { display: none; }
 }
 @container workspace (max-width: 380px) {
   .workspace-tabs .tab:not(.active) .tab-label { display: none; }

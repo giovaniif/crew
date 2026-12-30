@@ -265,12 +265,7 @@ async fn call_unless_taken_over(app: &Arc<App>, sid: &str, name: &str, args: &Va
     };
     match done {
         Some(done) if !owner.has_changed().unwrap_or(true) => done,
-        _ => {
-            if name == "drag" {
-                let _ = app.computer.release_mouse().await;
-            }
-            bail!(OWNER_IS_HERE)
-        }
+        _ => bail!(OWNER_IS_HERE),
     }
 }
 

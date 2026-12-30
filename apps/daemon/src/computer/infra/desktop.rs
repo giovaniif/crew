@@ -1,7 +1,10 @@
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
@@ -15,6 +18,7 @@ use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use crate::computer::domain::lease::{Lease, Owner};
 use crate::computer::domain::profile::without_password_saving;
 use crate::computer::domain::screen::{HEIGHT, WIDTH};
+use crate::computer::infra::hands::Hands;
 use crate::platform::keys::new_request_id;
 
 pub type Chrome = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
@@ -25,6 +29,8 @@ pub struct Computer {
     dir: PathBuf,
     base: Mutex<Option<SocketAddr>>,
     starting: tokio::sync::Mutex<()>,
+    hands: Hands,
+    met: AtomicBool,
     pub(in crate::computer) lease: Mutex<Option<Lease>>,
     pub(in crate::computer) owner: watch::Sender<Owner>,
 }
@@ -35,6 +41,8 @@ impl Computer {
             dir: data.join("computer"),
             base: Mutex::new(None),
             starting: Default::default(),
+            hands: Hands::new(&["xdotool"]),
+            met: AtomicBool::new(false),
             lease: Mutex::new(None),
             owner: watch::Sender::new(Owner::default()),
         }
@@ -61,6 +69,9 @@ impl Computer {
         let _one = self.starting.lock().await;
         let (socket, saved) = (self.dir.join("vnc"), self.dir.join("display"));
         if let (Ok(display), Ok(_)) = (std::fs::read_to_string(&saved), UnixStream::connect(&socket).await) {
+            if !self.met.swap(true, Ordering::Relaxed) {
+                self.hands.let_go(&display).await;
+            }
             return Ok(display);
         }
         if let Some(missing) = missing().first() {
@@ -79,6 +90,7 @@ impl Computer {
         std::fs::write(self.dir.join("panel"), self.panel()?)?;
         self.launch("tint2", &["-c".into(), self.dir.join("panel").display().to_string()], &display)?;
         std::fs::write(&saved, &display)?;
+        self.met.store(true, Ordering::Relaxed);
         Ok(display)
     }
 
@@ -185,14 +197,9 @@ impl Computer {
 
     pub(in crate::computer) async fn act(&self, steps: Vec<String>) -> Result<()> {
         let display = self.desktop().await?;
-        run(Command::new("xdotool").args(steps).env("DISPLAY", &display)).await?;
+        self.hands.act(&display, steps).await?;
         tokio::time::sleep(Duration::from_millis(600)).await;
         Ok(())
-    }
-
-    pub(in crate::computer) async fn release_mouse(&self) -> Result<()> {
-        let display = self.desktop().await?;
-        run(Command::new("xdotool").args(["mouseup", "1"]).env("DISPLAY", &display)).await
     }
 
     pub(in crate::computer) async fn picture(&self) -> Result<Vec<u8>> {
