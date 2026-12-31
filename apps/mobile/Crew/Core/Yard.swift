@@ -42,6 +42,7 @@ final class Yard {
 
     private(set) var sessions: [String: SessionMeta] = [:] { didSet { listsAt &+= 1 } }
     private(set) var conversations: [String: Conversation] = [:]
+    private(set) var answered = Set<String>()
     var threads: [String: ThreadState] { conversations.mapValues(\.state) }
     private(set) var models: [String: Models] = [:]
     private(set) var hosts: [HostEntry] = []
@@ -223,6 +224,7 @@ final class Yard {
     }
 
     private func letGo(of host: String? = nil) {
+        answered.removeAll()
         for (id, conversation) in conversations where host == nil || sessions[id]?.host == host {
             opened.remove(id)
             conversation.state.pause()
@@ -395,6 +397,7 @@ final class Yard {
                 }
             }
             if what == "session.approve" {
+                answered.removeAll()
                 for conversation in conversations.values { conversation.releaseApprovals() }
             }
             if what == "session.send" {
@@ -702,6 +705,19 @@ final class Yard {
                   return card.requestId == requestId && !card.sending && !card.unanswered && card.decision == nil
               }) else { return }
         conversations[id]?.state.items = ThreadReducer.deciding(items, requestId: requestId)
+        sendDecision(id, requestId, decision, answers)
+    }
+
+    static func answerKey(_ id: String, _ requestId: String) -> String { "\(id):\(requestId)" }
+
+    func answerTask(_ id: String, requestId: String, decision: Decision, answers: [String: String]? = nil) {
+        guard let session = sessions[id], isOnline(session.host), session.waiting.contains(where: { $0.requestId == requestId }),
+              answered.insert(Self.answerKey(id, requestId)).inserted else { return }
+        if let conversation = conversations[id] { conversation.state.items = ThreadReducer.deciding(conversation.state.items, requestId: requestId) }
+        sendDecision(id, requestId, decision, answers)
+    }
+
+    private func sendDecision(_ id: String, _ requestId: String, _ decision: Decision, _ answers: [String: String]?) {
         var msg: [String: JSON] = ["op": "session.approve", "sessionId": .string(id), "requestId": .string(requestId), "decision": .string(decision.rawValue)]
         if let answers { msg["answers"] = .object(answers.mapValues(JSON.string)) }
         send(.object(msg))

@@ -31,6 +31,8 @@ for appearance in light dark; do
   shoot "$appearance-slack-channel" slack:T01/C01
   shoot "$appearance-slack-dm" slack:T01/D01
   shoot "$appearance-agents" agents
+  shoot "$appearance-mate-tasks" session:a2
+  shoot "$appearance-task-page" session:t-install
   shoot "$appearance-automations" automations
   shoot "$appearance-agent-edit" agent-edit:reviewer
   shoot "$appearance-automation-edit" automation-edit:au1

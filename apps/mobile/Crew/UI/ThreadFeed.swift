@@ -3,6 +3,8 @@ import SwiftUI
 struct ThreadActions {
     let openAttachment: (Attachment) -> Void
     let openArtifact: (ArtifactReference) -> Void
+    let openTask: (String) -> Void
+    let replyToTask: (TaskMark) -> Void
 }
 
 struct ThreadFeed: View, Equatable {
@@ -11,38 +13,68 @@ struct ThreadFeed: View, Equatable {
     let conversation: Conversation
     let session: SessionMeta?
     let mate: AgentInfo?
+    let tasks: [OpenTask]
     let online: Bool
     @Binding var mateTab: MateTab
     let actions: ThreadActions
 
     nonisolated static func == (a: ThreadFeed, b: ThreadFeed) -> Bool {
         MainActor.assumeIsolated {
-            a.id == b.id && a.conversation === b.conversation && a.session == b.session && a.mate == b.mate && a.online == b.online && a.mateTab == b.mateTab
+            a.id == b.id && a.conversation === b.conversation && a.session == b.session && a.mate == b.mate && a.tasks == b.tasks && a.online == b.online && a.mateTab == b.mateTab
         }
     }
+
+    @State private var follows = true
 
     private var status: SessionStatus? { session?.status }
     private var running: Bool { status == .running }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                if let session, mate == nil { SessionHeader(session: session, yard: yard) }
-                if let mate, mateTab == .slack {
-                    MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
-                } else {
-                    thread
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    if let session, mate == nil { SessionHeader(session: session, yard: yard) }
+                    if let mate, mateTab == .slack {
+                        MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
+                    } else {
+                        thread
+                    }
+                    Color.clear.frame(height: 4).id("end")
                 }
-                Color.clear.frame(height: 4).id("end")
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
+            .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
+            .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollPhaseChange { old, new, context in
+                if new == .interacting {
+                    follows = false
+                } else if new == .idle, old == .interacting || old == .decelerating {
+                    follows = Self.atEnd(context.geometry)
+                }
+            }
+            .onScrollGeometryChange(for: [CGFloat].self, of: { [$0.contentSize.height, $0.contentInsets.bottom] }) { _, _ in
+                if follows { showEnd(proxy) }
+            }
+            .onChange(of: conversation.state.items.last?.id) { _, _ in
+                guard case .taskReply = conversation.state.items.last else { return }
+                follows = true
+                showEnd(proxy)
+            }
+            .onChange(of: id) { _, _ in follows = true }
         }
-        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
-        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func showEnd(_ proxy: ScrollViewProxy) {
+        guard mate != nil, mateTab == .chat else { return }
+        proxy.scrollTo("end", anchor: .bottom)
+    }
+
+    private static func atEnd(_ scroll: ScrollGeometry) -> Bool {
+        scroll.contentSize.height + scroll.contentInsets.bottom - scroll.bounds.maxY < 60
     }
 
     @ViewBuilder private var thread: some View {
@@ -75,6 +107,9 @@ struct ThreadFeed: View, Equatable {
         }
         if status == .queued, let reason = queuedReason(items) {
             NoteLine(text: reason, symbol: "hourglass")
+        }
+        if let mate, !tasks.isEmpty {
+            TaskAsksView(yard: yard, mate: mate, chat: session, tasks: tasks, open: actions.openTask)
         }
     }
 
@@ -182,6 +217,11 @@ struct ThreadRowView: View {
             NoteLine(text: text)
         case .queued(_, let reason):
             NoteLine(text: "Waiting for room on the host: \(reason)", symbol: "hourglass")
+        case .taskResult(_, let task, let text):
+            TaskResultView(task: task, text: text, paint: MatePaint(mate?.color ?? "slate"),
+                           open: { actions.openTask(task.id) }, reply: { actions.replyToTask(task) })
+        case .taskReply(_, let task, let text, let attachments):
+            TaskReplyBubble(task: task, text: text, attachments: attachments, open: { actions.openTask(task.id) }, openAttachment: actions.openAttachment)
         }
     }
 

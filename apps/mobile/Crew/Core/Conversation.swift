@@ -95,7 +95,7 @@ final class Conversation {
         if let known {
             for (text, count) in known { fresh[text, default: 0] -= count }
         } else {
-            fresh = events.last { $0["type"].string == "user_message" }.map { [$0["text"].text: 1] } ?? [:]
+            fresh = events.last { $0["type"].string == "user_message" && $0["task"].isNull }.map { [$0["text"].text: 1] } ?? [:]
         }
         for (text, count) in fresh where count > 0 {
             for _ in 0..<count { drop(text) { _ in true } }
@@ -104,10 +104,11 @@ final class Conversation {
     }
 
     private static func said(_ events: ArraySlice<JSON>) -> [String: Int] {
-        Dictionary(events.filter { $0["type"].string == "user_message" }.map { ($0["text"].text, 1) }, uniquingKeysWith: +)
+        Dictionary(events.filter { $0["type"].string == "user_message" && $0["task"].isNull }.map { ($0["text"].text, 1) }, uniquingKeysWith: +)
     }
 
     func arrived(_ message: JSON, seq: Int) {
+        guard message["task"].isNull else { return }
         drop(message["text"].text, files: Set(message["attachments"].list.compactMap { $0["id"].string })) { $0.after.map { $0 <= seq } ?? true }
     }
 

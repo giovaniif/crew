@@ -141,7 +141,7 @@ struct MateProfileView: View {
     private var status: AgentStatus {
         let chat = mate.chat.flatMap { yard.sessions[$0] }
         let offline = mate.host != "local" && !yard.isOnline(mate.host)
-        return AgentStatus(mate, chat: chat, now: Date.now.timeIntervalSince1970 * 1000, offline: offline ? yard.hostLabel(mate.host) : nil)
+        return AgentStatus(mate, chat: chat, tasks: yard.openTasks(mate), now: Date.now.timeIntervalSince1970 * 1000, offline: offline ? yard.hostLabel(mate.host) : nil)
     }
 
     var body: some View {
@@ -149,7 +149,7 @@ struct MateProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     HStack(alignment: .center, spacing: 14) {
-                        MateFace(color: mate.color, face: mate.face, mood: MateEntry.mood(mate, chat: mate.chat.flatMap { yard.sessions[$0] }, offline: false), size: 72)
+                        MateFace(color: mate.color, face: mate.face, mood: MateEntry.mood(mate, chat: mate.chat.flatMap { yard.sessions[$0] }, tasks: yard.openTasks(mate), offline: false), size: 72)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(mate.name).font(.system(size: 26, weight: .bold))
                             Text(status.text).font(.subheadline).foregroundStyle(.secondary)

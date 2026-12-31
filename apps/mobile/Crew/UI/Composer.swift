@@ -23,6 +23,7 @@ struct Composer: View {
     var running = false
     var allowVoiceMode = true
     var skillScope: PromptSkillScope?
+    var focusKey: String?
     var onSend: () -> Void
     var onStop: (() -> Void)?
     var upload: (String, String, Data) async -> Result<Attachment, YardError>
@@ -75,6 +76,7 @@ struct Composer: View {
             showPhotos = false
             showFiles = false
         }
+        .onChange(of: focusKey) { _, key in if key != nil { focused = true } }
         .photosPicker(isPresented: $showPhotos, selection: $photoItems, maxSelectionCount: 10, matching: .images)
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { for url in urls { attachFile(url) } }
