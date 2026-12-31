@@ -290,6 +290,8 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["You: Mention the iPhone too"].waitForExistence(timeout: 5))
         let answer = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Got it. This is the demo")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 8))
+        let clear = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in answer.frame.maxY <= install.frame.minY }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 5), .completed, "the answer is behind the task list")
         shoot("after-mobile-iphone-task-answer")
 
         install.tap()

@@ -24,28 +24,57 @@ struct ThreadFeed: View, Equatable {
         }
     }
 
+    @State private var follows = true
+
     private var status: SessionStatus? { session?.status }
     private var running: Bool { status == .running }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                if let session, mate == nil { SessionHeader(session: session, yard: yard) }
-                if let mate, mateTab == .slack {
-                    MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
-                } else {
-                    thread
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    if let session, mate == nil { SessionHeader(session: session, yard: yard) }
+                    if let mate, mateTab == .slack {
+                        MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
+                    } else {
+                        thread
+                    }
+                    Color.clear.frame(height: 4).id("end")
                 }
-                Color.clear.frame(height: 4).id("end")
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
+            .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
+            .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollPhaseChange { old, new, context in
+                if new == .interacting {
+                    follows = false
+                } else if new == .idle, old == .interacting || old == .decelerating {
+                    follows = Self.atEnd(context.geometry)
+                }
+            }
+            .onScrollGeometryChange(for: [CGFloat].self, of: { [$0.contentSize.height, $0.contentInsets.bottom] }) { _, _ in
+                if follows { showEnd(proxy) }
+            }
+            .onChange(of: conversation.state.items.last?.id) { _, _ in
+                guard case .taskReply = conversation.state.items.last else { return }
+                follows = true
+                showEnd(proxy)
+            }
+            .onChange(of: id) { _, _ in follows = true }
         }
-        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
-        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func showEnd(_ proxy: ScrollViewProxy) {
+        guard mate != nil, mateTab == .chat else { return }
+        proxy.scrollTo("end", anchor: .bottom)
+    }
+
+    private static func atEnd(_ scroll: ScrollGeometry) -> Bool {
+        scroll.contentSize.height + scroll.contentInsets.bottom - scroll.bounds.maxY < 60
     }
 
     @ViewBuilder private var thread: some View {
