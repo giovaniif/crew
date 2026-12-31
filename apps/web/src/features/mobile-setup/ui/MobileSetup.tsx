@@ -48,7 +48,8 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
   }, []);
 
   const typedHost = mobileHost(typed);
-  const picked = targets[Math.min(choice, targets.length - 1)];
+  const at = Math.min(choice, targets.length - 1);
+  const picked = targets[at];
   const custom = editing || !picked;
   const origin = custom ? typedHost : picked.origin;
   const status = custom ? mobile : picked.status;
@@ -117,7 +118,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
       </div>
       {!custom && targets.length > 1 && (
         <Row title="Host">
-          <SelectPicker label="Host for the phone" value={choice} options={targets.map((t, value) => ({ value, label: t.hostName }))} onChange={setChoice} />
+          <SelectPicker label="Host for the phone" value={at} options={targets.map((t, value) => ({ value, label: t.hostName }))} onChange={setChoice} />
         </Row>
       )}
       {custom ? (

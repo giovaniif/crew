@@ -43,4 +43,11 @@ describe("a service's row", () => {
     expect(asked).toContain("TEST-check the ticket");
     expect(asked).toContain('aria-label="Connect Linear"');
   });
+
+  test("a service that fails on one account keeps Retry and can still be connected on the account that asks", () => {
+    const broken = render(linear("failed"), [ask]);
+    expect(broken).toContain('aria-label="Retry Linear"');
+    expect(broken).toContain('aria-label="Connect Linear"');
+    expect(render(linear("failed"), [])).not.toContain('aria-label="Connect Linear"');
+  });
 });

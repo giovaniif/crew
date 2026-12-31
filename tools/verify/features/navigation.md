@@ -262,6 +262,17 @@ jq -se 'any(.[].input[]; .text? and (.text | contains("fixture-review/SKILL.md")
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"medium","cwd":"{{skill_dir}}","text":"/fixture-review TEST-check this with Claude"}' --wait '{"op":"event","event":{"type":"assistant_message","text":"~Use the fixture-review skill."}}'
 ```
 
+### a-slack-link-without-slack
+
+Viewports: both
+A link to a Slack conversation, opened where no Slack is connected, shows a page
+that says so and leads to Connectors. It used to show a lone button with the
+bottom bar pushed to the top of the screen.
+
+```sh
+yv drive settings --steps '[{"wait":500},{"eval":"location.hash=\"#/slack/T1/C1\"; true"},{"expect":"css:.page-blank","text":"Your Slack is not connected"},{"shot":"slack-off"},{"click":"role:button:Open Connectors"},{"expect":"role:heading:Connectors"}]'
+```
+
 ## Gotchas
 
 - `.session-title` is also every sidebar row's title, so `document.querySelector(".session-title")` reads the top row, not the open session. The open session is `.session-row.active .session-title`; it is in the DOM on a phone too, inside the closed drawer.

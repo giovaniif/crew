@@ -132,6 +132,8 @@ export function Tabs<T extends string>({
           key={tab.value}
           className="tab"
           role="tab"
+          id={`page-tab-${tab.value}`}
+          aria-controls={tab.value === value ? "page-panel" : undefined}
           aria-selected={tab.value === value}
           tabIndex={tab.value === value ? 0 : -1}
           onClick={() => onChange(tab.value)}
@@ -140,6 +142,14 @@ export function Tabs<T extends string>({
           {tab.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+export function TabPanel({ tab, children }: { tab: string; children: ReactNode }) {
+  return (
+    <div className="page-panel" role="tabpanel" id="page-panel" aria-labelledby={`page-tab-${tab}`}>
+      {children}
     </div>
   );
 }

@@ -77,7 +77,7 @@ function HostCard({ id, state, actions, wanted }: { id: string; state: State; ac
             </HeaderMenu>
           )}
         </Row>
-        {install && (install.running || !install.ok || status !== "ok") && <InstallLog install={install} machine={name} />}
+        {install && (install.running || !install.ok || !host) && <InstallLog install={install} machine={name} />}
         {problem && !install?.running && (
           <Row
             title={problem.title}

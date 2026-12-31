@@ -18,7 +18,7 @@ import { SettingsPage } from "@/pages/settings";
 import { SlackConversationPage } from "@/pages/slack";
 import type { SessionMeta } from "@/shared/api";
 import { inSettings } from "@/shared/config";
-import { Icon, MenuButton, PLUG } from "@/shared/ui";
+import { Icon, MenuButton, Page, PLUG } from "@/shared/ui";
 import { SessionView } from "@/widgets/session-view";
 
 export function RoutePage({
@@ -89,9 +89,15 @@ export function RoutePage({
       {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
       {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
       {route.page === "slack" && !personal && state.slack && (
-        <button type="button" className="btn" onClick={() => actions.go({ page: "agents" })}>
-          Open mates
-        </button>
+        <Page title="Slack">
+          <div className="page-blank">
+            <strong>Your Slack is not connected</strong>
+            <p className="muted">Connect it to read and answer your messages here.</p>
+            <button type="button" className="btn" onClick={() => actions.go({ page: "connectors" })}>
+              Open Connectors
+            </button>
+          </div>
+        </Page>
       )}
       {route.page === "slack" && personal && (
         <SlackConversationPage

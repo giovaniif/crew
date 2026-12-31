@@ -1,9 +1,9 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { CLOSE } from "./icons";
 
-const FOCUSABLE = "button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex='0']";
+const FOCUSABLE = "button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex='0']";
 
 export function Dialog({
   title,
@@ -25,6 +25,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const heading = useId();
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -59,13 +60,14 @@ export function Dialog({
         className={`modal dialog ${wide ? "dialog-wide" : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label={label ?? (typeof title === "string" ? title : undefined)}
+        aria-label={label}
+        aria-labelledby={label ? undefined : heading}
         tabIndex={-1}
       >
         <header className="modal-head">
           {icon}
           <span className="dialog-title">
-            <h2>{title}</h2>
+            <h2 id={heading}>{title}</h2>
             {detail && <span className="muted small">{detail}</span>}
           </span>
           <button type="button" className="btn-icon" aria-label="Close" onClick={onClose}>

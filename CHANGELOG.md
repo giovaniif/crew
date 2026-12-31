@@ -13,7 +13,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **One dropdown for model, account and effort.** It replaces the three beside the message box, and is the same in a conversation, a new session, a mate, an automation, a handover and Settings. Picking another engine or account in a conversation offers a hand-off.
 - **Settings, redesigned.** One page with five tabs: General, Accounts, Hosts, Voice and iPhone. **Accounts** has every login of every engine with its plan usage, instead of one list per host plus a Subscriptions page. **Hosts** shows a card per machine, and what is wrong only when something is. The Sessions page is gone: the sidebar and search have your sessions.
 - **Connectors, Automations and mates, redesigned** as plain rows: what it is, whether it works, and one action. A mate's settings, its connectors and its Slack use the same rows, and dialogs, menus and switches look alike everywhere. On a phone, menus and dialogs come up from the bottom.
-- The bottom bar and Connectors show only the accounts you are signed in to. **Accounts** keeps a signed-out login, with its **Sign in** button.
+- The bottom bar shows only the accounts you are signed in to. **Accounts** keeps a signed-out login, with its **Sign in** button, and Connectors tells you when an account you added needs one.
 - GitHub is a row on Connectors, with **Disconnect** and **Change account** in its **…** menu.
 - Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.
 - On a tablet the workspace slides over the conversation instead of replacing it. On a phone, session titles stay readable and nothing runs off the screen.

@@ -28,12 +28,12 @@ yv iso down --name map-launch-defaults-remote
 Viewports: both
 General starts on Last used, with no pickers to read. Always the same shows a
 host and a model; each choice is kept as it is made, with no Save button, and
-both Settings and New session show it after a reload.
+both Settings and New session show it after a reload. There is no Switchy row.
 
 ```sh
 M_DESKTOP='[{"expect":"role:button:Model Fake Deep"}]'
 M_MOBILE='[{"click":"role:button:Session setup"},{"expect":"role:button:Model Fake Deep"},{"press":"Escape"}]'
-A='[{"eval":"localStorage.removeItem(\"yard.defaults.sessions\"); true"},{"reload":true},{"expect":"role:group:New sessions start with"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"count":0},{"click":"role:button:Always the same"},{"click":{"css":".chip","within":"role:region:New sessions"}},{"expect":"css:.chip-popover","inViewport":true},{"click":{"css":".chip-popover .menu-item","hasText":"TEST-default-host"}},{"click":{"css":".model-trigger","within":"role:region:New sessions"}},{"click":"role:tab:Codex"},{"click":"role:menuitemradio:Fake Deep"},{"press":"Escape"},{"reload":true},{"expect":{"css":".chip","within":"role:region:New sessions"},"text":"TEST-default-host"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"text":"Fake Deep"},{"expect":{"css":"[aria-pressed=true]","within":"role:group:New sessions start with"},"text":"Always the same"},{"shot":"saved-defaults"},{"goto":"new"}]'
+A='[{"eval":"localStorage.removeItem(\"yard.defaults.sessions\"); true"},{"reload":true},{"expect":"role:group:New sessions start with"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"count":0},{"click":"role:button:Always the same"},{"click":{"css":".chip","within":"role:region:New sessions"}},{"expect":"css:.chip-popover","inViewport":true},{"click":{"css":".chip-popover .menu-item","hasText":"TEST-default-host"}},{"click":{"css":".model-trigger","within":"role:region:New sessions"}},{"click":"role:tab:Codex"},{"click":"role:menuitemradio:Fake Deep"},{"press":"Escape"},{"reload":true},{"expect":{"css":".chip","within":"role:region:New sessions"},"text":"TEST-default-host"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"text":"Fake Deep"},{"expect":{"css":"[aria-pressed=true]","within":"role:group:New sessions start with"},"text":"Always the same"},{"expect":"text:Switchy","count":0},{"shot":"saved-defaults"},{"goto":"new"}]'
 B='[{"expect":"role:button:TEST-default-host"},{"reload":true}]'
 C='[{"expect":"role:button:TEST-default-host"},{"shot":"session-defaults"}]'
 yv drive settings --viewport desktop --steps "$(jq -nc --argjson a "$A" --argjson b "$B" --argjson c "$C" --argjson m "$M_DESKTOP" '$a + $m + $b + $m + $c')"
@@ -48,7 +48,7 @@ included. (The effort used to have a chip and a menu of its own, which hung
 from the chip's left edge past a 390 px phone's right edge.)
 
 ```sh
-yv drive settings --steps '[{"click":"role:button:Always the same"},{"click":{"css":".model-trigger","within":"role:region:New sessions"}},{"expect":"role:dialog:Model, account and effort","inViewport":true},{"expect":"role:group:Effort","inViewport":true},{"shot":"sessions-effort"},{"eval":"(() => { const r = document.querySelector(\".run-panel\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()","equals":true},{"press":"Escape"},{"click":"role:button:Last used"}]'
+yv drive settings --steps '[{"click":"role:button:Always the same"},{"click":{"css":".model-trigger","within":"role:region:New sessions"}},{"expect":"role:dialog:Model, account and effort","inViewport":true},{"expect":"role:group:Effort","inViewport":true},{"shot":"sessions-effort"},{"eval":"(() => { const r = document.querySelector(\".run-panel\").getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth; })()","equals":true},{"press":"Escape"},{"click":"role:button:Last used"}]'
 ```
 
 ### reset-defaults

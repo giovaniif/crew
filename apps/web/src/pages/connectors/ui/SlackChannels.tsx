@@ -102,7 +102,7 @@ export function SlackChannels({ actions, sync, autoImport, onClose }: { actions:
               title={c.name}
               detail={[c.private && "Private", c.imported && sync?.channels.includes(c.id) && "Importing its last 60 days"].filter(Boolean).join(" · ")}
             >
-              <Switch label={`Import ${c.name}`} on={c.imported} disabled={busy === c.id} onChange={() => void flip(c)} />
+              <Switch label={`Import ${c.name}`} on={c.imported} disabled={importing || busy === c.id} onChange={() => void flip(c)} />
             </Row>
           ))}
         </Group>

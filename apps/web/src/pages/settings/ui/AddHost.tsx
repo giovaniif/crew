@@ -1,28 +1,15 @@
-import { useEffect, useId, useRef, useState } from "react";
-import type { Actions } from "@/entities/yard";
-import type { HostEntry } from "@/shared/api";
+import { useEffect, useId, useState } from "react";
+import type { Actions, State } from "@/entities/yard";
 import { Dialog } from "@/shared/ui";
 import { HOST_NAME_LIMIT, isAddress, nameFromDestination } from "../lib/addHost";
+import { usePendingAdd } from "../model/usePendingAdd";
 
-export function AddHost(props: { actions: Actions; hosts: HostEntry[]; error: string | null; errorCount: number; connected: boolean; onDone(): void }) {
-  const { actions, hosts, error, errorCount, connected, onDone } = props;
+export function AddHost({ state, actions, onDone }: { state: State; actions: Actions; onDone(): void }) {
   const [destination, setDestination] = useState("");
   const [name, setName] = useState("");
   const [port, setPort] = useState("47717");
   const [more, setMore] = useState(false);
-  const [sent, setSent] = useState<string[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const errors = useRef(errorCount);
-  useEffect(() => {
-    if (sent && error && errorCount !== errors.current) {
-      setFailure(error);
-      actions.dismissError();
-    }
-    setSent(null);
-  }, [errorCount, connected]);
-  useEffect(() => {
-    if (sent && hosts.some((h) => !sent.includes(h.id))) onDone();
-  }, [sent, hosts]);
+  const { pending, failure, start } = usePendingAdd({ op: "host.add", ids: state.hosts.map((h) => h.id), state, actions, onAdded: onDone });
   const direct = isAddress(destination);
   const finalName = (name.trim() || nameFromDestination(destination)).trim();
   const tooLong = Array.from(finalName).length > HOST_NAME_LIMIT;
@@ -30,17 +17,15 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; error: st
     if (tooLong) setMore(true);
   }, [tooLong]);
   const nameNote = useId();
-  const ready = finalName && !tooLong && destination.trim();
+  const ready = finalName && !tooLong && destination.trim() && state.connected;
   const submit = () => {
-    if (!ready || sent) return;
-    errors.current = errorCount;
-    setFailure(null);
+    if (!ready || pending) return;
+    start();
     actions.addHost(
       direct
         ? { name: finalName, kind: "direct", url: destination.trim() }
         : { name: finalName, kind: "ssh", destination: destination.trim(), remotePort: Number(port) || 47717 },
     );
-    setSent(hosts.map((h) => h.id));
   };
   return (
     <Dialog
@@ -57,8 +42,8 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; error: st
           <button type="button" className="btn-text" onClick={onDone}>
             Cancel
           </button>
-          <button type="button" className="btn-primary dialog-submit" disabled={!ready || !!sent} onClick={submit}>
-            {sent ? "Adding…" : `Add ${finalName || "host"}`}
+          <button type="button" className="btn-primary dialog-submit" disabled={!ready || pending} onClick={submit}>
+            {pending ? "Adding…" : `Add ${finalName || "host"}`}
           </button>
         </>
       }

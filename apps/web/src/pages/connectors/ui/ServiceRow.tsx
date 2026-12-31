@@ -44,8 +44,7 @@ export function ServiceRow(props: RowProps) {
   const status = running ? null : broken ? "Not working" : pending ? "Connecting" : null;
   const where = connected ? whereText(service, accounts) : null;
   const unused = !broken && !connected && !pending;
-  const wanted = asks.length > 0 && !retry;
-  const offersConnect = (unused || wanted) && !flow && targets.length > 0;
+  const offersConnect = (unused || asks.length > 0) && !flow && targets.length > 0;
   const onlyLinks = unused && !flow && !targets.length && link?.kind === "open";
   const about = [aboutOf(service), onlyLinks && "ChatGPT app"].filter(Boolean).join(" · ");
   return (

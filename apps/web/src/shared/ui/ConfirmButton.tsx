@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-
-const ARMED_MS = 8000;
+import { useArmed } from "./useArmed";
 
 export function ConfirmButton({
   children,
@@ -21,21 +19,12 @@ export function ConfirmButton({
   onArmed?(armed: boolean): void;
   onConfirm(): void;
 }) {
-  const [armed, setState] = useState(false);
-  const setArmed = (next: boolean) => {
-    setState(next);
-    onArmed?.(next);
-  };
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), ARMED_MS);
-    return () => clearTimeout(timer);
-  }, [armed]);
+  const [armed, setArmed] = useArmed(onArmed);
   return (
     <button
       type="button"
       className={`btn-text ${armed ? "danger" : ""}`}
-      aria-label={armed ? confirmLabel : label}
+      aria-label={armed ? (confirmLabel ?? (label && `${confirm}: ${label}`)) : label}
       title={title}
       disabled={disabled}
       onBlur={() => setArmed(false)}

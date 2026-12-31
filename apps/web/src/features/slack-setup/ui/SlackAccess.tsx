@@ -148,6 +148,7 @@ export function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackA
           <SelectPicker
             label={`Permission for ${person.id}`}
             value={person.permission}
+            disabled={busy}
             onChange={(next) => void save(person.id, next)}
             options={PERMISSIONS.map((p) => ({ value: p.id, label: p.label }))}
           />

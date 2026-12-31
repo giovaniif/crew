@@ -204,6 +204,8 @@ describe("sessions", () => {
     s = server(s, { op: "error", message: "nope" });
     expect(s.error).toBe("nope");
     expect(s.errorCount).toBe(2);
+    expect(s.errorFor).toBeNull();
+    expect(server(s, { op: "error", for: "host.add", message: "taken" }).errorFor).toBe("host.add");
     s = reduce(s, { t: "dismiss" });
     expect(s.error).toBeNull();
   });

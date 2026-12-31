@@ -57,7 +57,7 @@ export {
 } from "./icons";
 export { MenuAction } from "./MenuAction";
 export { DrawerContext, HistoryContext, MenuButton } from "./MenuButton";
-export { Group, Page, Row, Segments, Tabs } from "./Page";
+export { Group, Page, Row, Segments, TabPanel, Tabs } from "./Page";
 export { Resizer } from "./Resizer";
 export { SelectPicker } from "./SelectPicker";
 export { Switch } from "./Switch";

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { DEFAULT_ACCOUNT, ENGINE_LABEL } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, hostOnline, type State, usageOn } from "@/entities/yard";
 import { LoginDialog } from "@/features/engine-login";
 import { Accounts } from "@/features/usage-meters";
 import type { Engine } from "@/shared/api";
 import { Dialog, SelectPicker } from "@/shared/ui";
+import { usePendingAdd } from "../model/usePendingAdd";
 
 export function AccountSettings({ state, actions }: { state: State; actions: Actions }) {
   const [login, setLogin] = useState<{ host: string; engine: Engine; account: string } | null>(null);
@@ -66,28 +67,19 @@ function AddAccount({
   onClose(): void;
 }) {
   const hosts = ["local", ...state.hosts.map((h) => h.id)].filter((id) => hostOnline(state, id) && state.engines[id]?.[engine]?.installed);
-  const [host, setHost] = useState(hosts[0] ?? "local");
+  const [chosen, setChosen] = useState(hosts[0] ?? "local");
   const [name, setName] = useState("");
-  const [sent, setSent] = useState<string[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const errors = useRef(state.errorCount);
-  const accounts = accountsOn(state, host);
-  useEffect(() => {
-    if (!sent || !state.error || state.errorCount === errors.current) return;
-    setSent(null);
-    setFailure(state.error);
-    actions.dismissError();
-  }, [state.errorCount]);
-  useEffect(() => setSent(null), [state.connected]);
-  useEffect(() => {
-    const added = sent && accounts.find((a) => a.engine === engine && !sent.includes(a.id));
-    if (added) onAdded(host, added.id);
-  }, [sent, accounts]);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const host = sentTo ?? (hosts.includes(chosen) ? chosen : (hosts[0] ?? "local"));
+  const ids = accountsOn(state, host)
+    .filter((a) => a.engine === engine)
+    .map((a) => a.id);
+  const { pending, failure, start, reset } = usePendingAdd({ op: "account.add", ids, state, actions, onAdded: (id) => onAdded(host, id) });
+  const ready = !!name.trim() && hosts.includes(host) && state.connected && !pending;
   const submit = () => {
-    if (!name.trim() || sent || !hosts.length) return;
-    errors.current = state.errorCount;
-    setFailure(null);
-    setSent(accounts.map((a) => a.id));
+    if (!ready) return;
+    setSentTo(host);
+    start();
     actions.addAccount(host, engine, name.trim());
   };
   return (
@@ -99,8 +91,8 @@ function AddAccount({
           <button type="button" className="btn-text" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="btn-primary" disabled={!name.trim() || !!sent || !hosts.length} onClick={submit}>
-            {sent ? "Adding…" : "Add and sign in"}
+          <button type="button" className="btn-primary" disabled={!ready} onClick={submit}>
+            {pending ? "Adding…" : "Add and sign in"}
           </button>
         </>
       }
@@ -123,7 +115,17 @@ function AddAccount({
       {hosts.length > 1 && (
         <div className="form-field">
           <span>Host</span>
-          <SelectPicker label="Host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />
+          <SelectPicker
+            label="Host"
+            value={host}
+            disabled={pending}
+            onChange={(next) => {
+              reset();
+              setSentTo(null);
+              setChosen(next);
+            }}
+            options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))}
+          />
         </div>
       )}
       {failure && (

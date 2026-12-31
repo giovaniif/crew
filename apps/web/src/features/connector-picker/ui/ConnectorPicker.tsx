@@ -80,7 +80,7 @@ export function ConnectorPicker({
       }
       footer={value === null && names.length > 0 ? `${who} gets every connector but Metabase and the computer until you change one here.` : undefined}
     >
-      {names.length > FILTER_FROM && (
+      {(names.length > FILTER_FROM || query) && (
         <input className="field" type="search" aria-label="Filter connectors" placeholder="Filter" value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
       {note && <p className="page-row muted">{note}</p>}

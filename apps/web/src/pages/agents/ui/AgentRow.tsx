@@ -20,8 +20,9 @@ export function AgentRow({ state, actions, agent, now, seenAt }: { state: State;
   const chat = conversationOf(agent, state.sessions);
   const status = agentStatus(agent, state.sessions, now, chat ? seenAt(chat.id) : Infinity, away);
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack);
-  const tone: AgentTone = asks && status.tone !== "approval" ? "needsYou" : status.tone;
-  const text = tone !== status.tone ? "Asks you for something" : status.text;
+  const asking = asks && !away && status.tone !== "approval";
+  const tone: AgentTone = asking ? "needsYou" : status.tone;
+  const text = asking ? "Asks you for something" : status.text;
   const handle = handleOf(agent);
   const about = agent.about && handle !== agent.name ? `@${handle} · ${agent.about}` : agent.about;
   const inSlack = state.slack?.agentApps?.[agent.id]?.step === "ready";
@@ -29,7 +30,7 @@ export function AgentRow({ state, actions, agent, now, seenAt }: { state: State;
     <Row
       label={agent.name}
       className="mate-row"
-      icon={<AgentAvatar agent={agent} busy={status.tone === "live"} />}
+      icon={<AgentAvatar agent={agent} busy={tone === "live"} />}
       title={
         <>
           {agent.name}

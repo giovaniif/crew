@@ -1,6 +1,7 @@
 .page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .page > .bar > .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; white-space: nowrap; }
 .page-column { display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 720px; margin-inline: auto; padding: 24px 24px 64px; }
+.page-panel { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
 .page-tabs { display: flex; gap: 2px; margin: -4px 0 -4px -10px; overflow-x: auto; scrollbar-width: none; }
 .page-tabs::-webkit-scrollbar { display: none; }
 .page-tabs .tab { flex: none; height: 30px; padding: 0 10px; border: 0; border-radius: var(--item-radius); }
@@ -60,7 +61,7 @@ a.btn { color: var(--ink); }
 .page-row-side .select-trigger:hover { background: var(--fill); }
 
 .form-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.form-field > span:first-child { font-weight: 500; }
+.form-field > :is(span, label):first-child { font-weight: 500; }
 .form-hint { color: var(--muted); font-size: 12px; }
 .field { height: 34px; padding: 0 10px; border-color: var(--line); border-radius: var(--item-radius); font-family: inherit; }
 textarea.field { height: auto; padding: 8px 10px; line-height: 1.5; resize: vertical; }
@@ -78,6 +79,7 @@ textarea.field { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
 .page-back-mark { display: flex; flex: none; margin-inline: -4px 2px; }
 .page-blank { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 20px; border: 1px dashed var(--line-strong); border-radius: 12px; }
 .page-blank .btn { margin-top: 10px; }
+.page-blank > * { max-width: 100%; overflow-wrap: anywhere; }
 .page-tools { display: flex; align-items: center; gap: 8px; }
 .page-tools .field { flex: 1 1 0; min-width: 0; }
 .page-tools .select-trigger { height: 34px; min-height: 0; }
@@ -98,10 +100,10 @@ textarea.field { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
 .day-picks .btn-icon { width: 28px; height: 28px; color: var(--muted); font-size: 12px; }
 .day-picks .btn-icon[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .automation-off :is(.page-row-title, .page-row-icon) { opacity: .55; }
-.status-live { color: var(--ok-ink); }
-.status-approval, .status-warn { color: var(--warn-ink); }
+.status-live, .run-working { color: var(--ok-ink); }
+.status-approval, .status-warn, .run-approval { color: var(--warn-ink); }
 .status-answered { color: var(--info); }
-.status-bad { color: var(--bad-ink); }
+.status-bad, .run-failed { color: var(--bad-ink); }
 
 .mate-head { display: flex; align-items: center; gap: 14px; }
 .mate-identity { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }

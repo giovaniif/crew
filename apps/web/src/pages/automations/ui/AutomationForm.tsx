@@ -123,6 +123,11 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
     if (r.error) setError(r.error);
     else leave();
   };
+  const enable = async (enabled: boolean) => {
+    setError(null);
+    const r = await actions.saveAutomation(host0, { id, enabled });
+    if (r.error) setError(r.error);
+  };
   const run = async () => {
     setStarting(true);
     setError(null);
@@ -173,7 +178,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
               on={existing.enabled}
               title={existing.enabled ? "On: runs on its schedule" : "Off: runs only when you start it"}
               disabled={!hostOnline(state, host0)}
-              onChange={(enabled) => void actions.saveAutomation(host0, { id: existing.id, enabled })}
+              onChange={(enabled) => void enable(enabled)}
             />
             <HeaderMenu label="More for this automation">
               {() => (

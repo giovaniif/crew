@@ -64,7 +64,7 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
           </button>
         </span>
         <span className="page-row-side">
-          <span className={`small run-${outcome}`}>{RUN_LABEL[outcome]}</span>
+          <span className={`small muted run-${outcome}`}>{RUN_LABEL[outcome]}</span>
           <span className="muted small automation-run-time">{duration(runTook(run, now))}</span>
           <button
             type="button"

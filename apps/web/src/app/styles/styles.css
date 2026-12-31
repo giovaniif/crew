@@ -1603,7 +1603,7 @@ button.task-ref:hover .task-ref-text { text-decoration: underline; }
 .select-trigger[aria-expanded="true"], .picker > button[aria-expanded="true"] { background: var(--fill); color: var(--ink); }
 
 .anchored-popover { position: fixed; z-index: 61; width: min(340px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; font-size: 13px; }
-.anchored-popover.select-panel { width: max-content; min-width: min(180px, calc(100vw - 16px)); max-width: min(340px, calc(100vw - 16px)); }
+.anchored-popover.select-panel:not(.design-pop) { width: max-content; min-width: min(180px, calc(100vw - 16px)); max-width: min(340px, calc(100vw - 16px)); }
 .anchored-popover :is(.picker-item.active, .picker-item[aria-checked="true"]):not(:hover) { background: transparent; }
 .anchored-popover .picker-item:focus-visible, .anchored-popover .picker-fold:focus-visible { outline-offset: -2px; }
 .anchored-popover.run-links-menu { width: min(230px, calc(100vw - 16px)); padding: 6px; }

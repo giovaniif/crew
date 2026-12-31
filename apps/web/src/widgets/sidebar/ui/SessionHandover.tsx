@@ -35,7 +35,7 @@ export function SessionHandover({
   const accounts = accountChoices(accountsOn(state, host), engine);
   const selectedModel = models.find((entry) => entry.id === model);
   const busy = ["running", "needs_approval", "queued"].includes(session.status);
-  const changed = acrossHosts || engine !== session.engine || account !== accountOf(session) || model !== session.model;
+  const changed = acrossHosts || engine !== session.engine || account !== accountOf(session) || model !== session.model || choice.effort !== session.effort;
   const valid = !!selectedModel && accounts.some((entry) => entry.id === account);
   const chooseHost = (next: string) => {
     const nextCatalog = modelsOn(state, next);

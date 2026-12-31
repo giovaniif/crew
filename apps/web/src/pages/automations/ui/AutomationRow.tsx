@@ -14,7 +14,12 @@ export function AutomationRow({ state, actions, host, a, now }: { state: State; 
   const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState("");
   const status = cardStatus(a, runs, now);
-  const speaks = status.tone !== "ok" && status.tone !== "quiet";
+  const speaks = status.tone !== "ok" && (status.tone !== "quiet" || !!status.runId);
+  const enable = async (enabled: boolean) => {
+    setMessage("");
+    const r = await actions.saveAutomation(host, { id: a.id, enabled });
+    if (r.error) setMessage(r.error);
+  };
   const run = async () => {
     setStarting(true);
     setMessage("");
@@ -88,7 +93,7 @@ export function AutomationRow({ state, actions, host, a, now }: { state: State; 
         on={a.enabled}
         title={a.enabled ? "On: runs on its schedule" : "Off: runs only when you start it"}
         disabled={!online}
-        onChange={(enabled) => void actions.saveAutomation(host, { id: a.id, enabled })}
+        onChange={(enabled) => void enable(enabled)}
       />
     </Row>
   );

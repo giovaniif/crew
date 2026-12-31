@@ -49,7 +49,7 @@ account. The account
 boxes the page had before are gone (the owner's redesign).
 
 ```sh
-yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role:region:Connected"},{"expect":"role:region:Available"},{"expect":{"css":".service-line","hasText":"chart"},"count":1},{"expect":{"css":".service-line","hasText":"chart"},"text":"2 of 3 accounts"},{"expect":"css:.connectors-card","count":0},{"shot":"service-rows"},{"click":"role:button:Details of chart"},{"expect":"css:.dialog .page-group:has(h2:text-matches(\"^Accounts on\")) .page-row","count":3}]'
+yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role:region:Connected"},{"expect":"role:region:Available"},{"expect":{"css":".service-line","hasText":"chart"},"count":1},{"expect":{"css":".service-line","hasText":"chart"},"text":"2 of 3 accounts"},{"eval":"(() => { const row = [...document.querySelectorAll(\u0027.service-line\u0027)].find((r) => r.textContent.includes(\u0027chart\u0027)); return [row.querySelectorAll(\u0027.cx-acct\u0027).length, row.querySelectorAll(\u0027.cx-acct-on\u0027).length].join(); })()","equals":"3,2"},{"expect":"css:.connectors-card","count":0},{"shot":"service-rows"},{"click":"role:button:Details of chart"},{"expect":"css:.dialog .page-group:has(h2:text-matches(\"^Accounts on\")) .page-row","count":3}]'
 ```
 
 ### compact-usage

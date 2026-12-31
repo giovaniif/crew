@@ -100,7 +100,7 @@ function AccountEntry({
 } & Pick<Props, "onSignIn" | "onSignOut" | "onRemove">) {
   const { engine, name, logins, usage } = account;
   const label = `${ENGINE_LABEL[engine]} ${name}`;
-  const out = logins.filter((l) => l.online && (signedOut(l) || (l.login?.installed && l.login.loggedIn !== true)));
+  const out = logins.filter((l) => l.online && l.login?.installed && l.login.loggedIn !== true);
   const providers = addsProviders(engine) ? logins.filter((l) => l.online && l.login?.loggedIn === true) : [];
   const reachable = logins.filter((l) => l.online);
   const leavable = signsOut(engine) ? reachable.filter((l) => l.login?.loggedIn === true) : [];

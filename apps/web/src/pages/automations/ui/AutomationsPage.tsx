@@ -26,7 +26,7 @@ export function AutomationsPage({ state, actions }: { state: State; actions: Act
         </div>
       )}
       {groups.map(({ host, list }) => (
-        <Group key={host} title={groups.length > 1 ? hostName(state, host) : undefined}>
+        <Group key={host} title={groups.length > 1 || host !== "local" ? hostName(state, host) : undefined}>
           {list.map((a) => (
             <AutomationRow key={a.id} state={state} actions={actions} host={host} a={a} now={now} />
           ))}
