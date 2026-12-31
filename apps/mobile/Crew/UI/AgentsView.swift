@@ -76,6 +76,7 @@ struct AgentStartView: View {
     private var online: Bool { yard.isOnline(agent.host) }
 
     var body: some View {
+        let tasks = yard.openTasks(agent)
         ScrollView {
             VStack(spacing: 14) {
                 AgentAvatar(agent: agent, size: 84)
@@ -102,6 +103,8 @@ struct AgentStartView: View {
                     NoteLine(text: "\(yard.hostLabel(agent.host)) is offline", symbol: "wifi.slash")
                 }
                 if let problem { ErrorCard(message: problem) }
+                TaskAsksView(yard: yard, mate: agent, chat: nil, tasks: tasks) { app.selected = $0 }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 18)
             .frame(maxWidth: 640)
@@ -109,16 +112,21 @@ struct AgentStartView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Composer(
-                text: draft, uploads: $uploads,
-                placeholder: agent.setup ? "What it is for, where it works" : "Message \(agent.name)",
-                allowVoiceMode: false,
-                skillScope: PromptSkillScope(yard: yard, host: agent.host, cwd: agent.cwd),
-                onSend: send,
-                upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: nil, host: agent.host) }
-            )
-            .disabled(sending || !online)
-            .frame(maxWidth: 760)
+            VStack(spacing: 8) {
+                if !tasks.isEmpty {
+                    TaskListView(tasks: tasks, online: online, open: { app.selected = $0 }, stop: { yard.interrupt($0) })
+                }
+                Composer(
+                    text: draft, uploads: $uploads,
+                    placeholder: agent.setup ? "What it is for, where it works" : "Message \(agent.name)",
+                    allowVoiceMode: false,
+                    skillScope: PromptSkillScope(yard: yard, host: agent.host, cwd: agent.cwd),
+                    onSend: send,
+                    upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: nil, host: agent.host) }
+                )
+                .disabled(sending || !online)
+                .frame(maxWidth: 760)
+            }
         }
         .navigationTitle(agent.name)
         .navigationBarTitleDisplayMode(.inline)

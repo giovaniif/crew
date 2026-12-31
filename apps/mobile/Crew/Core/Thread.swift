@@ -91,11 +91,14 @@ enum Item: Equatable, Identifiable, Sendable {
     case note(key: String, text: String)
     case queued(key: String, reason: String)
     case connector(ConnectorItem)
+    case taskResult(key: String, task: TaskMark, text: String)
+    case taskReply(key: String, task: TaskMark, text: String, attachments: [Attachment])
 
     var id: String {
         switch self {
         case .user(let key, _, _, _), .assistant(let key, _, _, _), .reasoning(let key, _, _, _),
-             .turn(let key, _, _, _), .artifact(let key, _, _), .diff(let key, _), .error(let key, _), .note(let key, _), .queued(let key, _):
+             .turn(let key, _, _, _), .artifact(let key, _, _), .diff(let key, _), .error(let key, _), .note(let key, _), .queued(let key, _),
+             .taskResult(let key, _, _), .taskReply(let key, _, _, _):
             return key
         case .tool(let t): return t.key
         case .approval(let a): return a.key
@@ -143,7 +146,12 @@ enum ThreadReducer {
         let key = "e\(seq)"
         switch ev["type"].text {
         case "user_message":
-            items.append(.user(key: key, text: ev["text"].text, attachments: ev["attachments"].list.compactMap(Attachment.init), steered: ev["steered"].bool ?? false))
+            let attachments = ev["attachments"].list.compactMap(Attachment.init)
+            if let task = TaskMark(ev["task"]) {
+                items.append(.taskReply(key: key, task: task, text: ev["text"].text, attachments: attachments))
+                break
+            }
+            items.append(.user(key: key, text: ev["text"].text, attachments: attachments, steered: ev["steered"].bool ?? false))
         case "reasoning_delta", "reasoning":
             let streaming = ev["type"].text == "reasoning_delta"
             let itemId = ev["itemId"].text, text = ev["text"].text
@@ -154,6 +162,10 @@ enum ThreadReducer {
                 items.append(.reasoning(key: key, itemId: itemId, text: text, streaming: streaming))
             }
         case "assistant_delta", "assistant_message":
+            if let task = TaskMark(ev["task"]) {
+                items.append(.taskResult(key: key, task: task, text: ev["text"].text))
+                break
+            }
             let delta = ev["type"].text == "assistant_delta"
             let itemId = ev["itemId"].text, text = ev["text"].text
             if let i = inTurn(items, { if case .assistant(_, let id, _, _) = $0 { return id == itemId }; return false }),

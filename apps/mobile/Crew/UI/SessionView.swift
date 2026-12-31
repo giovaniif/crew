@@ -21,6 +21,7 @@ struct SessionView: View {
     @State private var pendingArtifactID: String?
     @State private var openingAttachment = false
     @State private var attachmentError: String?
+    @State private var taskReply: TaskReply?
 
     private func openAttachment(_ attachment: Attachment) {
         guard !openingAttachment else { return }
@@ -69,9 +70,10 @@ struct SessionView: View {
         let mate = session.flatMap { yard.agentOf($0) }
         let running = session?.status == .running || session?.status == .queued
         let online = session.map { yard.isOnline($0.host) } ?? (yard.link == .online)
+        let tasks = mate.flatMap { $0.chat == id ? yard.openTasks($0) : nil } ?? []
 
-        ThreadFeed(yard: yard, id: id, conversation: conversation, session: session, mate: mate, online: online, mateTab: $mateTab,
-                   actions: ThreadActions(openAttachment: openAttachment, openArtifact: openArtifact))
+        ThreadFeed(yard: yard, id: id, conversation: conversation, session: session, mate: mate, tasks: tasks, online: online, mateTab: $mateTab,
+                   actions: ThreadActions(openAttachment: openAttachment, openArtifact: openArtifact, openTask: openTask, replyToTask: startReply))
         .equatable()
         .fullScreenCover(item: $selectedArtifact) { reference in
             if reference.kind == "board" {
@@ -111,7 +113,9 @@ struct SessionView: View {
             Text(attachmentError ?? "")
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if let mate { threadPicker(mate) }
+            if let mate {
+                if let session, session.isTask { taskBar(mate, session) } else { threadPicker(mate) }
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
@@ -124,16 +128,24 @@ struct SessionView: View {
                         .padding(.horizontal, 12)
                 }
                 if mate == nil || mateTab == .chat {
-                Composer(
-                    text: draft, uploads: $uploads,
-                    placeholder: placeholder(mateName: mate?.name),
-                    running: running,
-                    skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
-                    onSend: send,
-                    onStop: { yard.interrupt(id) },
-                    upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
-                )
-                .frame(maxWidth: 760)
+                    if !tasks.isEmpty {
+                        TaskListView(tasks: tasks, online: online, open: openTask, stop: { yard.interrupt($0) })
+                    }
+                    if let taskReply {
+                        ReplyingToBar(reply: taskReply) { self.taskReply = nil }
+                    }
+                    Composer(
+                        text: draft, uploads: $uploads,
+                        placeholder: taskReply == nil ? placeholder(mateName: mate?.name) : "Reply to this task",
+                        running: running && taskReply == nil,
+                        allowVoiceMode: taskReply == nil,
+                        skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
+                        focusKey: taskReply?.task.id,
+                        onSend: send,
+                        onStop: { yard.interrupt(id) },
+                        upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
+                    )
+                    .frame(maxWidth: 760)
                 }
             }
         }
@@ -146,7 +158,7 @@ struct SessionView: View {
                         profileShown = true
                     } label: {
                         HStack(spacing: 6) {
-                            MateFace(color: agent.color, face: agent.face, mood: MateEntry.mood(agent, chat: session, offline: false), size: 30)
+                            MateFace(color: agent.color, face: agent.face, mood: MateEntry.mood(agent, chat: session, tasks: tasks, offline: false), size: 30)
                             Text(agent.name).font(.headline).lineLimit(1)
                         }
                     }
@@ -177,6 +189,7 @@ struct SessionView: View {
             renaming = false
             attachmentError = nil
             attachmentPreview = nil
+            taskReply = nil
         }
         .onChange(of: yard.returned[id]) { _, back in
             guard let back else { return }
@@ -243,10 +256,56 @@ struct SessionView: View {
         let text = draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = uploads.compactMap(\.attachment)
         guard !text.isEmpty || !attachments.isEmpty else { return }
+        if let taskReply {
+            sendReply(taskReply, text, attachments)
+            return
+        }
         yard.sendMessage(id, text: text, attachments: attachments)
         draft.wrappedValue = ""
         uploads = []
         voice.sent()
+    }
+
+    private func startReply(_ task: TaskMark) {
+        guard taskReply?.sending != true else { return }
+        if voice.voiceOn { voice.turnOff() }
+        taskReply = TaskReply(task)
+    }
+
+    private func sendReply(_ reply: TaskReply, _ text: String, _ attachments: [Attachment]) {
+        guard !reply.sending else { return }
+        let sending = reply.trying(text, attachments)
+        taskReply = sending
+        voice.sent()
+        Task {
+            let problem = await yard.replyToTask(sending, text: text, attachments: attachments)
+            guard taskReply == sending else { return }
+            if let problem {
+                taskReply = sending.failed(problem)
+                return
+            }
+            taskReply = nil
+            if draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft.wrappedValue = "" }
+            let sent = Set(attachments.map(\.id))
+            uploads.removeAll { upload in upload.attachment.map { sent.contains($0.id) } ?? false }
+        }
+    }
+
+    private func openTask(_ task: String) {
+        if yard.sessions[task] != nil {
+            app.selected = task
+            return
+        }
+        Task {
+            await yard.loadArchived()
+            guard app.selected == id else { return }
+            if yard.sessions[task] != nil { app.selected = task } else { yard.problem = "Couldn’t open that task." }
+        }
+    }
+
+    private func taskBar(_ mate: AgentInfo, _ session: SessionMeta) -> some View {
+        let chat = mate.chat.flatMap { yard.sessions[$0]?.id }
+        return TaskPageBar(title: session.taskTitle, mate: mate, back: chat.map { chat in { app.selected = chat } })
     }
 
     private var webPage: URL? {

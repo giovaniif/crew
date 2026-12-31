@@ -68,15 +68,13 @@ struct AssistantText: View {
     var mate: AgentInfo?
     var topFlush = false
     var showFace = false
-    @State private var expanded = false
-
-    private var paint: MatePaint? { mate.map { MatePaint($0.color) } }
 
     var body: some View {
-        if let mate, let paint {
+        if let mate {
+            let paint = MatePaint(mate.color)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top, spacing: 0) {
-                    content(ink: paint.ink)
+                    ReplyText(text: text, streaming: streaming, ink: paint.ink, shortens: true)
                         .foregroundStyle(paint.ink)
                         .tint(paint.ink)
                         .padding(.horizontal, 14)
@@ -91,13 +89,20 @@ struct AssistantText: View {
                 }
             }
         } else {
-            content(ink: nil).frame(maxWidth: .infinity, alignment: .leading)
+            ReplyText(text: text, streaming: streaming).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    private func content(ink: Color?) -> some View {
-        let ink = ink ?? .primary
-        return VStack(alignment: .leading, spacing: 6) {
+struct ReplyText: View {
+    let text: String
+    var streaming = false
+    var ink: Color?
+    var shortens = false
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
             if let preview {
                 if expanded {
                     MarkdownView(text: text, ink: ink)
@@ -114,7 +119,7 @@ struct AssistantText: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                MarkdownView(text: text, ink: mate == nil ? nil : ink)
+                MarkdownView(text: text, ink: ink)
             }
             if streaming {
                 StreamingCaret().padding(.top, 4)
@@ -123,7 +128,7 @@ struct AssistantText: View {
     }
 
     private var preview: String? {
-        guard mate != nil, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
+        guard shortens, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
         let opening = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let paragraph = opening.range(of: "\n\n").map { opening[..<$0.lowerBound] } ?? opening[...]
         if paragraph.count <= 300 { return String(paragraph) + " …" }

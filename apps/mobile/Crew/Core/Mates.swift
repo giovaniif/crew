@@ -43,11 +43,12 @@ struct MateEntry: Identifiable {
     let chat: SessionMeta?
     let status: AgentStatus
     let mood: MateMood
+    var tasks: [OpenTask] = []
 
     var id: String { agent.id }
     var needsYou: Bool { mood == .waiting }
     var pinned: Bool { chat?.pinned == true }
-    var line: String { status.tone == .offline ? status.text : mood.phrase }
+    var line: String { status.tone == .offline || !tasks.isEmpty ? status.text : mood.phrase }
     var updatedAt: Double { chat?.updatedAt ?? 0 }
     var route: FeedRoute { chat.map { .session($0.id) } ?? .agent(agent.id) }
     var preview: String? {
@@ -64,9 +65,13 @@ struct MateEntry: Identifiable {
         return (sorted.filter(\.needsYou), sorted.filter { !$0.needsYou })
     }
 
-    static func mood(_ agent: AgentInfo, chat: SessionMeta?, offline: Bool) -> MateMood {
+    static func mood(_ agent: AgentInfo, chat: SessionMeta?, tasks: [OpenTask] = [], offline: Bool) -> MateMood {
         if offline { return .blocked }
         if agent.asks, chat?.status != .needsApproval { return .waiting }
+        if tasks.contains(where: \.state.needsOwner) { return .waiting }
+        if !tasks.isEmpty, chat?.status != .needsApproval, chat?.status != .running {
+            return tasks.allSatisfy { $0.state == .line || $0.state == .limit } ? .thinking : .working
+        }
         guard let chat else { return .idle }
         switch chat.status {
         case .needsApproval: return .waiting
@@ -89,8 +94,9 @@ extension Yard {
         agents.map { agent in
             let chat = agent.chat.flatMap { sessions[$0] }
             let offline = agent.host != "local" && !isAttached(agent.host)
-            let status = AgentStatus(agent, chat: chat, now: now, offline: offline ? hostLabel(agent.host) : nil)
-            return MateEntry(agent: agent, chat: chat, status: status, mood: MateEntry.mood(agent, chat: chat, offline: offline))
+            let tasks = openTasks(agent)
+            let status = AgentStatus(agent, chat: chat, tasks: tasks, now: now, offline: offline ? hostLabel(agent.host) : nil)
+            return MateEntry(agent: agent, chat: chat, status: status, mood: MateEntry.mood(agent, chat: chat, tasks: tasks, offline: offline), tasks: tasks)
         }
     }
 

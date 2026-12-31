@@ -1005,8 +1005,11 @@ the composer and session view in `App.tsx`.
   - **A restart** ends the turn with `restarted: true`, reports nothing, and
     the task goes on by itself once (`resume`); cut a second time before it
     finishes, it waits for the owner.
-  - The iPhone app shows the results as plain messages. It has no task row
-    and no Reply yet.
+  - **The iPhone app** (`Core/MateTasks.swift`, `UI/MateTaskViews.swift`) has
+    the same row, results, Reply and requests in the chat, by the same rules
+    as `entities/agent/lib/tasks.ts`: change both together. A reply that got
+    no answer keeps its `message` id when sent again, so the host takes it
+    once. It has no Tasks page; a task opens from its row or its result.
 - **A chat, not a report** (2026-12-04, owner: "mates conversations messages
   should be much smaller than normal sessions … in bubbles, the same color
   the mate is"). In any conversation of a mate (its chat, a task's

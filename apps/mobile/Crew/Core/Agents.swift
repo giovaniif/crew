@@ -41,9 +41,14 @@ struct AgentStatus: Equatable {
     var tone: Tone
     var text: String
 
-    init(_ agent: AgentInfo, chat: SessionMeta?, now: Double, offline: String?) {
+    init(_ agent: AgentInfo, chat: SessionMeta?, tasks: [OpenTask] = [], now: Double, offline: String?) {
         if let offline { self.init(.offline, "\(offline) is offline"); return }
         if agent.asks, chat?.status != .needsApproval { self.init(.needsYou, "Asks you for something"); return }
+        if chat?.status != .needsApproval, let asking = tasks.first(where: \.state.needsOwner) {
+            self.init(.approval, "\(asking.state.label) · \(asking.title)")
+            return
+        }
+        if !tasks.isEmpty, chat?.status != .needsApproval, chat?.status != .running { self.init(.live, OpenTask.workingOn(tasks)); return }
         guard let chat else { self.init(.quiet, agent.setup ? "Setting up" : "No messages yet"); return }
         switch chat.status {
         case .needsApproval: self.init(.approval, "Needs approval")
@@ -67,9 +72,15 @@ struct AgentStatus: Equatable {
 extension Yard {
     func agentOf(_ s: SessionMeta) -> AgentInfo? {
         guard !agents.isEmpty else { return nil }
-        let own = s.isRemote ? nil : s.agent
+        let own = s.isRemote ? remoteMate(of: s) : s.agent
         let chatting = agentByChat[s.id].flatMap { id in s.isRemote || agentByID[id]?.chat == s.id ? id : nil }
         return (own ?? chatting ?? slack.agentBySession[s.id]).flatMap { agentByID[$0] }
+    }
+
+    private func remoteMate(of task: SessionMeta) -> String? {
+        guard task.isTask, let agent = task.agent else { return nil }
+        let id = "\(task.host)~\(AgentInfo.bare(agent))"
+        return agentByID[id] == nil ? nil : id
     }
 
     func isAttached(_ host: String) -> Bool { host == "local" || hosts.contains { $0.id == host && $0.connected } }

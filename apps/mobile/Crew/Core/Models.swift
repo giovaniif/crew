@@ -93,6 +93,7 @@ struct PendingMessage: Identifiable, Equatable, Sendable {
 struct ConnectorAsk: Equatable, Sendable {
     var requestId: String
     var service: String
+    var reason = ""
 }
 
 struct SessionMeta: Identifiable, Equatable, Sendable {
@@ -124,6 +125,13 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var finishedAt: Double?
     var lastMessage: String?
     var asks: [ConnectorAsk]
+    var isTask: Bool
+    var quiet: Bool
+    var slackPlace: String?
+    var slackAccess: Bool
+    var claudeResumeAt: Double?
+    var needsDesign: Bool
+    var waiting: [ApprovalItem]
 
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }
@@ -155,8 +163,17 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
         finishedAt = j["finishedAt"].double
         lastMessage = j["lastMessage"].string
         asks = j["needsConnector"].list.filter { $0["outcome"].isNull }.compactMap { a in
-            a["requestId"].string.map { ConnectorAsk(requestId: $0, service: a["service"].text) }
+            a["requestId"].string.map { ConnectorAsk(requestId: $0, service: a["service"].text, reason: a["reason"].text) }
         }
+        isTask = j["task"].object != nil
+        let answering = j["answering"].list
+        let origins = answering.isEmpty ? j["pending"].list.map { $0["origin"] } : answering
+        quiet = !origins.isEmpty && origins.allSatisfy { $0["watched"].bool == true }
+        slackPlace = j["slackPlace"].string
+        slackAccess = j["slackAccess"].object != nil
+        claudeResumeAt = j["claudeResumeAt"].double
+        needsDesign = j["needsDesign"].object != nil
+        waiting = j["waiting"].list.compactMap(ApprovalItem.init(waiting:))
     }
 
     var isRemote: Bool { host != "local" && !host.isEmpty }
