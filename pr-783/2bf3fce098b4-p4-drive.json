@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "session:s1a2ce4a9d6f6",
+  "build": {
+    "sha": "bc92f804d7cf15cadbbffbebeea64f7c29b197e5",
+    "short": "bc92f80",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-31T22:48:45.878Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-hm",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 7403,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-hm/after-run-dropdown-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-hm/after-hosts-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

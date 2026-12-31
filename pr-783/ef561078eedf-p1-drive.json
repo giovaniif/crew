@@ -1,0 +1,49 @@
+{
+  "ok": false,
+  "route": "session:s1a2ce4a400f6",
+  "build": {
+    "sha": "bd0ba622ed716035c74d3d3c4090e8030f75de9c",
+    "short": "bd0ba62",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-31T17:57:06.524Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 5589,
+      "steps": 2,
+      "failed": {
+        "step": 1,
+        "action": {
+          "eval": "document.querySelectorAll(\".composer .model-trigger, .composer .account-trigger, .composer .effort-trigger, .composer [aria-label^=Account], .composer [aria-label^=Effort]\").length",
+          "equals": 1
+        },
+        "reason": "eval returned 3, expected 1",
+        "screenshot": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-base/fail-desktop-step1.png",
+        "aria": "- navigation \"Sessions\":\n  - text: Crew\n  - button \"Go to session or page\"\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"Reviewer · Idle\"\n    - button \"Actions for Reviewer\"\n    - button \"Triage · Idle\"\n    - button \"Actions for Triage\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval · Default\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle · Default\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle · Default\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle · Default\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle · Default\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle · Default\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Computer\"\n  - button \"Settings\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - heading \"TEST-say hello\" [level=1]\n  - code: yard/test-say-hello-ff95\n  - text: Default\n  - button \"Computer\"\n  - button \"Session actions\"\n  - button \"Collapse workspace\" [expanded]\n  - text: TEST-say hello 7:48 PM 7:48 PM\n  - paragraph: \"Echo: TEST-say hello\"\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"Model Fake Fast\": Fake Fast\n  - 'button \"Account: Codex, Default\"'\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- region \"Workspace\":\n  - separator \"Resize the workspace pane\"\n  - button \"Terminal\" [pressed]\n  - button \"Subagents\"\n  - button \"Processes\"\n  - tablist \"Terminals\":\n    - tab \"1\" [selected]\n    - button \"Close terminal\"\n  - button \"New terminal\"\n  - button \"Attach\"\n  - textbox \"Terminal input\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Claude · Handoff usage\": Claude Handoff Sign in\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · Work usage\": Codex Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 58%\": iso-host 0% · 58%"
+      },
+      "captures": [],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelectorAll(\".composer .model-trigger, .composer .account-trigger, .composer .effort-trigger, .composer [aria-label^=Account], .composer [aria-label^=Effort]\").length",
+          "value": 3
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 1 {\"eval\":\"document.querySelectorAll(\\\".composer .model-trigger, .composer .account-trigger, .composer .effort-trigger, .composer [aria-label^=Account], .composer [aria-label^=Effort]\\\").length\",\"equals\":1}: eval returned 3, expected 1",
+      "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-base/fail-desktop-step1.png and the aria snapshot"
+    }
+  ]
+}
