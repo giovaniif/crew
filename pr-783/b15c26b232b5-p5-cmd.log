@@ -1,0 +1,11 @@
+$ (cd apps/web && bun test src) && bun run check:rules
+# exit 0 after 13664 ms at 16c6ed9a10c3c1c47c1478b3f71b1759302ba6df
+
+bun test v1.4.4 (38afee6c8)
+
+
+ 741 pass
+ 0 fail
+ 6841 expect() calls
+Ran 741 tests across 80 files. [672.00ms]
+$ bun tools/quality/src/cli.ts

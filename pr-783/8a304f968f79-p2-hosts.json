@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "hosts",
+  "build": {
+    "sha": "bd0ba622ed716035c74d3d3c4090e8030f75de9c",
+    "short": "bd0ba62",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-31T17:57:06.524Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-base-hosts",
+  "shots": [
+    {
+      "viewport": "mobile",
+      "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-base-hosts/hosts-mobile.png",
+      "size": {
+        "width": 780,
+        "height": 1688
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2440,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b/.verify/evidence/redesign3-base-hosts/hosts-desktop.png",
+      "size": {
+        "width": 2880,
+        "height": 1800
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 1556,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,775 @@
+{
+  "v": 1,
+  "claim": "Settings, connectors, automations, mates and Slack setup each drew their own rows, cards, dialogs and dropdowns, and a session needed three dropdowns to pick model, account and effort. Now they share one set of parts and one run dropdown.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-see-our-settings-page-is-ac3b",
+  "base": "bd0ba622ed716035c74d3d3c4090e8030f75de9c",
+  "head": "16c6ed9a10c3c1c47c1478b3f71b1759302ba6df",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "README.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/main.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/app/styles/pages.css"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/styles/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/RoutePage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/automation/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/composer/ui/Composer.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/connector-picker/ui/ConnectorPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/design/ui/AccountPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/engine-login/ui/LoginDialog.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/github-login/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/features/github-login/ui/GitHubCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/github-login/ui/GitHubDialog.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/features/github-login/ui/GitHubCard.test.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/features/github-login/ui/GitHubRow.test.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/github-login/ui/GitHubRow.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/host-status/ui/StallNote.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/mobile-setup/ui/MobileSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/session-setup/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/features/session-setup/ui/AccountPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/session-setup/ui/AgentRunPickers.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/features/session-setup/ui/EffortPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/session-setup/ui/HostPicker.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/features/session-setup/ui/ModelPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/session-setup/ui/PermissionPicker.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/session-setup/ui/RunPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/slack-setup/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/slack-setup/ui/SlackAccess.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/slack-setup/ui/SlackSetup.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/slack-setup/ui/Steps.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/slack-setup/ui/TokenField.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/usage-meters/lib/accounts.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/usage-meters/ui/Accounts.test.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/usage-meters/ui/Accounts.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/features/usage-meters/ui/Subscriptions.test.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/features/usage-meters/ui/Subscriptions.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/usage-meters/ui/usageResets.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/agent-form/ui/AgentForm.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/agents/ui/AgentCard.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/agents/ui/AgentRow.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/agents/ui/AgentSessionsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/agents/ui/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/agents/ui/NewAgentRedirect.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/approvals/ui/ApprovalsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/archived-sessions/ui/ArchivedSessionsPage.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/automations/model/useRunClock.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/automations/ui/AutomationCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/automations/ui/AutomationForm.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/automations/ui/AutomationRow.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/automations/ui/AutomationsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/automations/ui/RunList.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/config/apps.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/ui/ConnectSlack.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/connectors/ui/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/connectors/ui/FlowPanel.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/connectors/ui/OwnServer.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/connectors/ui/ServiceCard.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/ui/ServiceDialog.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/ui/ServiceRow.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/connectors/ui/ServiceSheet.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/connectors/ui/SlackCard.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/ui/SlackChannels.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/ui/SlackFiles.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/connectors/ui/SlackGroups.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/model/accountActions.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/AddHost.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/Engines.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/HostInspector.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/HostSummary.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/Hosts.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/QueuePolicy.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/RemoveHost.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/hosts/ui/Sparkline.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/new-session/ui/NewSession.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/preview/ui/PreviewPage.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/sessions/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/sessions/ui/SessionsPage.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/hosts/lib/addHost.test.ts"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/settings/lib/addHost.test.ts"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/hosts/lib/addHost.ts"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/settings/lib/addHost.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/settings/ui/AccountSettings.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/settings/ui/AddHost.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/settings/ui/GeneralSettings.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/settings/ui/HostSettings.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/hosts/ui/InstallLog.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/settings/ui/InstallLog.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/pages/settings/ui/PhoneSettings.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/hosts/ui/PressureHistory.tsx"
+    },
+    {
+      "status": "R",
+      "path": "apps/web/src/pages/settings/ui/PressureHistory.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/settings/ui/SettingsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/settings/ui/VoiceSettings.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/slack/ui/SlackConversationPage.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/subscriptions/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/pages/subscriptions/ui/SubscriptionsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/config/routes.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/AnchoredPopover.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/BackButton.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/ConfirmButton.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/Dialog.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/MenuAction.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/Page.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/SelectPicker.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/shared/ui/Switch.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/icons.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/ui/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/navigation-palette/lib/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/navigation-palette/lib/navigation.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/widgets/session-list/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/widgets/session-list/ui/SessionRows.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/ui/SessionView.tsx"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/widgets/settings-shell/index.ts"
+    },
+    {
+      "status": "D",
+      "path": "apps/web/src/widgets/settings-shell/ui/SettingsShell.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/SessionHandover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/remote-hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/web.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/screenshots/capture.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/README.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/accounts.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/acp-engines.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/approvals.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/approved-design.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/attachments.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/automations.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/connectors.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/dropdowns.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/focused-pages.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/launch-defaults.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/layout.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/logins.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/mobile.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/models.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/new-session.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/notifications.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/pressure.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/queue.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/session-defaults.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/settings.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/sidebar.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/usage.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/voice.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/src/browser.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/src/cli.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/src/selftest.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-31T18:09:29.201Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "bd0ba622ed716035c74d3d3c4090e8030f75de9c",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "ba7a6b6df18e166055fb207d8c61df8c4f22b1e9df4cd992ae2c2ec9fd1137a2"
+        },
+        {
+          "path": "p1-fail-desktop-step1.png",
+          "sha256": "6c556b7cd3805d3c82dae49f33f095bdd8006f2edf16c67b0ad0a668d0e818e4"
+        }
+      ],
+      "addedAt": "2026-12-31T18:09:29.248Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "bd0ba622ed716035c74d3d3c4090e8030f75de9c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-hosts.json",
+          "sha256": "8a304f968f790956d66428b57b9d06bf1c61b22aaf568858a735797e8861dbed"
+        },
+        {
+          "path": "p2-hosts-mobile.png",
+          "sha256": "aa575678193376ef6b320044ee3184c7e8140a5254cbac6a9cdd5c36fc472e9c"
+        },
+        {
+          "path": "p2-hosts-desktop.png",
+          "sha256": "da00cf13ea7028f1582e41092814532cad0939917a5b53379c460d48bea7f9e9"
+        }
+      ],
+      "addedAt": "2026-12-31T18:09:29.305Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "16c6ed9a10c3c1c47c1478b3f71b1759302ba6df",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "f2fc60918b8e76b997685b08d8634ae02f86529db9532a5b27a70551f8847c4a"
+        },
+        {
+          "path": "p3-after-run-dropdown-desktop.png",
+          "sha256": "ccb8bcd79ed22349b30a4d924f211b82526d27eefceb795b714dbdeef9d137cf"
+        },
+        {
+          "path": "p3-after-hosts-desktop.png",
+          "sha256": "c6e3fb8d2384f40d285c9583fabb20e891f96c7a6be018d55f0f4c4a2931e96a"
+        }
+      ],
+      "addedAt": "2026-12-31T18:09:43.267Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "16c6ed9a10c3c1c47c1478b3f71b1759302ba6df",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "ca32363f38e87ea3a2172d6e592e0835a76c7f7d3f3585391e14744acbdb0223"
+        },
+        {
+          "path": "p4-after-run-dropdown-mobile.png",
+          "sha256": "cb42c9191829fdb76dc1980050681db33cab60941b33bd3a490182c058c91b45"
+        },
+        {
+          "path": "p4-after-hosts-mobile.png",
+          "sha256": "46999d1669606ef389f575bb51e9fdcf2b284b336a9d15b86bc1c0b407cc2d25"
+        }
+      ],
+      "addedAt": "2026-12-31T18:09:43.318Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "16c6ed9a10c3c1c47c1478b3f71b1759302ba6df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "b15c26b232b5fe4fcb7347283418eeaf7867ddca6ac84e95c1d48e63f80f2647"
+        }
+      ],
+      "addedAt": "2026-12-31T18:09:43.371Z",
+      "cmd": "(cd apps/web && bun test src) && bun run check:rules",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "16c6ed9a10c3c1c47c1478b3f71b1759302ba6df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "30cc496edfee349bc4a1398d0a53c78442fa8680d442f7ede1c0c0e550d0affb"
+        }
+      ],
+      "addedAt": "2026-12-31T18:09:57.092Z",
+      "cmd": "tools/verify/yv design-check --base bd0ba622ed71",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "note",
+      "at": "16c6ed9a10c3c1c47c1478b3f71b1759302ba6df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-31T18:09:57.264Z",
+      "text": "no-failing-test: a redesign, not a defect with one unit-level cause; the base drive counts three composer dropdowns where the head has one, and the feature-map recipes cover each new page."
+    }
+  ]
+}
