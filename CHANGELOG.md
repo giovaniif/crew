@@ -21,6 +21,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
+- **Turn off a plugin's connector.** A connector that comes with a Claude Code plugin, including one your claude.ai account syncs, now has **Turn off** where the others have Remove. It turns off the whole plugin on that account, and asks first. On iPhone, swipe the account’s row or press and hold it.
 
 ## 0.39.0 (2026-12-30)
 

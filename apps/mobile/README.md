@@ -29,7 +29,8 @@ and stores no engine credentials.
 - **Agents** open their conversation or a first-message page. The app can create,
   edit and delete agents, and pick the connectors each may use.
 - **Connectors** lists every service on a host by account: connect, retry, add
-  your own server, remove, and choose which mates and automations may use it.
+  your own server, remove (or turn off the Claude Code plugin it comes with),
+  and choose which mates and automations may use it.
   A mate that asks for one shows a card in its chat. Slack apps open on the web.
 - **Alerts** say what happened and, if you choose, who and what. Reply from one,
   or allow a command when the alert shows all of it.

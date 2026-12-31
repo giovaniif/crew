@@ -282,6 +282,28 @@ async fn linear_is_added_to_each_engine_signed_in_and_removed() {
 }
 
 #[tokio::test]
+async fn removing_a_plugins_server_turns_the_plugin_off_for_that_account() {
+    let sb = Sandbox::new("mcp-plugin-off");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    assert_eq!(row(&status(&mut c, "claude").await, "plugin:engineering:gmail")["status"], "failed");
+
+    let gone = change(&mut c, json!({ "op": "mcp.remove", "engine": "claude", "server": "plugin:engineering:gmail" })).await;
+    assert_eq!(gone["state"], "done", "{gone}");
+    let st = status(&mut c, "claude").await;
+    let names: Vec<&str> = st["servers"].as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
+    assert_eq!(names, ["claude.ai Datadog", "chart"]);
+    let log = fs::read_to_string(sb.fake_state().join("claude.log")).unwrap();
+    assert!(log.contains("args=plugin disable --scope user -- engineering@synced"), "{log}");
+    assert!(!log.contains("engineering-extras@market"), "{log}");
+
+    let again = change(&mut c, json!({ "op": "mcp.remove", "engine": "claude", "server": "plugin:engineering:gmail" })).await;
+    assert_eq!(again["state"], "failed");
+    assert!(again["error"].as_str().unwrap().contains("No plugin named engineering is on"), "{again}");
+}
+
+#[tokio::test]
 async fn every_claude_account_has_its_limits_without_running_a_turn() {
     let sb = Sandbox::new("claude-usage");
     let sidecar = fake_bin().join("yard-claude");

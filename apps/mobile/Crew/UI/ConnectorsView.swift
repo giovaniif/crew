@@ -206,12 +206,12 @@ struct ServiceView: View {
             Button("Check again", systemImage: "arrow.clockwise") { store.check(host, accounts, again: true) }
                 .disabled(!yard.isOnline(host))
         }
-        .confirmationDialog("Remove \(service.name)?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+        .confirmationDialog(removing?.plugin.map { "Turn off the \($0) plugin?" } ?? "Remove \(service.name)?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { entry in
-            Button("Remove from \(entry.account.label)", role: .destructive) { store.remove(host, entry.account, entry.server.name) }
+            Button(entry.plugin == nil ? "Remove from \(entry.account.label)" : "Turn off for \(entry.account.label)", role: .destructive) { store.remove(host, entry.account, entry.server.name) }
                 .disabled(!yard.isOnline(host))
-        } message: { _ in
-            Text("Sessions on this account lose it.")
+        } message: { entry in
+            Text(entry.plugin == nil ? "Sessions on this account lose it." : "Sessions on this account lose the whole plugin, its skills and other connectors too.")
         }
     }
 
@@ -254,11 +254,15 @@ struct ServiceView: View {
         }
         .padding(.vertical, 4)
         .swipeActions(edge: .trailing) {
-            if let entry, entry.server.removable, yard.isOnline(host) { Button("Remove", systemImage: "trash") { removing = entry }.tint(.yardBad) }
+            if let entry, entry.removable, yard.isOnline(host) { takeOut(entry).tint(.yardBad) }
         }
         .contextMenu {
-            if let entry, entry.server.removable, yard.isOnline(host) { Button("Remove", systemImage: "trash", role: .destructive) { removing = entry } }
+            if let entry, entry.removable, yard.isOnline(host) { takeOut(entry, role: .destructive) }
         }
+    }
+
+    private func takeOut(_ entry: ConnectorEntry, role: ButtonRole? = nil) -> some View {
+        Button(entry.plugin == nil ? "Remove" : "Turn off", systemImage: entry.plugin == nil ? "trash" : "power", role: role) { removing = entry }
     }
 
     @ViewBuilder private func action(_ target: ConnectorTarget, _ service: ConnectorService) -> some View {

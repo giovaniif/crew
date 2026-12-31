@@ -138,13 +138,15 @@ if (mode === "connectors") {
       appTools: 0,
       origin: new URL(a.url).origin,
     }));
-    return [
+    const off = existsSync(`${store}/claude-plugins-off.txt`) ? readFileSync(`${store}/claude-plugins-off.txt`, "utf8").split("\n") : [];
+    const rows = [
       ...extra,
       { name: "claude.ai Datadog", status: ok("datadog") ? "connected" : "needs-auth", source: "claudeai", tools: ok("datadog") ? 12 : 0, appTools: 0, origin: "https://mcp-proxy.anthropic.com" },
       { name: "plugin:engineering:sentry", status: ok("sentry") ? "connected" : "needs-auth", source: "plugin", tools: ok("sentry") ? 9 : 0, appTools: 0, origin: "https://mcp.sentry.dev" },
       { name: "chart", status: "connected", source: "user", tools: tools.length, appTools: tools.filter((t) => t._meta?.ui?.resourceUri).length },
       { name: "plugin:engineering:gmail", status: "failed", source: "plugin", tools: 0, appTools: 0, error: "No URL configured for this server" },
     ];
+    return rows.filter((r) => !(r.name.startsWith("plugin:") && off.includes(`${r.name.split(":")[1]}@synced`)));
   };
   for await (const line of console) {
     let msg;

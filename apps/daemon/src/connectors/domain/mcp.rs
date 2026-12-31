@@ -18,6 +18,15 @@ pub fn check_new_server(name: &str, url: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn plugin_of(server: &str) -> Option<&str> {
+    server.strip_prefix("plugin:")?.split_once(':').map(|(plugin, _)| plugin).filter(|p| !p.is_empty())
+}
+
+pub fn enabled_plugin_ids(list: &Value, plugin: &str) -> Vec<String> {
+    let enabled = list.as_array().into_iter().flatten().filter(|p| p["enabled"] == true);
+    enabled.filter_map(|p| p["id"].as_str()).filter(|id| id.rsplit_once('@').map_or(*id, |(name, _)| name) == plugin).map(str::to_string).collect()
+}
+
 pub fn clip(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         return s.to_string();
@@ -127,6 +136,22 @@ mod tests {
         assert!(loopback_target("http://127.0.0.1/x").is_err());
         assert!(loopback_target("http://127.0.0.1:80/a b").is_err());
         assert!(loopback_target("http://127.0.0.1:80/a\r\nHost: x").is_err());
+    }
+
+    #[test]
+    fn a_plugins_server_names_its_plugin_and_every_enabled_copy_is_found() {
+        assert_eq!(plugin_of("plugin:datadog:mcp"), Some("datadog"));
+        assert_eq!(plugin_of("claude.ai Datadog"), None);
+        assert_eq!(plugin_of("plugin:datadog"), None);
+        assert_eq!(plugin_of("plugin::mcp"), None);
+        let list = json!([
+            { "id": "datadog@synced", "enabled": true },
+            { "id": "datadog@market", "enabled": true },
+            { "id": "datadog@old", "enabled": false },
+            { "id": "datadog-extras@market", "enabled": true }
+        ]);
+        assert_eq!(enabled_plugin_ids(&list, "datadog"), ["datadog@synced", "datadog@market"]);
+        assert!(enabled_plugin_ids(&json!(null), "datadog").is_empty());
     }
 
     #[test]

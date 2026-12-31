@@ -210,6 +210,37 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
+    func testAPluginsConnectorIsTurnedOffOnThePhone() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "connectors"]
+        app.launch()
+
+        let card = app.descendants(matching: .any)["connector-mcp"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        card.tap()
+        let error = app.staticTexts["getaddrinfo EAI_AGAIN not-setup"].firstMatch
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
+        error.swipeLeft()
+        let turnOff = app.buttons["Turn off"].firstMatch
+        XCTAssertTrue(turnOff.waitForExistence(timeout: 5))
+        let offered = XCTAttachment(screenshot: app.screenshot())
+        offered.name = "after-mobile-iphone-turn-off"
+        offered.lifetime = .keepAlways
+        add(offered)
+
+        turnOff.tap()
+        let confirm = app.buttons["Turn off for Claude"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        let asked = XCTAttachment(screenshot: app.screenshot())
+        asked.name = "after-mobile-iphone-turn-off-asks"
+        asked.lifetime = .keepAlways
+        add(asked)
+
+        confirm.tap()
+        XCTAssertTrue(error.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAlertsAskHowMuchToShow() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "settings"]
