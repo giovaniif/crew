@@ -43,8 +43,10 @@ export function ServiceRow(props: RowProps) {
   const running = !!flow && flow.phase !== "done";
   const status = running ? null : broken ? "Not working" : pending ? "Connecting" : null;
   const where = connected ? whereText(service, accounts) : null;
-  const offersConnect = !broken && !connected && !pending;
-  const onlyLinks = offersConnect && !flow && !targets.length && link?.kind === "open";
+  const unused = !broken && !connected && !pending;
+  const wanted = asks.length > 0 && !retry;
+  const offersConnect = (unused || wanted) && !flow && targets.length > 0;
+  const onlyLinks = unused && !flow && !targets.length && link?.kind === "open";
   const about = [aboutOf(service), onlyLinks && "ChatGPT app"].filter(Boolean).join(" · ");
   return (
     <Row
@@ -83,7 +85,7 @@ export function ServiceRow(props: RowProps) {
           Retry
         </button>
       )}
-      {offersConnect && !flow && targets.length > 0 && (
+      {offersConnect && (
         <button type="button" className={asks.length ? "btn-primary" : "btn"} onClick={props.onConnect} aria-label={`Connect ${service.name}`}>
           Connect
         </button>

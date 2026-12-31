@@ -237,6 +237,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const needs = checking ? [] : inSection("needs");
   const connected = checking ? [] : inSection("connected");
   const github = checking ? null : githubSection(state, host, query);
+  const slack = !!state.slack && "slack".startsWith(query.trim().toLowerCase());
   const doublesGithub = (s: Service) => !!github && s.id === "github" && !flows[s.id] && !shown.some((a) => targetFor(s, a));
   const available = checking || !online ? [] : inSection("available").filter((s) => !doublesGithub(s));
   const githubRow = <GitHubRow state={state} actions={actions} host={host} onOpen={() => setGithubOpen(true)} />;
@@ -369,7 +370,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           {rows(page.shown)}
         </Group>
       )}
-      {query.trim() && !checking && !found.length && !github && (
+      {query.trim() && !checking && !found.length && !github && !slack && (
         <div className="page-empty" role="status">
           <p>No connectors match your search.</p>
           <button type="button" className="btn-text" onClick={() => setQuery("")}>
@@ -377,7 +378,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           </button>
         </div>
       )}
-      {state.slack && !query.trim() && <SlackGroups state={state} actions={actions} />}
+      {slack && <SlackGroups state={state} actions={actions} />}
       {opened && (
         <ServiceDialog
           service={opened}

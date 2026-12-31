@@ -12,7 +12,8 @@ export function nameFromDestination(dest: string): string {
 
 function nameFromAddress(address: string): string {
   try {
-    return nameFromDestination(new URL(address).hostname);
+    const { hostname } = new URL(address);
+    return hostname.includes("%") ? "" : nameFromDestination(hostname);
   } catch {
     return "";
   }

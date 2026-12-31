@@ -57,7 +57,7 @@ keeps the form with the name typed; a free name then adds the account and
 opens its sign-in.
 
 ```sh
-yv drive subscriptions --viewport desktop --allow-errors --steps '[{"click":"role:button:Add Claude Code account"},{"fill":"label:Account name","value":"default"},{"press":"Enter"},{"expect":"css:.banner-error","text":"account named default already exists"},{"wait":500},{"expect":"label:Account name","value":"default"},{"shot":"refused"},{"fill":"label:Account name","value":"TEST-Second"},{"press":"Enter"},{"expect":"role:dialog:Log in to Claude Code (TEST-Second)"},{"expect":"label:Account name","count":0},{"press":"Escape"},{"expect":"role:group:Claude Code TEST-Second","text":"Needs sign-in"},{"shot":"added"}]'
+yv drive subscriptions --viewport desktop --allow-errors --steps '[{"click":"role:button:Add Claude Code account"},{"fill":"label:Account name","value":"default"},{"press":"Enter"},{"expect":"css:.dialog [role=alert]","text":"account named default already exists"},{"expect":"css:.banner-error","count":0},{"wait":500},{"expect":"label:Account name","value":"default"},{"shot":"refused"},{"fill":"label:Account name","value":"TEST-Second"},{"press":"Enter"},{"expect":"role:dialog:Log in to Claude Code (TEST-Second)"},{"expect":"label:Account name","count":0},{"press":"Escape"},{"expect":"role:group:Claude Code TEST-Second","text":"Needs sign-in"},{"shot":"added"}]'
 ```
 
 ### log-in-account
@@ -280,6 +280,6 @@ yv drive subscriptions --steps '[{"expect":"role:group:Codex TEST-A very long co
 
 ## Gotchas
 
-- An account's folder is deleted with it, login included. There is no "log out" separate from Remove account.
+- Remove account deletes the account's folder, login included. Sign out keeps the account and ends only its login.
 - The account of a session cannot be changed after it starts.
 - The account had a dropdown of its own next to the model's until 2026-12-30; it is now part of the model dropdown.

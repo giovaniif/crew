@@ -11,10 +11,13 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; error: st
   const [port, setPort] = useState("47717");
   const [more, setMore] = useState(false);
   const [sent, setSent] = useState<string[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const errors = useRef(errorCount);
   useEffect(() => {
-    if (sent && errorCount !== errors.current) setFailed(true);
+    if (sent && error && errorCount !== errors.current) {
+      setFailure(error);
+      actions.dismissError();
+    }
     setSent(null);
   }, [errorCount, connected]);
   useEffect(() => {
@@ -31,7 +34,7 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; error: st
   const submit = () => {
     if (!ready || sent) return;
     errors.current = errorCount;
-    setFailed(false);
+    setFailure(null);
     actions.addHost(
       direct
         ? { name: finalName, kind: "direct", url: destination.trim() }
@@ -73,11 +76,13 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; error: st
           onKeyDown={(e) => e.key === "Enter" && submit()}
           spellCheck={false}
         />
-        <span className="form-hint">Any machine you can ssh into without a password. If Crew isn't there yet, you install it from here next.</span>
+        <span className="form-hint">
+          A machine you can ssh into without a password: Crew can be installed on it from here. Or the https address of one that already runs Crew.
+        </span>
       </label>
-      {failed && error && (
+      {failure && (
         <p className="bad small" role="alert">
-          {error}
+          {failure}
         </p>
       )}
       {more && (

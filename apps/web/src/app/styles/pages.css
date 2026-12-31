@@ -115,6 +115,7 @@ textarea.field { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
 .task-prs { display: flex; gap: 8px; }
 
 .service-ask { display: flex; align-items: center; min-width: 0; margin-left: 40px; }
+.service-ask > .muted { flex: none; }
 .service-ask .btn-text { position: relative; z-index: 1; height: 24px; min-width: 0; padding: 0 6px; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
 .service-where { overflow: hidden; text-overflow: ellipsis; }
 .page-row-below .cx-flow { position: relative; z-index: 1; margin: 0; }

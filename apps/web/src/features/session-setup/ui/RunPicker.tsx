@@ -252,12 +252,21 @@ function AccountRows({ state, host, engine, selected, onPick }: { state: State; 
         const login = a.id === DEFAULT_ACCOUNT ? state.engines[host]?.[engine] : state.engines[host]?.accounts?.[a.id];
         const used = Math.max(-1, ...metersFor(engine, usageForAccount(usage, engine, a.id)).map((m) => m.percent));
         const picked = a.id === selected;
+        const who = login?.account || (login && login.loggedIn !== false ? stateText(login) : "");
         const detail = login?.loggedIn === false ? "Needs sign-in" : used >= 0 ? `${Math.round(used)}% used` : "";
         return (
-          <button type="button" key={a.id} className="picker-item run-option" role="menuitemradio" aria-checked={picked} onClick={() => onPick(a.id)}>
+          <button
+            type="button"
+            key={a.id}
+            className="picker-item run-option"
+            role="menuitemradio"
+            aria-checked={picked}
+            aria-label={[a.name, who, detail].filter(Boolean).join(", ")}
+            onClick={() => onPick(a.id)}
+          >
             <span className="run-option-name">
               {a.name}
-              <small className="muted">{login?.account || (login && login.loggedIn !== false ? stateText(login) : "")}</small>
+              <small className="muted">{who}</small>
             </span>
             {detail && <small className={login?.loggedIn === false ? "warn" : "muted"}>{detail}</small>}
             {picked && <Icon d={CHECK} size={13} />}

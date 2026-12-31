@@ -87,7 +87,7 @@ is refused and the form keeps what was typed.
 
 ```sh
 yv drive hosts --viewport mobile --steps '[{"click":"role:button:Add host"},{"click":{"role":"button","name":"Options","exact":true}},{"expect":"label:Remote port"},{"fill":"label:SSH destination or https address","value":"https://TEST-box.example.ts.net"},{"expect":{"css":".dialog .btn-primary"},"text":"Add test-box"},{"expect":"label:Remote port","count":0},{"shot":"address"}]'
-yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination or https address","value":"http://TEST-plain.invalid"},{"click":"role:button:Add test-plain"},{"expect":"css:.banner-error","text":"starts with https://"},{"expect":"label:SSH destination or https address","value":"http://TEST-plain.invalid"},{"shot":"refused-http"}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination or https address","value":"http://TEST-plain.invalid"},{"click":"role:button:Add test-plain"},{"expect":"css:.dialog [role=alert]","text":"starts with https://"},{"expect":"css:.banner-error","count":0},{"expect":"label:SSH destination or https address","value":"http://TEST-plain.invalid"},{"shot":"refused-http"}]'
 yv api '{"op":"host.add","name":"TEST-address","kind":"direct","url":"https://TEST-box.invalid"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-address","status":"error"}]}' --save address_id='hosts[name=TEST-address].id'
 yv drive hosts --steps '[{"expect":"role:region:TEST-address","text":"reach Crew at TEST-box.invalid"},{"shot":"address-down"}]'
 yv api '{"op":"host.remove","hostId":"{{address_id}}"}' --wait '{"op":"hosts"}'
@@ -184,7 +184,7 @@ with what was typed; fixing the field and adding again closes it once the host
 appears.
 
 ```sh
-yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination or https address","value":"test@TEST-devbox"},{"click":{"role":"button","name":"Options","exact":true}},{"fill":"label:Remote port","value":"99999"},{"click":"role:button:Add TEST-devbox"},{"expect":"css:.banner-error","text":"remote port must be a number"},{"expect":"label:SSH destination or https address","value":"test@TEST-devbox"},{"expect":"label:Remote port","value":"99999"},{"shot":"refused"},{"fill":"label:Remote port","value":"2222"},{"click":"role:button:Add TEST-devbox"},{"expect":"role:region:TEST-devbox"},{"expect":"role:dialog:Add a host","count":0},{"shot":"added"}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination or https address","value":"test@TEST-devbox"},{"click":{"role":"button","name":"Options","exact":true}},{"fill":"label:Remote port","value":"99999"},{"click":"role:button:Add TEST-devbox"},{"expect":"css:.dialog [role=alert]","text":"remote port must be a number"},{"expect":"css:.banner-error","count":0},{"expect":"label:SSH destination or https address","value":"test@TEST-devbox"},{"expect":"label:Remote port","value":"99999"},{"shot":"refused"},{"fill":"label:Remote port","value":"2222"},{"click":"role:button:Add TEST-devbox"},{"expect":"role:region:TEST-devbox"},{"expect":"role:dialog:Add a host","count":0},{"shot":"added"}]'
 ```
 
 ### local-name-right-after-start

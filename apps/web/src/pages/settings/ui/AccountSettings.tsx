@@ -69,13 +69,14 @@ function AddAccount({
   const [host, setHost] = useState(hosts[0] ?? "local");
   const [name, setName] = useState("");
   const [sent, setSent] = useState<string[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const errors = useRef(state.errorCount);
   const accounts = accountsOn(state, host);
   useEffect(() => {
-    if (!sent || state.errorCount === errors.current) return;
+    if (!sent || !state.error || state.errorCount === errors.current) return;
     setSent(null);
-    setFailed(true);
+    setFailure(state.error);
+    actions.dismissError();
   }, [state.errorCount]);
   useEffect(() => setSent(null), [state.connected]);
   useEffect(() => {
@@ -85,7 +86,7 @@ function AddAccount({
   const submit = () => {
     if (!name.trim() || sent || !hosts.length) return;
     errors.current = state.errorCount;
-    setFailed(false);
+    setFailure(null);
     setSent(accounts.map((a) => a.id));
     actions.addAccount(host, engine, name.trim());
   };
@@ -125,9 +126,9 @@ function AddAccount({
           <SelectPicker label="Host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />
         </div>
       )}
-      {failed && state.error && (
+      {failure && (
         <p className="bad small" role="alert">
-          {state.error}
+          {failure}
         </p>
       )}
     </Dialog>

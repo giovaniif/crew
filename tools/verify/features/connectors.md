@@ -296,6 +296,28 @@ yv drive connectors --viewport desktop --steps '[{"expect":"css:.sidebar-foot [a
 yv drive 'session:{{sid_asked}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "Vercel connected"}, {"expect": "css:.thread", "text": "Echo: Vercel is connected now."}]'
 ```
 
+### asked-for-while-another-account-has-it
+
+Viewports: both
+A session on Claude asks for Linear, which only Codex has. The service moves to
+Needs you and has a Connect of its own, though it is connected elsewhere. Runs
+after connect-linear-on-two-accounts, which leaves Linear on Codex.
+
+```sh
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-check the ticket [[tool request_connector {\"service\":\"Linear\",\"reason\":\"To read the TEST-ticket.\"}]]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save sid_elsewhere=sessionId
+yv drive connectors --steps '[{"expect":{"css":".page-group:has(h2:text-is(\"Needs you\")) .service-line","hasText":"Linear"},"text":"TEST-check the ticket"},{"expect":"role:button:Connect Linear"},{"shot":"asked-elsewhere"},{"click":"role:button:Connect Linear"},{"expect":{"css":".service-line","hasText":"Linear"},"text":"Claude"}]'
+yv api '{"op":"session.delete","sessionId":"{{sid_elsewhere}}"}' --wait '{"op":"session.deleted"}'
+```
+
+### search-finds-slack
+
+Viewports: both
+Searching for Slack shows its groups instead of saying nothing matches.
+
+```sh
+yv drive connectors --steps '[{"fill":"label:Search connectors","value":"slack"},{"expect":"role:heading:Mates in Slack"},{"expect":"text:No connectors match your search.","count":0},{"fill":"label:Search connectors","value":"zzz"},{"expect":"text:No connectors match your search."},{"expect":"role:heading:Mates in Slack","count":0}]'
+```
+
 ### an-agent-asks-and-the-owner-allows
 
 Viewports: desktop
