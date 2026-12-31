@@ -8,6 +8,7 @@ import {
   displayName,
   entryFor,
   pickableConnectors,
+  pluginToTurnOff,
   removable,
   type Service,
   ServiceTile,
@@ -89,6 +90,11 @@ function AccountRow({
   const entry = entryFor(service, account);
   const target = targetFor(service, account);
   const change = entry ? state.mcpChange[mcpAuthKey(host, account.engine, account.account, entry.server.name)] : undefined;
+  const [asking, setAsking] = useState(false);
+  const plugin = entry ? pluginToTurnOff(account, entry.server) : null;
+  const takeOut = plugin
+    ? { label: "Turn off", doing: "Turning off…", asks: `Turn off the ${plugin} plugin for`, confirms: `Confirm turning off the ${plugin} plugin for` }
+    : { label: "Remove", doing: "Removing…", asks: `Remove ${service.name} from`, confirms: `Confirm removing ${service.name} from` };
   const status = entry?.server.status;
   const own = account.engine === "crew" || account.account === DEFAULT_ACCOUNT;
   const via = account.signedOut ? "Logged out" : entry ? displayName(entry.server).via : "Not added";
@@ -99,6 +105,11 @@ function AccountRow({
       icon={<AccountMark account={account} size={16} />}
       title={own ? account.engineName : account.name}
       detail={error ? <span className="bad">{error}</span> : account.engine === "crew" ? "Held by Crew" : own ? via : `${account.engineName} · ${via}`}
+      below={
+        plugin && asking && change?.state !== "removing" ? (
+          <span className="muted small">Turns off the whole {plugin} plugin on this account, its skills and other connectors too.</span>
+        ) : undefined
+      }
     >
       {status && status !== "needs-auth" && !account.signedOut && (
         <span className={`small ${status === "connected" ? "page-status-ok" : status === "failed" ? "bad" : "muted"}`}>{STATUS_LABEL[status] ?? status}</span>
@@ -119,16 +130,18 @@ function AccountRow({
         </button>
       )}
       {entry &&
-        removable(entry.server) &&
+        (plugin || removable(entry.server)) &&
         (change?.state === "removing" ? (
-          <span className="muted small">Removing</span>
+          <span className="muted small">{takeOut.doing}</span>
         ) : (
           <ConfirmButton
             confirm="Confirm"
-            label={`Remove ${service.name} from ${accountText(account)}`}
+            label={`${takeOut.asks} ${accountText(account)}`}
+            confirmLabel={`${takeOut.confirms} ${accountText(account)}`}
+            onArmed={setAsking}
             onConfirm={() => actions.mcpRemove(host, account.engine, account.account, entry.server.name)}
           >
-            Remove
+            {takeOut.label}
           </ConfirmButton>
         ))}
     </Row>

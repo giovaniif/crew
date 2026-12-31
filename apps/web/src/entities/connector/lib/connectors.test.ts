@@ -15,6 +15,7 @@ import {
   knownFor,
   newServerProblem,
   pickableConnectors,
+  pluginToTurnOff,
   removable,
   searchServices,
   sectionOf,
@@ -75,6 +76,15 @@ const claude: ConnectorAccount = { engine: "claude", account: "default", name: "
 const work: ConnectorAccount = { engine: "claude", account: "a1", name: "Work", engineName: "Claude" };
 const codex: ConnectorAccount = { engine: "codex", account: "default", name: "Default", engineName: "Codex" };
 const held: ConnectorAccount = { engine: "crew", account: "default", name: "OpenCode, Grok", engineName: "OpenCode · Grok" };
+
+test("a Claude plugin's server goes with its plugin, and nothing else does", () => {
+  const broken = s("plugin:datadog:mcp", "failed", { source: "plugin" });
+  expect(pluginToTurnOff(claude, broken)).toBe("datadog");
+  expect(pluginToTurnOff(work, broken)).toBe("datadog");
+  expect(pluginToTurnOff(codex, broken)).toBeNull();
+  expect(pluginToTurnOff(claude, s("plugin:datadog:mcp", "failed", { source: "user" }))).toBeNull();
+  expect(pluginToTurnOff(claude, s("claude.ai Datadog", "connected", { source: "claudeai" }))).toBeNull();
+});
 
 test("one service per connector, however many accounts and sources list it", () => {
   const services = groupServices([

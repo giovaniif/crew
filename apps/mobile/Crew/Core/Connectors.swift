@@ -90,6 +90,14 @@ struct ConnectorAccount: Equatable, Hashable, Sendable, Identifiable {
 struct ConnectorEntry: Equatable, Sendable {
     var account: ConnectorAccount
     var server: ConnectorServer
+
+    var plugin: String? {
+        guard account.engine == "claude", server.source == "plugin" else { return nil }
+        let parts = server.name.split(separator: ":", maxSplits: 2).map(String.init)
+        return parts.count == 3 && parts[0] == "plugin" ? parts[1] : nil
+    }
+
+    var removable: Bool { plugin != nil || server.removable }
 }
 
 struct ConnectorService: Equatable, Sendable, Identifiable {

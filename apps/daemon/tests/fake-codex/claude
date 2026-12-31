@@ -46,5 +46,17 @@ if [ "$1 $2" = "mcp remove" ]; then
   echo "Removed MCP server $name from user config"
   exit 0
 fi
+pluginsoff="${cfg:-${FAKE_CODEX_DIR:-/nonexistent}}/claude-plugins-off.txt"
+if [ "$*" = "plugin list --json" ]; then
+  on=true
+  if [ -f "$pluginsoff" ] && grep -qx "engineering@synced" "$pluginsoff"; then on=false; fi
+  echo "[{\"id\": \"engineering@synced\", \"scope\": \"synced\", \"enabled\": $on}, {\"id\": \"engineering-extras@market\", \"scope\": \"user\", \"enabled\": true}]"
+  exit 0
+fi
+if [ "$1 $2 $3 $4 $5" = "plugin disable --scope user --" ]; then
+  mkdir -p "$(dirname "$pluginsoff")" && echo "$6" >> "$pluginsoff"
+  echo "Successfully disabled plugin: $6"
+  exit 0
+fi
 echo "fake claude: Claude turns are not allowed in tests" >&2
 exit 1

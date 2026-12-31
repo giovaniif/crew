@@ -10,7 +10,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::app::{App, Backend};
-use crate::connectors::domain::mcp::{app_ready, check_new_server, clip, codex_app_row, codex_installed_row, codex_row};
+use crate::connectors::domain::mcp::{app_ready, check_new_server, clip, codex_app_row, codex_installed_row, codex_row, enabled_plugin_ids, plugin_of};
 use crate::connectors::infra::mcp::{loopback_get, Probe};
 
 const IDLE: Duration = Duration::from_secs(10 * 60);
@@ -111,24 +111,14 @@ async fn change(app: &Arc<App>, engine: &str, account: &str, name: &str, url: Op
         let _ = c.request("config/mcpServer/reload", json!({})).await;
         return Ok(());
     }
-    let mut cmd = tokio::process::Command::new("claude");
-    match url {
-        Some(url) => cmd.args(["mcp", "add", "--transport", "http", "--scope", "user", name, url]),
-        None => cmd.args(["mcp", "remove", "--scope", "user", name]),
-    };
-    crate::engines::login::strip_claude_env_tokio(&mut cmd);
-    if let Some(dir) = app.accounts.config_dir(engine, account)? {
-        cmd.env(crate::engines::accounts::env_var(engine), dir);
-    }
-    cmd.stdin(Stdio::null()).kill_on_drop(true);
-    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output())
-        .await
-        .with_context(|| format!("`{engine} mcp` did not answer"))?
-        .with_context(|| format!("could not run `{engine}`"))?;
-    if !out.status.success() {
-        let text = String::from_utf8_lossy(&out.stderr);
-        let text = if text.trim().is_empty() { String::from_utf8_lossy(&out.stdout) } else { text };
-        bail!("{}", clip(text.trim(), 400));
+    match (url, plugin_of(name)) {
+        (Some(url), _) => {
+            run_claude(app, account, &["mcp", "add", "--transport", "http", "--scope", "user", name, url]).await?;
+        }
+        (None, Some(plugin)) => turn_off_plugin(app, account, plugin).await?,
+        (None, None) => {
+            run_claude(app, account, &["mcp", "remove", "--scope", "user", name]).await?;
+        }
     }
     forget(app, account);
     let mut map = app.sessions.lock().unwrap();
@@ -138,6 +128,40 @@ async fn change(app: &Arc<App>, engine: &str, account: &str, name: &str, url: Op
         }
     }
     Ok(())
+}
+
+async fn turn_off_plugin(app: &Arc<App>, account: &str, plugin: &str) -> Result<()> {
+    let list = run_claude(app, account, &["plugin", "list", "--json"]).await?;
+    let list: Value = serde_json::from_str(&list).context("Claude Code's plugin list could not be read")?;
+    let ids = enabled_plugin_ids(&list, plugin);
+    if ids.is_empty() {
+        bail!("No plugin named {plugin} is on for this account");
+    }
+    for id in ids {
+        run_claude(app, account, &["plugin", "disable", "--scope", "user", "--", &id]).await?;
+    }
+    Ok(())
+}
+
+async fn run_claude(app: &Arc<App>, account: &str, args: &[&str]) -> Result<String> {
+    let mut cmd = tokio::process::Command::new("claude");
+    cmd.args(args).current_dir(std::env::var("HOME").unwrap_or_else(|_| "/".into()));
+    crate::engines::login::strip_claude_env_tokio(&mut cmd);
+    if let Some(dir) = app.accounts.config_dir("claude", account)? {
+        cmd.env(crate::engines::accounts::env_var("claude"), dir);
+    }
+    cmd.stdin(Stdio::null()).kill_on_drop(true);
+    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output())
+        .await
+        .with_context(|| format!("`claude {}` did not answer", args[0]))?
+        .context("could not run `claude`")?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let text = if stderr.trim().is_empty() { stdout } else { stderr };
+        bail!("{}", clip(text.trim(), 400));
+    }
+    Ok(stdout.into_owned())
 }
 
 async fn broadcast_status(app: &Arc<App>, engine: &str, account: &str) {
