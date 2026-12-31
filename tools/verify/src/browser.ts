@@ -99,6 +99,20 @@ function watch(page: Page, own: string): Watch {
   return w;
 }
 
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.race([
+      new Promise((done) => setTimeout(done, 1000)),
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime as number))
+          .map((a) => a.finished),
+      ),
+    ]).then(() => undefined),
+  );
+}
+
 async function settle(page: Page, w: Watch): Promise<boolean> {
   const end = Date.now() + SETTLE_MAX_MS;
   while (Date.now() < end) {
@@ -196,7 +210,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     } else if (await row.count()) await row.click();
     else {
       await page.getByRole("button", { name: "Settings", exact: true }).first().click();
-      await page.getByRole("button", { name: "Manage hosts" }).click();
+      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Hosts", exact: true }).click();
     }
   } else if (route === "approvals") {
     await page
@@ -549,6 +563,7 @@ async function runStep(
     return;
   }
   if (step.eval) {
+    await settled(page);
     const value = await page.evaluate(step.eval);
     ctx.notes.push({ step: ctx.idx, eval: step.eval, value });
     if (step.equals !== undefined && JSON.stringify(value) !== JSON.stringify(step.equals))

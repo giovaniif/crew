@@ -72,7 +72,7 @@ export function HostInspector({
         {(
           [
             ["sessions", `Sessions${count ? ` · ${count}` : ""}`],
-            ["engines", "Engine logins"],
+            ["engines", "Subscriptions"],
             ["system", "System"],
           ] as const
         ).map(([key, label]) => (
@@ -124,7 +124,7 @@ export function HostInspector({
                 onLogin={onLogin}
               />
             ) : (
-              <p className="muted">{hostOnline(state, id) ? "Checking engine logins…" : "Engine logins are available when this host reconnects."}</p>
+              <p className="muted">{hostOnline(state, id) ? "Checking subscriptions…" : "Subscriptions are available when this host reconnects."}</p>
             )}
             <button type="button" className="btn-text" onClick={() => actions.go({ page: "subscriptions" })}>
               View subscription usage →

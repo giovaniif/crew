@@ -33,7 +33,7 @@ localhost (the phone itself) gives neither.
 ```sh
 yv drive new --viewport desktop --steps '[{"expect":"role:button:Set up iPhone app"},{"click":"role:button:Set up iPhone app"},{"expect":"role:status","text":"No phone connected yet"},{"expect":"role:link:Install with TestFlight"},{"eval":"document.querySelector(\".mobile-setup .btn-primary\").getAttribute(\"href\")","equals":"https://testflight.apple.com/join/BygX29JY"},{"fill":"label:Address the phone can reach","value":"https://yard.test"},{"expect":"css:.phone-qr-code"},{"eval":"document.querySelector(\".phone-qr-code\").getAttribute(\"aria-label\")","equals":"QR code that opens Crew on your iPhone with yard.test"},{"fill":"label:Address the phone can reach","value":"http://localhost:47717"},{"expect":"css:.phone-qr-code","count":0},{"expect":"css:.mobile-setup .warn","text":"point to the phone itself"},{"shot":"setup"}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Set up iPhone app"},{"fill":"label:Address the phone can reach","value":"https://yard.test"},{"expect":"role:link:Open in Crew"},{"eval":"document.querySelector(\".mobile-open\").getAttribute(\"href\")","equals":"crew://connect?host=https%3A%2F%2Fyard.test"},{"shot":"setup"}]'
-yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:button:Set up iPhone app"},{"shot":"session-shortcut"}]'
+yv drive 'session:{{sid_echo}}' --steps '[{"click":"role:button:Session actions"},{"expect":"role:menuitem:Set up iPhone app"},{"shot":"session-shortcut"}]'
 ```
 
 ### qr-for-the-hosts-address
@@ -84,7 +84,7 @@ text used to sit at the top of the button, 6 px above Delete, because the
 button is a flex box with no vertical centring.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:button:Workspace"},{"eval":"const mid = (s) => { const b = document.querySelector(s); const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(); return t.top + t.height / 2; }; Math.abs(mid(\".workspace-toggle\") - mid(\".bar-choice\")) <= 1","equals":true},{"shot":"header"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:button:Workspace"},{"eval":"const mid = (s) => { const b = document.querySelector(s); const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(); return t.top + t.height / 2; }; Math.abs(mid(\".workspace-toggle\") - mid(\".header-more\")) <= 1","equals":true},{"shot":"header"}]'
 ```
 
 ### successful-connection-removes-shortcuts

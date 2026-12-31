@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; font: 15px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+body { display: grid; place-content: center; min-height: 100vh; margin: 0; background: Canvas; color: CanvasText; }
+main { width: min(680px, 100vw - 48px); }
+h1 { margin: 0; font-size: 24px; font-weight: 600; }
+h2 { margin: 0; font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.muted { opacity: 0.7; }
+#choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0 16px; }
+form { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); border-radius: 12px; }
+form button { align-self: flex-start; margin-top: auto; }
+button, input { padding: 8px 14px; border: 1px solid color-mix(in srgb, CanvasText 25%, Canvas); border-radius: 8px; background: Canvas; color: inherit; font: inherit; }
+button { font-weight: 600; cursor: pointer; }
+button[type="submit"] { background: CanvasText; color: Canvas; }
+button:disabled { opacity: 0.4; cursor: default; }
+#status { min-height: 3em; overflow-wrap: anywhere; }
+#status.bad { font-weight: 600; }

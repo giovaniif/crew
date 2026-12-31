@@ -29,6 +29,7 @@ struct MainView: View {
     var body: some View {
         @Bindable var app = app
         split
+        .sheet(item: Binding(get: { app.showConnect ? nil : app.signIn }, set: { app.signIn = $0 })) { SignInView(host: $0.host) }
         .sheet(item: $app.agentForm) { route in
             AgentFormView(yard: yard, id: route.id)
         }

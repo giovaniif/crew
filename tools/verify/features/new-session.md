@@ -241,6 +241,31 @@ yv drive new --viewport desktop --steps '[{"fill":"label:Message","value":"TEST-
 yv drive new --viewport mobile --steps '[{"press":"Escape"},{"fill":"label:Message","value":"TEST-task on the phone"},{"click":"role:button:Open sessions"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"Echo:"},{"click":"role:button:Open sessions"},{"click":{"css":".nav-row","hasText":"New session"}},{"expect":"label:Message","value":"TEST-task on the phone"},{"shot":"task-kept-mobile"}]'
 ```
 
+### folder-picker-creates-a-folder
+
+**New folder…** asks for a name and picks the folder it made. A typed path
+that names nothing can be created with a click; Enter never creates one. Both must not exist before the run.
+
+```sh
+rm -rf "$(v work)/TEST-made-mobile" "$(v work)/TEST-made-desktop" "$(v work)/TEST-typed-mobile" "$(v work)/TEST-typed-desktop"
+for size in mobile desktop; do
+yv drive new --viewport $size --steps '[{"click":{"role":"button","name":"work","exact":true}},{"fill":"placeholder:Search folders, or type a path","value":"{{work}}/"},{"click":"role:button:New folder…"},{"fill":"label:New folder name","value":"TEST-made-'$size'"},{"shot":"naming"},{"click":{"role":"button","name":"Create","exact":true}},{"expect":{"role":"button","name":"TEST-made-'$size'","exact":true}},{"click":{"role":"button","name":"TEST-made-'$size'","exact":true}},{"fill":"placeholder:Search folders, or type a path","value":"{{work}}/TEST-typed-'$size'"},{"expect":"css:.chip-menu-content","text":"Create"},{"shot":"typed"},{"press":"Enter"},{"expect":"role:textbox:Folder"},{"click":"role:button:Create “TEST-typed-'$size'”"},{"expect":{"role":"button","name":"TEST-typed-'$size'","exact":true}},{"shot":"picked"}]'
+test -d "$(v work)/TEST-made-$size" && test -d "$(v work)/TEST-typed-$size"
+done
+```
+
+### folder-picker-does-not-offer-a-name-a-file-has
+
+`fs.dirs` lists folders only, so the picker asks the host about the typed path
+itself before it offers to create it. A name that cannot be used says so, and
+editing the name clears that.
+
+```sh
+rm -rf "$(v work)/TEST-taken"; touch "$(v work)/TEST-taken"
+yv drive new --allow-errors --steps '[{"click":{"role":"button","name":"work","exact":true}},{"fill":"placeholder:Search folders, or type a path","value":"{{work}}/TEST-taken"},{"wait":1200},{"expect":"role:button:New folder…"},{"eval":"!document.querySelector(\".chip-menu-content\").innerText.includes(\"Create “\")","equals":true},{"shot":"taken"},{"fill":"placeholder:Search folders, or type a path","value":"{{work}}/"},{"click":"role:button:New folder…"},{"fill":"label:New folder name","value":"TEST-taken"},{"click":{"role":"button","name":"Create","exact":true}},{"expect":"css:.new-folder-error","text":"already exists"},{"shot":"refused"},{"fill":"label:New folder name","value":"TEST-taken-2"},{"expect":"css:.new-folder-error","visible":false}]'
+rm "$(v work)/TEST-taken"
+```
+
 ### folder-picker-lists-folders (manual: the Finder dialog only exists in the desktop app)
 
 "Choose in Finder…" opens the macOS dialog through Tauri. The typed-path

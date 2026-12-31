@@ -1,10 +1,13 @@
 export const SERVER = "crew";
 
-export type Start = { restricted?: boolean; tools?: Record<string, unknown> | null };
+export type Start = { restricted?: boolean; tools?: Record<string, unknown> | null; computer?: Record<string, unknown> | null };
 
 export function agentToolsProfile(start: Start): Record<string, unknown> {
-  if (start.restricted || !start.tools || typeof start.tools !== "object") return {};
-  return { mcpServers: { [SERVER]: start.tools }, allowedTools: [`mcp__${SERVER}`] };
+  if (start.restricted) return {};
+  const given = (v: unknown) => !!v && typeof v === "object";
+  const mcpServers = { ...(given(start.tools) ? { [SERVER]: start.tools } : {}), ...(given(start.computer) ? start.computer : {}) };
+  if (!Object.keys(mcpServers).length) return {};
+  return { mcpServers, ...(given(start.tools) ? { allowedTools: [`mcp__${SERVER}`] } : {}) };
 }
 
 export const isOwnTool = (name: string) => name.startsWith(`mcp__${SERVER}__`);

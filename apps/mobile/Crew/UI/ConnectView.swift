@@ -38,6 +38,7 @@ struct ConnectView: View {
                 .accessibilityLabel("Close")
             }
         }
+        .sheet(item: Bindable(app).signIn) { SignInView(host: $0.host) }
         .onAppear {
             if let linked = app.linkedAddress { address = linked; app.linkedAddress = nil }
         }
@@ -65,7 +66,7 @@ struct ConnectView: View {
             VStack(spacing: 14) {
                 HStack(spacing: 10) {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                    TextField("https://your-host.ts.net", text: $address)
+                    TextField("https://crew.example.com", text: $address)
                         .keyboardType(.URL)
                         .textContentType(.URL)
                         .textInputAutocapitalization(.never)
@@ -153,7 +154,7 @@ struct ConnectView: View {
                     .font(.subheadline.weight(.medium))
             }
             .buttonStyle(.glass)
-            Text("Your phone needs the same private network as the host, such as Tailscale. Sessions keep running while the app is closed; nothing runs on the phone.")
+            Text("A host on the internet asks you to sign in here. A private one needs its network on this phone, such as Tailscale. Sessions keep running while the app is closed; nothing runs on the phone.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -164,7 +165,7 @@ struct ConnectView: View {
         focused = false
         Task {
             await app.connect(address)
-            if app.connectError == nil, sheet { dismiss() }
+            if app.connectError == nil, app.signIn == nil, sheet { dismiss() }
         }
     }
 }

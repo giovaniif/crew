@@ -35,6 +35,7 @@ export function Hosts({ state, actions }: { state: State; actions: Actions }) {
   }, [route]);
   const accountActions: AccountActions = {
     login: (engine, account) => setLogin({ host: id, engine, account }),
+    signOut: (engine, account) => actions.signOut(id, engine, account),
     add: (engine, name) => actions.addAccount(id, engine, name),
     remove: (account) => actions.removeAccount(id, account),
   };

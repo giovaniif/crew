@@ -392,7 +392,7 @@ fn finish(app: &Arc<App>, account: &str, res: Result<()>) {
                 if account == DEFAULT {
                     let _ = load_models(&app).await;
                 }
-                app.broadcast(crate::engines::application::login::status(&app).await);
+                crate::engines::application::login::broadcast_status(&app).await;
                 if crate::engines::infra::claude::usage_every().is_some() {
                     let _ = refresh_usage(&app, &account).await;
                 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { VoiceModel } from "@/shared/api";
-import { LANGUAGES, modelsFor } from "../config/languages";
+import { LANGUAGES } from "../config/languages";
+import { qualitiesFor } from "./qualities";
 import { readingFor, type VoiceLike, voiceLanguage, voicesFor } from "./readingVoice";
 
 const v = (name: string, lang: string, localService = true): VoiceLike => ({ voiceURI: `uri:${name}`, name, lang, localService });
@@ -28,13 +29,24 @@ describe("reading voices", () => {
 });
 
 describe("voice settings", () => {
-  const model = (file: string, englishOnly: boolean): VoiceModel => ({ file, name: file, sizeMb: 1, englishOnly, installed: false });
-  const models = [model("ggml-small-q5_1.bin", false), model("ggml-small.en-q5_1.bin", true)];
-
-  test("English-only models are offered for English alone", () => {
-    expect(modelsFor(models, "en")).toHaveLength(2);
-    expect(modelsFor(models, "pt").map((m) => m.file)).toEqual(["ggml-small-q5_1.bin"]);
-    expect(modelsFor(models, "auto").map((m) => m.file)).toEqual(["ggml-small-q5_1.bin"]);
+  test("three qualities stand for the catalogue, English-only models for English alone", () => {
+    const m = (file: string, sizeMb: number, installed = false): VoiceModel => ({ file, name: file, sizeMb, installed, englishOnly: file.includes(".en") });
+    const models = [
+      m("ggml-tiny-q5_1.bin", 32),
+      m("ggml-base-q5_1.bin", 60, true),
+      m("ggml-base.en-q5_1.bin", 60),
+      m("ggml-small-q5_1.bin", 190),
+      m("ggml-small.en-q5_1.bin", 190),
+      m("ggml-small.bin", 488),
+      m("ggml-large-v3-turbo-q5_0.bin", 574),
+      m("ggml-large-v3-turbo-q8_0.bin", 874),
+      m("ggml-large-v3-q5_0.bin", 1081),
+    ];
+    const files = (language: string, inUse: string | null = null) => qualitiesFor(models, language, inUse).map((q) => q.model.file);
+    expect(files("auto").some((file) => file.includes(".en"))).toBe(false);
+    expect(files("en")).toEqual(["ggml-base-q5_1.bin", "ggml-small.en-q5_1.bin", "ggml-large-v3-turbo-q5_0.bin"]);
+    expect(files("pt")).toEqual(["ggml-base-q5_1.bin", "ggml-small-q5_1.bin", "ggml-large-v3-turbo-q5_0.bin"]);
+    expect(files("pt", "ggml-small.bin")[1]).toBe("ggml-small.bin");
   });
 
   test("Portuguese is among the first languages, after Auto and English", () => {

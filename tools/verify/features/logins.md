@@ -1,4 +1,4 @@
-# Engine logins
+# Subscriptions
 
 yardd reports each engine as installed or not and logged in or not
 (`engines.status`). A logged-out engine shows a notice with **Log in** on the
@@ -30,25 +30,23 @@ yv iso down
 ### hosts-page-shows-logged-out
 
 Viewports: both
-Engine logins lists each engine as not logged in, with its own Log in action.
+Subscriptions lists each engine as not logged in, with its own Log in action.
 
 ```sh
-yv drive 'hosts' --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"expect":{"css":".engine-row","hasText":"Codex"},"text":"not logged in"},{"expect":"role:button:Log in"},{"shot":"logged-out"}]'
+yv drive 'hosts' --steps '[{"click":"role:tab:Subscriptions"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"expect":{"css":".engine-row","hasText":"Codex"},"text":"not logged in"},{"expect":"role:button:Log in"},{"shot":"logged-out"}]'
 ```
 
 ### usage-chip-skips-signed-out-account
 
 Viewports: both
-An account that needs sign-in shows **Sign in** on its usage chip, no
-percent, matching its card's "Sign in to see usage". The fake Claude reports
-47% when it starts, even logged out, like a real account whose last report
-outlived its sign-in. Until 2026-11-21 the trigger read "47% used" while the
-popover had no number to show. Keep it before the recipes that log Claude
-Code in: after them 47% is right.
+The bottom bar lists what the user is signed in to: a harness that is only
+installed has no chip, even when a report outlived its sign-in (the fake Claude
+reports 47% when it starts, logged out or not). An added account that needs
+sign-in keeps its chip, with **Sign in** (`usage/`). Keep it before the
+recipes that log Claude Code in: after them the chip is there.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"wait":2000},{"expect":"role:button:Claude · Default usage","text":"Sign in"},{"eval":"!document.querySelector(\".usage-chip[aria-label=\u0027Claude · Default usage\u0027]\").textContent.includes(\"%\")","equals":true},{"click":"role:button:Claude · Default usage"},{"expect":"css:.usage-popover","text":"Sign in to see usage"},{"shot":"usage-signed-out"}]'
-yv drive new --viewport mobile --steps '[{"wait":2000},{"expect":"role:button:Claude · Default usage","text":"Sign in"},{"click":"role:button:Claude · Default usage"},{"expect":"css:.usage-popover","text":"Sign in to see usage"},{"shot":"usage-signed-out"}]'
+yv drive new --steps '[{"wait":2000},{"expect":"css:.host-status-chip"},{"expect":"role:button:Claude · Default usage","count":0},{"expect":"role:button:Codex · Default usage","count":0},{"shot":"usage-signed-out"}]'
 ```
 
 ### new-session-log-in-fits
@@ -71,7 +69,7 @@ the half-typed one), and no `claude auth login` is left running under yardd.
 Keep it before claude-code-login, which logs Claude Code in.
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000},{"fill":"label:Code from the sign-in page","value":"TEST-half-typed"},{"click":"role:button:Close"},{"expect":"role:dialog","count":0},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000},{"expect":"label:Code from the sign-in page","value":""},{"shot":"fresh-login"},{"press":"Escape"},{"expect":"role:dialog","count":0},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000},{"fill":"label:Code from the sign-in page","value":"TEST-half-typed"},{"click":"role:button:Close"},{"expect":"role:dialog","count":0},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000},{"expect":"label:Code from the sign-in page","value":""},{"shot":"fresh-login"},{"press":"Escape"},{"expect":"role:dialog","count":0},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"}]'
 yardd_pid=$(ss -Htlnp "sport = :$(v port)" | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
 test -n "$yardd_pid"
 sleep 1
@@ -92,9 +90,9 @@ is sent) leaves no `claude auth login` running under yardd. The failed
 yv iso down --name map-logins-timeout >/dev/null 2>&1 || true
 port=$(yv iso up --name map-logins-timeout --logged-out --env YARD_CLAUDE_LOGIN_TIMEOUT_MS=4000 | jq -r .iso.port)
 for vp in mobile desktop; do
-  yv drive hosts --iso map-logins-timeout --viewport "$vp" --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000},{"expect":"role:dialog","text":"The sign-in waited too long for its code. Start again.","timeout":15000},{"expect":"role:button:Try again"},{"shot":"login-timed-out"}]'
+  yv drive hosts --iso map-logins-timeout --viewport "$vp" --allow-errors --steps '[{"click":"role:tab:Subscriptions"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000},{"expect":"role:dialog","text":"The sign-in waited too long for its code. Start again.","timeout":15000},{"expect":"role:button:Try again"},{"shot":"login-timed-out"}]'
 done
-yv drive hosts --iso map-logins-timeout --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000}]'
+yv drive hosts --iso map-logins-timeout --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog:Log in to Claude Code","text":"Open the sign-in page","timeout":15000}]'
 yardd_pid=$(ss -Htlnp "sport = :$port" | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
 test -n "$yardd_pid"
 sleep 6
@@ -108,7 +106,7 @@ Log in to Codex: the dialog shows the device code; the fake completes and the
 host shows Codex logged in.
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":{"role":"button","name":"Log in","nth":1}},{"expect":"role:dialog","text":"Codex is logged in on iso-host","timeout":15000}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":{"role":"button","name":"Log in","nth":1}},{"expect":"role:dialog","text":"Codex is logged in on iso-host","timeout":15000}]'
 ```
 
 ### claude-code-login
@@ -116,7 +114,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 A wrong code is refused ("That code was not accepted. Start again…", which the UI also reports as a failed `login` reply, hence `--allow-errors`); after Try again the right one ("good-code" for the fake) logs in.
 
 ```sh
-yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog","text":"Log in to Claude"},{"fill":"label:Code from the sign-in page","value":"bad-code"},{"press":"Enter"},{"expect":"role:dialog","text":"That code was not accepted","timeout":15000},{"click":"role:button:Try again"},{"fill":"label:Code from the sign-in page","value":"good-code","timeout":15000},{"press":"Enter"},{"expect":"role:dialog","text":"Claude Code is logged in on iso-host","timeout":15000}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:Subscriptions"},{"click":{"role":"button","name":"Log in","nth":0}},{"expect":"role:dialog","text":"Log in to Claude"},{"fill":"label:Code from the sign-in page","value":"bad-code"},{"press":"Enter"},{"expect":"role:dialog","text":"That code was not accepted","timeout":15000},{"click":"role:button:Try again"},{"fill":"label:Code from the sign-in page","value":"good-code","timeout":15000},{"press":"Enter"},{"expect":"role:dialog","text":"Claude Code is logged in on iso-host","timeout":15000}]'
 ```
 
 ### grok-device-login
@@ -125,7 +123,7 @@ Log in to Grok: the dialog shows the device link and code (GROK-1234 for the
 fake, which confirms 2.5 s later), then the host shows Grok logged in.
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engine-block:nth-child(4) .engine-login"},{"expect":"role:dialog","text":"GROK-1234"},{"expect":"role:dialog","text":"Grok is logged in on iso-host","timeout":15000},{"wait":2500},{"expect":{"css":".engine-block:nth-child(4)","hasText":"logged in as default@grok.example"}}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"css:.engine-block:nth-child(4) .engine-login"},{"expect":"role:dialog","text":"GROK-1234"},{"expect":"role:dialog","text":"Grok is logged in on iso-host","timeout":15000},{"wait":2500},{"expect":{"css":".engine-block:nth-child(4)","hasText":"logged in as default@grok.example"}}]'
 ```
 
 ### gemini-check-login-says-still-logged-out
@@ -136,7 +134,7 @@ again; while Gemini is still logged out the dialog says so, instead of looking
 exactly as it did before the click.
 
 ```sh
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engine-block:has-text(\"Gemini\") .engine-login"},{"expect":"role:dialog","text":"Run this in a terminal"},{"click":"role:button:Check login"},{"expect":"role:dialog","text":"Still not logged in on iso-host","timeout":15000},{"expect":"role:button:Check login"},{"shot":"gemini-still-logged-out"}]'
+yv drive hosts --steps '[{"click":"role:tab:Subscriptions"},{"click":"css:.engine-block:has-text(\"Gemini\") .engine-login"},{"expect":"role:dialog","text":"Run this in a terminal"},{"click":"role:button:Check login"},{"expect":"role:dialog","text":"Still not logged in on iso-host","timeout":15000},{"expect":"role:button:Check login"},{"shot":"gemini-still-logged-out"}]'
 ```
 
 ### antigravity-check-login-says-still-logged-out
@@ -147,7 +145,7 @@ in its dialog runs the prompt-free check again; while it is still logged out
 the dialog says so.
 
 ```sh
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engine-block:has-text(\"Antigravity\") .engine-login"},{"expect":"role:dialog","text":"agy login"},{"click":"role:button:Check login"},{"expect":"role:dialog","text":"Still not logged in on iso-host","timeout":15000},{"expect":"role:button:Check login"},{"shot":"antigravity-still-logged-out"}]'
+yv drive hosts --steps '[{"click":"role:tab:Subscriptions"},{"click":"css:.engine-block:has-text(\"Antigravity\") .engine-login"},{"expect":"role:dialog","text":"agy login"},{"click":"role:button:Check login"},{"expect":"role:dialog","text":"Still not logged in on iso-host","timeout":15000},{"expect":"role:button:Check login"},{"shot":"antigravity-still-logged-out"}]'
 ```
 
 ### opencode-api-key
@@ -158,8 +156,8 @@ host lists it among OpenCode's providers. Viewports: mobile adds the key,
 desktop then finds it marked added.
 
 ```sh
-yv drive hosts --viewport mobile --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add provider"},{"fill":"label:Filter providers","value":"fake prov"},{"click":{"css":".provider-row","hasText":"Fake Provider"}},{"expect":"css:.login-key","text":"API key for fakeprov"},{"fill":"css:#login-key","value":"sk-TEST-not-real"},{"click":"role:button:Save"},{"expect":"role:dialog","text":"OpenCode can use the provider","timeout":15000},{"wait":2500},{"expect":{"css":".engine-block:nth-child(3)","hasText":"providers: opencode, fakeprov"}}]'
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add provider"},{"expect":{"css":".provider-row","hasText":"Fake Provider"},"text":"added"}]'
+yv drive hosts --viewport mobile --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add provider"},{"fill":"label:Filter providers","value":"fake prov"},{"click":{"css":".provider-row","hasText":"Fake Provider"}},{"expect":"css:.login-key","text":"API key for fakeprov"},{"fill":"css:#login-key","value":"sk-TEST-not-real"},{"click":"role:button:Save"},{"expect":"role:dialog","text":"OpenCode can use the provider","timeout":15000},{"wait":2500},{"expect":{"css":".engine-block:nth-child(3)","hasText":"providers: opencode, fakeprov"}}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add provider"},{"expect":{"css":".provider-row","hasText":"Fake Provider"},"text":"added"}]'
 ```
 
 ### opencode-device-sign-in
@@ -168,7 +166,24 @@ A provider with two ways in shows both; its device code (FAKE-4321) shows
 until the fake's server finishes, 2.5 s later.
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add provider"},{"click":{"css":".provider-row","hasText":"Fake Sign-in"}},{"click":"role:button:Device code"},{"expect":"role:dialog","text":"FAKE-4321"},{"expect":"role:dialog","text":"OpenCode can use the provider","timeout":15000}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add provider"},{"click":{"css":".provider-row","hasText":"Fake Sign-in"}},{"click":"role:button:Device code"},{"expect":"role:dialog","text":"FAKE-4321"},{"expect":"role:dialog","text":"OpenCode can use the provider","timeout":15000}]'
+```
+
+### sign-out
+
+Viewports: both
+Subscriptions signs a login out after a second click, the default one too, and
+keeps it listed with Sign in; Hosts shows it as not logged in, with Log in. Signs back in at the end.
+
+```sh
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
+yv drive subscriptions --viewport desktop --steps '[{"click":"role:button:Sign out Claude · Default"},{"expect":"role:button:Sign out Claude · Default","text":"Click again to sign out"},{"wait":600},{"click":"role:button:Sign out Claude · Default"},{"expect":"role:region:Claude · Default","text":"Sign in to see usage"},{"expect":"role:button:Sign in — Claude · Default"},{"shot":"signed-out"},{"click":"role:button:Add or manage subscriptions"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"}]'
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
+yv drive hosts --viewport mobile --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Sign out Claude Code"},{"wait":600},{"click":"role:button:Sign out Claude Code"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"expect":"css:.github-row","count":0},{"shot":"signed-out"}]'
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
 ```
 
 ## Gotchas

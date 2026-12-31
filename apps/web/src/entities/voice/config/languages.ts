@@ -1,5 +1,3 @@
-import type { VoiceModel } from "@/shared/api";
-
 export const LANGUAGES: readonly { value: string; label: string }[] = [
   { value: "auto", label: "Detect automatically (slower)" },
   { value: "en", label: "English" },
@@ -19,7 +17,3 @@ export const LANGUAGES: readonly { value: string; label: string }[] = [
   { value: "ko", label: "한국어" },
   { value: "zh", label: "中文" },
 ];
-
-export function modelsFor(models: readonly VoiceModel[], language: string): VoiceModel[] {
-  return models.filter((m) => !m.englishOnly || language === "en");
-}

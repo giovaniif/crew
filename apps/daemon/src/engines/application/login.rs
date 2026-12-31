@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use tokio::process::Command;
 
 use crate::app::{App, Backend};
+use crate::engines::application::github;
 use crate::engines::domain::login::{sign_in_url, strip_ansi};
 use crate::engines::infra::login::{strip_claude_env_tokio, ClaudeLogin};
 use crate::shared::account::DEFAULT;
@@ -24,7 +25,17 @@ pub fn report(app: &App, engine: &str, account: &str, state: &str, extra: Value)
     app.broadcast(msg);
 }
 
-pub async fn status(app: &Arc<App>) -> Value {
+pub async fn broadcast_status(app: &Arc<App>) {
+    app.logins.told.lock().unwrap().gathering += 1;
+    github::check_soon(app);
+    let engines = status(app).await;
+    let mut told = app.logins.told.lock().unwrap();
+    told.gathering -= 1;
+    told.engines = Some(engines);
+    told.message().into_iter().for_each(|message| app.broadcast(message));
+}
+
+async fn status(app: &Arc<App>) -> Value {
     let added = app.accounts.all();
     let one = |engine: String, account: String| async move { (engine.clone(), account.clone(), engine_status(app, &engine, &account).await) };
     let (defaults, rest) = tokio::join!(
@@ -33,7 +44,7 @@ pub async fn status(app: &Arc<App>) -> Value {
     );
     let engines: serde_json::Map<String, Value> = defaults.into_iter().map(|(engine, _, state)| (engine, state)).collect();
     let accounts: serde_json::Map<String, Value> = rest.into_iter().map(|(_, account, state)| (account, state)).collect();
-    json!({ "op": "engines", "engines": engines, "accounts": accounts })
+    json!({ "op": "engines", "engines": engines, "accounts": accounts, "computer": crate::computer::status() })
 }
 
 async fn engine_status(app: &Arc<App>, engine: &str, account: &str) -> Value {
@@ -99,6 +110,9 @@ async fn codex_status(app: &Arc<App>, account: &str) -> Value {
 }
 
 pub async fn start(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
+    if engine == github::NAME {
+        return github::start(app);
+    }
     app.accounts.check(engine, account)?;
     match engine {
         "codex" => start_codex(app, account).await,
@@ -141,7 +155,7 @@ pub fn codex_completed(app: &Arc<App>, account: &str, p: &Value) {
         let account = account.to_string();
         tokio::spawn(async move {
             let _ = crate::engines::application::codex::load_models(&app, &account).await;
-            app.broadcast(status(&app).await);
+            broadcast_status(&app).await;
         });
     } else {
         let error = p["error"].as_str().unwrap_or("The login did not finish.");
@@ -241,7 +255,7 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
                 crate::engines::application::claude::refresh_usage_soon(&app, &account);
                 crate::engines::application::claude::refresh_models_soon(&app, &account);
             }
-            app.broadcast(status(&app).await)
+            broadcast_status(&app).await
         });
     });
     Ok(())
@@ -273,6 +287,9 @@ pub async fn cancel(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
         "claude" => cancel_claude(app, account),
         "opencode" => crate::engines::application::opencode::cancel(app, account),
         "grok" => crate::engines::application::grok::cancel(app, account),
+        github::NAME => {
+            github::cancel(app);
+        }
         "gemini" | "antigravity" => {}
         "codex" => {
             let old = app.logins.codex.lock().unwrap().remove(account);
@@ -283,6 +300,55 @@ pub async fn cancel(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
         _ => bail!("unknown engine {engine}"),
     }
     report(app, engine, account, "cancelled", json!({}));
+    Ok(())
+}
+
+pub async fn sign_out(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
+    if engine == github::NAME {
+        github::sign_out(app).await?;
+    } else {
+        app.accounts.check(engine, account)?;
+        if !matches!(engine, "claude" | "codex") {
+            bail!("sign out of this engine with its own CLI");
+        }
+        let _held = app.logins.hold_for_sign_out(engine, account).context("this login is already being signed out")?;
+        let busy = app
+            .sessions
+            .lock()
+            .unwrap()
+            .values()
+            .any(|s| s.meta.engine == engine && s.meta.account == account && matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued"));
+        if busy {
+            bail!("a session is working or queued on this login; stop it or let it finish, then sign out");
+        }
+        if engine == "claude" {
+            sign_out_claude(app, account).await?;
+        } else {
+            let client = crate::engines::application::codex::client(app, account).await.context("Codex is not installed here")?;
+            client.request("account/logout", json!({})).await?;
+        }
+    }
+    broadcast_status(app).await;
+    Ok(())
+}
+
+async fn sign_out_claude(app: &Arc<App>, account: &str) -> Result<()> {
+    cancel_claude(app, account);
+    let mut cmd = Command::new("claude");
+    cmd.args(["auth", "logout"]).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    strip_claude_env_tokio(&mut cmd);
+    if let Some(dir) = app.accounts.config_dir("claude", account)? {
+        cmd.env(crate::engines::domain::accounts::env_var("claude"), dir);
+    }
+    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output())
+        .await
+        .context("`claude auth logout` did not answer")?
+        .context("could not start `claude auth logout`")?;
+    if !out.status.success() {
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        bail!("{}", last_line(&text).unwrap_or_else(|| "Claude Code could not sign out".into()));
+    }
+    restart_idle_claude(app, account);
     Ok(())
 }
 

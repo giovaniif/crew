@@ -116,7 +116,7 @@ dialog. Closing it returns to Hosts without starting a model turn.
 
 ```sh
 yv api '{"op":"account.add","engine":"gemini","name":"TEST-Gemini Work"}' --wait '{"op":"accounts"}'
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Gemini Work"}},{"click":"role:button:Log in TEST-Gemini Work"},{"expect":"css:.login-command","text":"GEMINI_CLI_HOME="},{"expect":"role:button:Check login"},{"shot":"gemini-login"},{"click":"role:button:Close"}]'
+yv drive hosts --steps '[{"click":"role:tab:Subscriptions"},{"expect":{"css":".account-row","hasText":"TEST-Gemini Work"}},{"click":"role:button:Log in TEST-Gemini Work"},{"expect":"css:.login-command","text":"GEMINI_CLI_HOME="},{"expect":"role:button:Check login"},{"shot":"gemini-login"},{"click":"role:button:Close"}]'
 ```
 
 ### antigravity-picker-effort-and-question
@@ -142,7 +142,7 @@ without starting a model turn.
 
 ```sh
 yv api '{"op":"account.add","engine":"antigravity","name":"TEST-Antigravity Work"}' --wait '{"op":"accounts"}'
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Antigravity Work"}},{"click":"role:button:Log in TEST-Antigravity Work"},{"expect":"css:.login-command","text":"--gemini-dir"},{"expect":"role:button:Check login"},{"shot":"antigravity-login"},{"click":"role:button:Close"}]'
+yv drive hosts --steps '[{"click":"role:tab:Subscriptions"},{"expect":{"css":".account-row","hasText":"TEST-Antigravity Work"}},{"click":"role:button:Log in TEST-Antigravity Work"},{"expect":"css:.login-command","text":"--gemini-dir"},{"expect":"role:button:Check login"},{"shot":"antigravity-login"},{"click":"role:button:Close"}]'
 ```
 
 ### antigravity-steers-selected-queued-message

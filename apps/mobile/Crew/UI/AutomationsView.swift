@@ -22,7 +22,7 @@ struct AutomationsView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 if case .offline(let why) = yard.link {
-                    OfflineRow(reason: why) { yard.resume() }
+                    OfflineRow(reason: why, yard: yard)
                         .listRowSeparator(.hidden)
                 }
                 ForEach(groups) { group in

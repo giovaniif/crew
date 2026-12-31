@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { isAgentConversation } from "@/entities/agent";
 import { hiddenFromSidebar } from "@/entities/automation";
 import { accountOf } from "@/entities/engine";
@@ -72,6 +72,8 @@ export function App() {
     onReset: actions.resetUsage,
   };
   const nativeMenu = (window as any).__CREW_APP_MENU__ === true;
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
   const panel = useSidebarPanel(routeHash(route), state.errorCount);
   const overlays = useOverlays(actions, panel.hideDrawer);
   useHistoryKeys(navigation);
@@ -91,7 +93,7 @@ export function App() {
     <HistoryContext.Provider value={navigation}>
       <DrawerContext.Provider value={panel.drawerCtx}>
         <div
-          className={`app ${panel.drawer ? "drawer-open" : ""}`}
+          className={`app ${panel.drawer ? "drawer-open" : ""} ${settled ? "settled" : ""}`}
           inert={overlays.navigating || undefined}
           style={{ "--sidebar-w": `${panel.sidebarW}px` } as CSSProperties}
         >
@@ -130,7 +132,6 @@ export function App() {
               seen={seen}
               layout={sessionLayout}
               nativeMenu={nativeMenu}
-              onImport={overlays.openImport}
               expand={
                 <button
                   type="button"

@@ -1,13 +1,15 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { branchKey, type State } from "@/entities/yard";
 import { tilde } from "@/shared/lib";
-import { BRANCH, CHECK, CHEVRON_RIGHT, FOLDER, Icon } from "@/shared/ui";
+import { BRANCH, CHECK, CHEVRON_RIGHT, FOLDER, FOLDER_PLUS, Icon } from "@/shared/ui";
+import { folderToCreate, joinPath, namesNothing } from "../lib/newFolder";
 import { ChipMenu } from "./ChipMenu";
+import { NewFolder } from "./NewFolder";
 
+const filesElsewhere = () => (window as any).__CREW_FILES_ELSEWHERE__ === true;
 const tauriInvoke = (): ((cmd: string, args: object) => Promise<unknown>) | undefined => (window as any).__TAURI__?.core?.invoke;
 
 export const parentOf = (path: string) => (path.lastIndexOf("/") <= 0 ? "/" : path.slice(0, path.lastIndexOf("/")));
-const joinPath = (dir: string, name: string) => (dir.endsWith("/") ? dir + name : `${dir}/${name}`);
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1) || path;
 
 export function FolderPicker(props: {
@@ -18,6 +20,7 @@ export function FolderPicker(props: {
   recent: string[];
   dirs: State["dirs"];
   listDirs(path: string, host: string): void;
+  createDir(path: string, host: string): Promise<{ error?: string }>;
   onChange(path: string): void;
   placeholder?: string;
 }) {
@@ -25,11 +28,16 @@ export function FolderPicker(props: {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) {
       setQuery("");
       setCursor(0);
+      setNaming(null);
+      setCreateError("");
     }
   }, [open]);
 
@@ -74,7 +82,10 @@ export function FolderPicker(props: {
       .slice(0, 200);
     return [...recents, ...inWorkspace];
   }, [browsing, stem, listing, dir, query, recent, home, projects, workspace]);
-  useEffect(() => setCursor(0), [query]);
+  useEffect(() => {
+    setCursor(0);
+    setCreateError("");
+  }, [query]);
   useEffect(() => {
     list.current?.querySelector<HTMLElement>(`[data-row="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
   }, [cursor]);
@@ -82,6 +93,23 @@ export function FolderPicker(props: {
   const pick = (path: string) => {
     props.onChange(path);
     setOpen(false);
+  };
+  const unlisted = folderToCreate({ query, expanded, browsing, workspace }, browsing ? listing : projects);
+  useEffect(() => {
+    if (!open || !unlisted) return;
+    const timer = setTimeout(() => props.listDirs(unlisted, host), 120);
+    return () => clearTimeout(timer);
+  }, [open, unlisted, host]);
+  const toCreate = unlisted && namesNothing(unlisted, props.dirs[branchKey(host, unlisted)]) ? unlisted : null;
+  const newFolderIn = browsing && listing?.dirs ? dir : workspace || home;
+  const create = async (path: string) => {
+    if (creating) return;
+    setCreating(true);
+    setCreateError("");
+    const { error } = await props.createDir(path, host);
+    setCreating(false);
+    if (error) setCreateError(error);
+    else pick(path);
   };
   const browseInto = (path: string) => setQuery(`${tilde(path, home)}/`);
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -100,7 +128,7 @@ export function FolderPicker(props: {
       browseInto(row.path);
     }
   };
-  const invoke = host === "local" ? tauriInvoke() : undefined;
+  const invoke = host === "local" && !filesElsewhere() ? tauriInvoke() : undefined;
   const chooseInFinder = async () => {
     setOpen(false);
     try {
@@ -121,83 +149,117 @@ export function FolderPicker(props: {
       setOpen={setOpen}
       wide
     >
-      <input
-        className="menu-search"
-        autoFocus
-        placeholder="Search folders, or type a path"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={onKey}
-        spellCheck={false}
-        aria-label="Folder"
-      />
-      <div className="menu-list" ref={list} role="listbox">
-        {rows.map((row, i) => [
-          row.section && row.section !== rows[i - 1]?.section && (
-            <div key={`head-${row.section}`} className="picker-head">
-              {row.section}
-            </div>
-          ),
-          <div
-            key={row.path + i}
-            data-row={i}
-            role="option"
-            aria-selected={i === cursor}
-            className={`picker-item menu-item folder-row ${i === cursor ? "cursor" : ""} ${row.path === value ? "active" : ""}`}
-            onMouseEnter={() => setCursor(i)}
-            onClick={() => pick(row.path)}
-          >
-            <Icon d={row.git ? BRANCH : FOLDER} />
-            <span className="folder-name">{row.name}</span>
-            {row.detail && <span className="muted small folder-detail">{row.detail}</span>}
-            {row.path === value && <Icon d={CHECK} />}
-            {row.browse && (
-              <button
-                type="button"
-                className="btn-icon folder-open"
-                aria-label={`Open ${row.name}`}
-                title="Show the folders inside (Tab)"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  browseInto(row.path);
-                }}
+      {naming !== null ? (
+        <NewFolder
+          base={naming}
+          home={home}
+          busy={creating}
+          error={createError}
+          create={(path) => void create(path)}
+          onEdit={() => setCreateError("")}
+          onBack={() => {
+            setNaming(null);
+            setCreateError("");
+          }}
+        />
+      ) : (
+        <>
+          <input
+            className="menu-search"
+            autoFocus
+            placeholder="Search folders, or type a path"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onKey}
+            spellCheck={false}
+            aria-label="Folder"
+          />
+          <div className="menu-list" ref={list} role="listbox">
+            {rows.map((row, i) => [
+              row.section && row.section !== rows[i - 1]?.section && (
+                <div key={`head-${row.section}`} className="picker-head">
+                  {row.section}
+                </div>
+              ),
+              <div
+                key={row.path + i}
+                data-row={i}
+                role="option"
+                aria-selected={i === cursor}
+                className={`picker-item menu-item folder-row ${i === cursor ? "cursor" : ""} ${row.path === value ? "active" : ""}`}
+                onMouseEnter={() => setCursor(i)}
+                onClick={() => pick(row.path)}
               >
-                <Icon d={CHEVRON_RIGHT} size={12} />
-              </button>
+                <Icon d={row.git ? BRANCH : FOLDER} />
+                <span className="folder-name">{row.name}</span>
+                {row.detail && <span className="muted small folder-detail">{row.detail}</span>}
+                {row.path === value && <Icon d={CHECK} />}
+                {row.browse && (
+                  <button
+                    type="button"
+                    className="btn-icon folder-open"
+                    aria-label={`Open ${row.name}`}
+                    title="Show the folders inside (Tab)"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      browseInto(row.path);
+                    }}
+                  >
+                    <Icon d={CHEVRON_RIGHT} size={12} />
+                  </button>
+                )}
+              </div>,
+            ])}
+            {browsing && listing?.missing && <div className="picker-empty">{tilde(listing.missing, home)} doesn’t exist.</div>}
+            {browsing && listing?.file && <div className="picker-empty">{tilde(listing.file, home)} is a file, not a folder.</div>}
+            {browsing && listing?.error && <div className="picker-empty">{listing.error}</div>}
+            {browsing && listing && !listing.error && !listing.missing && !listing.file && rows.length === 0 && (
+              <div className="picker-empty">
+                No folder in {tilde(dir, home)} starts with “{stem}”.
+              </div>
             )}
-          </div>,
-        ])}
-        {browsing && listing?.missing && <div className="picker-empty">{tilde(listing.missing, home)} doesn’t exist.</div>}
-        {browsing && listing?.file && <div className="picker-empty">{tilde(listing.file, home)} is a file, not a folder.</div>}
-        {browsing && listing?.error && <div className="picker-empty">{listing.error}</div>}
-        {browsing && listing && !listing.error && !listing.missing && !listing.file && rows.length === 0 && (
-          <div className="picker-empty">
-            No folder in {tilde(dir, home)} starts with “{stem}”.
+            {browsing && !listing && <div className="picker-empty">Loading…</div>}
+            {!browsing && rows.length === 0 && (
+              <div className="picker-empty">
+                {!projects && !query
+                  ? "Loading…"
+                  : query
+                    ? "No folder matches. Start with / or ~ to type a path."
+                    : "No folders here yet. Start with / or ~ to type a path."}
+              </div>
+            )}
           </div>
-        )}
-        {browsing && !listing && <div className="picker-empty">Loading…</div>}
-        {!browsing && rows.length === 0 && (
-          <div className="picker-empty">
-            {!projects && !query
-              ? "Loading…"
-              : query
-                ? "No folder matches. Start with / or ~ to type a path."
-                : "No folders here yet. Start with / or ~ to type a path."}
-          </div>
-        )}
-      </div>
-      {(!browsing || invoke) && <div className="menu-divider" />}
-      {!browsing && (
-        <button type="button" className="picker-item menu-item" onClick={() => browseInto(workspace || home || "/")}>
-          <Icon d={FOLDER} />
-          <span>Browse folders…</span>
-        </button>
-      )}
-      {invoke && (
-        <button type="button" className="picker-item menu-item" onClick={chooseInFinder}>
-          <Icon d={FOLDER} />
-          <span>Choose in Finder…</span>
-        </button>
+          <div className="menu-divider" />
+          {createError && (
+            <div className="picker-empty new-folder-error" role="alert">
+              {createError}
+            </div>
+          )}
+          {(toCreate || newFolderIn) && (
+            <button
+              type="button"
+              className="picker-item menu-item"
+              disabled={creating}
+              onClick={() => (toCreate ? void create(toCreate) : setNaming(newFolderIn))}
+            >
+              <Icon d={FOLDER_PLUS} />
+              <span className="folder-name">{toCreate ? `Create “${baseName(toCreate)}”` : "New folder…"}</span>
+              {toCreate && <span className="muted small folder-detail">{tilde(parentOf(toCreate), home)}</span>}
+            </button>
+          )}
+          {!browsing && (
+            <button type="button" className="picker-item menu-item" onClick={() => browseInto(workspace || home || "/")}>
+              <Icon d={FOLDER} />
+              <span>Browse folders…</span>
+            </button>
+          )}
+          {invoke && (
+            <button type="button" className="picker-item menu-item" onClick={chooseInFinder}>
+              <Icon d={FOLDER} />
+              <span>Choose in Finder…</span>
+            </button>
+          )}
+        </>
       )}
     </ChipMenu>
   );

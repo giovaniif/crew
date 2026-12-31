@@ -27,6 +27,44 @@ interface CardProps extends FlowProps {
   onReconnect(target: ConnectTarget): void;
 }
 
+function aboutText(service: Service): string {
+  const server = service.entries[0]?.server;
+  if (service.about || service.known || !server) return service.about ?? "";
+  return `${displayName(server).via}${server.origin ? ` · ${originHost(server.origin)}` : ""}`;
+}
+
+export function ConnectedCard({ service, accounts, onOpen }: CardProps) {
+  const on = service.entries.some((e) => e.server.status === "connected");
+  const widgets = service.entries.some((e) => e.server.appTools > 0);
+  return (
+    <article className="cx-card cx-card-small" aria-label={service.name}>
+      <ServiceTile service={service} size="md" />
+      <span className="cx-avail-text">
+        <span className="cx-small-name">
+          <strong>
+            <button type="button" className="cx-open" onClick={onOpen} aria-haspopup="dialog">
+              {service.name}
+            </button>
+          </strong>
+          {widgets && (
+            <span className="connector-badge" title="Some of its tools come with a widget, such as a chart, shown in the thread">
+              widgets
+            </span>
+          )}
+        </span>
+        <span className="muted small">{[aboutText(service), on && whereText(service, accounts)].filter(Boolean).join(" · ")}</span>
+      </span>
+      <AccountMarks service={service} accounts={accounts} />
+      <span className={`cx-state cx-state-${on ? "ok" : "busy"}`}>
+        <span className="sr-only">{on ? "Connected" : "Connecting"}</span>
+      </span>
+      <span className="cx-chev" aria-hidden="true">
+        <Icon d={CHEVRON_RIGHT} size={14} />
+      </span>
+    </article>
+  );
+}
+
 export function ServiceCard(props: CardProps) {
   const { service, accounts, flow } = props;
   const section = flow?.section ?? (props.asks.length ? "needs" : sectionOf(service));
@@ -55,7 +93,6 @@ export function ServiceCard(props: CardProps) {
         : state === "bad"
           ? "Not working"
           : null;
-  const own = service.entries.length > 0 && !service.known;
   return (
     <article className={`cx-card ${broken ? "cx-card-bad" : section === "needs" ? "cx-card-asked" : ""}`} aria-label={service.name}>
       <div className="cx-top">
@@ -72,17 +109,7 @@ export function ServiceCard(props: CardProps) {
           </span>
         )}
       </h3>
-      {!flow &&
-        (broken?.server.error ? (
-          <p className="cx-err">{shortError(broken.server.error)}</p>
-        ) : (
-          <p className="cx-desc muted">
-            {service.about ||
-              (own
-                ? `${displayName(service.entries[0].server).via}${service.entries[0].server.origin ? ` · ${originHost(service.entries[0].server.origin)}` : ""}`
-                : "")}
-          </p>
-        ))}
+      {!flow && (broken?.server.error ? <p className="cx-err">{shortError(broken.server.error)}</p> : <p className="cx-desc muted">{aboutText(service)}</p>)}
       {props.asks.map((a) => (
         <p key={a.requestId} className="cx-asked small">
           <span className="muted">Asked for by</span>

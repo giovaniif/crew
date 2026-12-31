@@ -158,7 +158,7 @@ pub async fn start(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
             refresh_usage_soon(app);
         }
         crate::engines::application::login::report(app, engine, account, "done", json!({}));
-        app.broadcast(crate::engines::application::login::status(app).await);
+        crate::engines::application::login::broadcast_status(app).await;
         return Ok(());
     }
     if status["installed"] == false {

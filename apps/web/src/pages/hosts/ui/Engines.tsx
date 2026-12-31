@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { addsProviders, ENGINE_INSTALL, ENGINE_LABEL, ENGINES, EngineIcon } from "@/entities/engine";
+import { addsProviders, DEFAULT_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINES, EngineIcon, signsOut } from "@/entities/engine";
 import { stateText } from "@/entities/host";
 import type { AccountEntry, Engine, EngineState, EngineStates } from "@/shared/api";
-import { Icon, PLUS } from "@/shared/ui";
+import { ConfirmButton, Icon, PLUS } from "@/shared/ui";
 import type { AccountActions } from "../model/accountActions";
 
 export function Engines(props: {
@@ -39,6 +39,14 @@ export function Engines(props: {
                       {addsProviders(engine) && st.loggedIn === true ? "Add provider" : "Log in"}
                     </button>
                   )}
+                  {accountActions && st.loggedIn === true && signsOut(engine) && (
+                    <ConfirmButton
+                      text="Sign out"
+                      label={`Sign out ${ENGINE_LABEL[engine]}`}
+                      title="Ends this login on this host"
+                      onConfirm={() => accountActions.signOut(engine, DEFAULT_ACCOUNT)}
+                    />
+                  )}
                   {accountActions && adding !== engine && (
                     <button type="button" className="btn-text engine-add" aria-label={`Add ${ENGINE_LABEL[engine]} account`} onClick={() => setAdding(engine)}>
                       <Icon d={PLUS} size={12} />
@@ -56,6 +64,7 @@ export function Engines(props: {
                   account={a}
                   state={engines.accounts?.[a.id]}
                   onLogin={accountActions ? () => accountActions.login(engine, a.id) : undefined}
+                  onSignOut={accountActions && signsOut(engine) ? () => accountActions.signOut(engine, a.id) : undefined}
                   onRemove={accountActions ? () => accountActions.remove(a.id) : undefined}
                 />
               ))}
@@ -76,13 +85,19 @@ export function Engines(props: {
   );
 }
 
-function AccountRow({ account, state: st, onLogin, onRemove }: { account: AccountEntry; state?: EngineState; onLogin?(): void; onRemove?(): void }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(timer);
-  }, [armed]);
+function AccountRow({
+  account,
+  state: st,
+  onLogin,
+  onSignOut,
+  onRemove,
+}: {
+  account: AccountEntry;
+  state?: EngineState;
+  onLogin?(): void;
+  onSignOut?(): void;
+  onRemove?(): void;
+}) {
   const ready = st?.installed && st.loggedIn === true;
   return (
     <div className="account-row">
@@ -95,21 +110,15 @@ function AccountRow({ account, state: st, onLogin, onRemove }: { account: Accoun
             {addsProviders(account.engine) && st.loggedIn === true ? "Add provider" : "Log in"}
           </button>
         )}
-        {onRemove && (
-          <button
-            type="button"
-            className="btn-text account-remove"
-            aria-label={`Remove ${account.name}`}
-            title="Deletes the account's login on this host"
-            onClick={(e) => {
-              if (armed && e.detail >= 2) return;
-              setArmed(!armed);
-              if (armed) onRemove();
-            }}
-          >
-            {armed ? "Click again to remove" : "Remove"}
-          </button>
+        {onSignOut && ready && (
+          <ConfirmButton
+            text="Sign out"
+            label={`Sign out ${account.name}`}
+            title="Ends this login on this host; the account stays listed"
+            onConfirm={onSignOut}
+          />
         )}
+        {onRemove && <ConfirmButton text="Remove" label={`Remove ${account.name}`} title="Deletes the account's login on this host" onConfirm={onRemove} />}
       </span>
     </div>
   );

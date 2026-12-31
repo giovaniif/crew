@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "@/entities/connector";
+import { COMPUTER_SERVER, connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "@/entities/connector";
 import { type Actions, hostOnline, mcpKey, type State } from "@/entities/yard";
 import type { ConnectorEngine, Engine } from "@/shared/api";
 
+const COMPUTER = { name: "Computer", via: "this host's screen and browser, with your sign-ins" };
 const OWN_ENGINES: Engine[] = ["claude", "codex"];
 
 export function ConnectorPicker({
@@ -33,7 +34,9 @@ export function ConnectorPicker({
     if (online && !status) actions.mcpStatus(host, listEngine, listAccount);
   }, [online, host, listEngine, listAccount, !!status]);
 
-  const names = pickableConnectors(status?.servers, value);
+  const computer = state.engines[host]?.computer;
+  const listed = pickableConnectors(status?.servers, value);
+  const names = status?.servers && computer?.missing.length === 0 && !listed.includes(COMPUTER_SERVER) ? [COMPUTER_SERVER, ...listed] : listed;
   const on = names.filter((n) => connectorOn(value, n));
   const servers = status?.servers ?? [];
   return (
@@ -48,7 +51,7 @@ export function ConnectorPicker({
         <div className="connector-picks" role="group" aria-label="Connectors">
           {names.map((name) => {
             const server = servers.find((s) => s.name === name);
-            const shown = server ? displayName(server) : { name, via: "no longer listed" };
+            const shown = name === COMPUTER_SERVER ? COMPUTER : server ? displayName(server) : { name, via: "no longer listed" };
             return (
               <label key={name} className="check" title={name}>
                 <input type="checkbox" checked={connectorOn(value, name)} onChange={() => onChange(toggleConnector(value, names, name))} />
@@ -61,7 +64,7 @@ export function ConnectorPicker({
       )}
       <span className="muted small">
         {on.length ? `${who} can use ${on.length === names.length ? "all of these" : `${on.length} of ${names.length}`}` : `${who} uses no connectors`}
-        {value === null ? " (the default: every connector but Metabase)." : "."} Crew's own tools are always there.
+        {value === null ? " (the default: every connector but Metabase and the computer)." : "."} Crew's own tools are always there.
       </span>
     </>
   );

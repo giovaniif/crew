@@ -50,7 +50,7 @@ pub mod kept {
 }
 
 pub mod login {
-    pub use super::application::login::{cancel, code, start, status};
+    pub use super::application::login::{broadcast_status, cancel, code, sign_out, start};
     pub use super::infra::login::{strip_claude_env_tokio, Logins};
 }
 

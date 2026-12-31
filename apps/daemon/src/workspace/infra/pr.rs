@@ -221,7 +221,7 @@ pub async fn gh(cwd: &str, args: &[&str]) -> Result<std::result::Result<String, 
     }
 }
 
-pub(crate) async fn git(cwd: &str, args: &[&str]) -> Result<(bool, String)> {
+pub async fn git(cwd: &str, args: &[&str]) -> Result<(bool, String)> {
     let out = Command::new("git").arg("-C").arg(cwd).args(args).output().await?;
     Ok((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
 }

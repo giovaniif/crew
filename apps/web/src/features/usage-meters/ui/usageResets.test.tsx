@@ -109,7 +109,8 @@ describe("the usage bar", () => {
   test("an account that needs sign-in shows no stale percent", () => {
     const now = Date.now();
     const html = bar([{ ...source(now), engines: { claude: { installed: true, loggedIn: false }, codex: { installed: true, loggedIn: true } } as any }]);
-    expect(html).toContain("Sign in");
+    expect(html).toContain("Codex · Default usage");
+    expect(html).not.toContain("Claude · Default usage");
     expect(html).not.toContain("91%");
   });
 

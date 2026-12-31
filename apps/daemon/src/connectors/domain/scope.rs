@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use anyhow::{bail, Result};
 
-pub const DENIED_BY_DEFAULT: [&str; 2] = ["metabase", "claude.ai Metabase"];
+use crate::shared::computer_servers::{BROWSER, SCREEN};
+
+pub const DENIED_BY_DEFAULT: [&str; 4] = ["metabase", "claude.ai Metabase", SCREEN, BROWSER];
 
 pub const FIREFIGHTER: &str = "g1a212f7695f8";
 
@@ -76,7 +78,13 @@ pub fn origins_of(rows: &[serde_json::Value]) -> HashMap<String, String> {
 
 pub fn of_record(id: &str, mcp: Option<&Vec<String>>) -> Option<Scope> {
     match mcp {
-        Some(list) => Some(Scope::Only(list.clone())),
+        Some(list) => {
+            let mut list = list.clone();
+            if list.iter().any(|n| n == SCREEN) {
+                list.push(BROWSER.into());
+            }
+            Some(Scope::Only(list))
+        }
         None if KEEPS_EVERY_SERVER.contains(&id) => None,
         None => Some(Scope::Except(DENIED_BY_DEFAULT.iter().map(|s| s.to_string()).collect())),
     }
@@ -117,6 +125,8 @@ mod tests {
         assert!(!only.allows("Handoff"));
         assert!(!only.allows("metabase"));
         assert_eq!(of_record("g1", Some(&vec![])), Some(Scope::Only(vec![])));
+        assert!(!default.allows("crew-computer") && !default.allows("crew-browser"));
+        assert!(of_record("g1", Some(&vec!["crew-computer".into()])).unwrap().allows("crew-browser"));
     }
 
     #[test]

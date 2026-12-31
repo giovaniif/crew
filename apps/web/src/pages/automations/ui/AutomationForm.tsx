@@ -163,6 +163,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                 recent={recent}
                 dirs={state.dirs}
                 listDirs={actions.listDirs}
+                createDir={actions.createDir}
                 onChange={(f) => {
                   setCwd(f);
                   setBase("");

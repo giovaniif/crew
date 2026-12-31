@@ -1,6 +1,6 @@
 # Hosts
 
-Compact host rows show CPU, memory, disk and connection state. Selecting a host opens one inspector below the list: Sessions, Engine logins, and System. Login notes never resize the host summaries. Remotes are added over SSH or by their https address; their sessions join the same sidebar.
+Compact host rows show CPU, memory, disk and connection state. Selecting a host opens one inspector below the list: Sessions, Subscriptions, and System. Login notes never resize the host summaries. Remotes are added over SSH or by their https address; their sessions join the same sidebar.
 
 ## Setup
 
@@ -29,7 +29,7 @@ Viewports: both
 The host summary shows its state and resources. The selected inspector separates logins from sessions.
 
 ```sh
-yv drive 'hosts' --steps '[{"expect":"role:heading:Hosts"},{"expect":"role:button:Select iso-host","text":"CPU"},{"click":"role:tab:Engine logins"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"},{"expect":{"css":".engine-row","hasText":"Codex"},"text":"logged in as me@example.com"},{"shot":"hosts-logins"}]'
+yv drive 'hosts' --steps '[{"expect":"role:heading:Hosts"},{"expect":"role:button:Select iso-host","text":"CPU"},{"click":"role:tab:Subscriptions"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"},{"expect":{"css":".engine-row","hasText":"Codex"},"text":"logged in as me@example.com"},{"shot":"hosts-logins"}]'
 ```
 
 ### empty-state-tile
@@ -105,7 +105,7 @@ Compact host rows share one full width. Selecting another host replaces the sing
 
 ```sh
 yv api '{"op":"host.add","name":"TEST-grid","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-grid","status":"connected"}]}' --save grid_id='hosts[name=TEST-grid].id'
-yv drive 'hosts' --steps '[{"expect":"role:button:Select TEST-grid"},{"eval":"(() => { const rows=[...document.querySelectorAll(\".host-summary\")]; const a=rows[0].getBoundingClientRect(), b=rows.at(-1).getBoundingClientRect(); return b.top>=a.bottom && Math.round(a.width)===Math.round(b.width); })()","equals":true},{"click":"role:button:Select TEST-grid"},{"expect":"css:.host-inspector","count":1},{"expect":"css:.host-inspector-heading","text":"TEST-grid"},{"shot":"selected-remote"},{"click":"role:tab:Engine logins"},{"expect":"css:.engine-row","text":"Claude Code"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true}]'
+yv drive 'hosts' --steps '[{"expect":"role:button:Select TEST-grid"},{"eval":"(() => { const rows=[...document.querySelectorAll(\".host-summary\")]; const a=rows[0].getBoundingClientRect(), b=rows.at(-1).getBoundingClientRect(); return b.top>=a.bottom && Math.round(a.width)===Math.round(b.width); })()","equals":true},{"click":"role:button:Select TEST-grid"},{"expect":"css:.host-inspector","count":1},{"expect":"css:.host-inspector-heading","text":"TEST-grid"},{"shot":"selected-remote"},{"click":"role:tab:Subscriptions"},{"expect":"css:.engine-row","text":"Claude Code"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true}]'
 yv api '{"op":"host.remove","hostId":"{{grid_id}}"}' --wait '{"op":"hosts"}'
 ```
 
@@ -251,7 +251,7 @@ Viewports: both
 Long login details cannot change summary row height or create horizontal overflow.
 
 ```sh
-yv drive 'hosts' --steps '[{"click":"role:tab:Engine logins"},{"eval":"window.__summaryHeight=document.querySelector(\".host-summary\").getBoundingClientRect().height; document.querySelector(\".engine-row .muted\").textContent=\"logged in as TEST-a-very-long-account-name@a-very-long-domain.example · not logged in\"; true","equals":true},{"eval":"document.querySelector(\".host-summary\").getBoundingClientRect().height === window.__summaryHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"long-login"}]'
+yv drive 'hosts' --steps '[{"click":"role:tab:Subscriptions"},{"eval":"window.__summaryHeight=document.querySelector(\".host-summary\").getBoundingClientRect().height; document.querySelector(\".engine-row .muted\").textContent=\"logged in as TEST-a-very-long-account-name@a-very-long-domain.example · not logged in\"; true","equals":true},{"eval":"document.querySelector(\".host-summary\").getBoundingClientRect().height === window.__summaryHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"long-login"}]'
 ```
 
 ### processes-say-the-host-is-offline
@@ -316,8 +316,8 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ### subscriptions-sign-in-opens-the-accounts-host
 
 Viewports: both
-Sign in on a signed-out account's Subscriptions row opens Engine logins on
-the host that account lives on, as the sidebar usage popover does. Until
+Sign in on a signed-out account's Subscriptions row opens the login right
+there, for that account on the host it lives on. Until
 2026-11-25 it opened the host the Hosts page had selected (this machine), so
 the account to sign in was not on screen (#430). Uses its own remote so the
 account is on that host only.
@@ -326,7 +326,7 @@ account is on that host only.
 signin_port="$(yv iso up --name map-hosts-signin --host-name TEST-signin | jq -r .iso.port)"
 yv api '{"op":"host.add","name":"TEST-signin","kind":"direct","url":"ws://127.0.0.1:'"$signin_port"'/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-signin","status":"connected"}]}' --save signin_id='hosts[name=TEST-signin].id'
 yv api '{"op":"account.add","host":"{{signin_id}}","engine":"claude","name":"TEST-Faraway"}' --wait '{"op":"accounts"}'
-yv drive 'subscriptions' --steps '[{"expect":"role:region:Claude · TEST-Faraway","text":"Sign in to see usage"},{"click":"role:button:Sign in — Claude · TEST-Faraway"},{"expect":"css:.host-inspector-heading","text":"TEST-signin"},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Faraway"},"text":"not logged in"},{"shot":"signin-on-its-host"}]'
+yv drive 'subscriptions' --steps '[{"expect":"role:region:Claude · TEST-Faraway","text":"Sign in to see usage"},{"click":"role:button:Sign in — Claude · TEST-Faraway"},{"expect":"role:dialog","text":"(TEST-Faraway)"},{"expect":"role:dialog","text":"TEST-signin"},{"expect":"role:heading:Subscriptions"},{"shot":"signin-on-its-host"}]'
 yv api '{"op":"host.remove","hostId":"{{signin_id}}"}' --wait '{"op":"hosts"}'
 yv iso down --name map-hosts-signin
 ```
