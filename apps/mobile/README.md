@@ -26,6 +26,10 @@ and stores no engine credentials.
   screen. Voice mode started on New session goes on in the session it opens.
 - **Slack** on a mate’s chat lists threads handled by that bot. Tap a thread
   to open its Crew session. You do not need a personal Slack connection.
+- **Tasks** a mate works on are listed above the message box, each with Stop.
+  Tap one to see its steps. A finished task's result comes back to the chat;
+  **Reply** under it goes to that task. Approvals, questions and connector
+  requests from every task are answered in the chat.
 - **Agents** open their conversation or a first-message page. The app can create,
   edit and delete agents, and pick the connectors each may use.
 - **Connectors** lists every service on a host by account: connect, retry, add

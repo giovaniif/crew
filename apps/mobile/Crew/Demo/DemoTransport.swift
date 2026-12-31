@@ -60,6 +60,9 @@ final class DemoTransport: YardTransport {
         for (id, events) in data["histories"].object ?? [:] {
             histories[id] = events.list.map { rebase($0, keys: ["at"]) }
         }
+        let tasks = DemoTasks(now: Date().timeIntervalSince1970 * 1000)
+        for task in tasks.sessions { sessions[task["id"].text] = task }
+        histories.merge(tasks.histories) { $1 }
         artifactData = (data["artifacts"].object ?? [:]).mapValues { $0.object ?? [:] }
         if let history = histories[DemoBoard.session] {
             histories[DemoBoard.session] = board.seed(history)
@@ -145,6 +148,15 @@ final class DemoTransport: YardTransport {
             emit(sid, ["type": "turn_completed", "status": "completed", "at": now], after: 1.9)
             setStatus(sid, "idle", after: 1.9)
             next += 1
+        case "task.reply":
+            replyToDemoTask(msg)
+        case "session.interrupt" where isTask(sid):
+            endTask(sid, "interrupted")
+            let task = sessions[sid] ?? .null
+            emit(DemoTasks.chat, ["type": "note", "text": .string("Stopped: \(task["title"].text)"), "session": .string(sid), "task": DemoTasks.mark(task)])
+        case "session.approve" where isTask(sid):
+            emit(sid, ["type": "approval_resolved", "requestId": msg["requestId"], "decision": msg["decision"], "at": now])
+            workOnTask(sid)
         case "session.approve":
             let decision = msg["decision"].text
             emit(sid, ["type": "approval_resolved", "requestId": msg["requestId"], "decision": .string(decision), "at": now], after: 0.3)
@@ -289,6 +301,39 @@ final class DemoTransport: YardTransport {
                 _ = workspace.handle(msg) { after, reply in deliver(after: after) { reply } }
             }
         }
+    }
+
+    private func isTask(_ sid: String) -> Bool { sessions[sid]?["task"].object != nil }
+
+    private func setTask(_ sid: String, _ fields: [String: JSON], after: Double) {
+        guard let old = sessions[sid]?.object else { return }
+        let task = JSON.object(old.merging(fields) { $1 }.merging(["pending": [], "waiting": [], "updatedAt": now]) { $1 })
+        sessions[sid] = task
+        deliver(after: after) { ["op": "session", "session": task] }
+    }
+
+    private func workOnTask(_ sid: String) { setTask(sid, ["status": "running"], after: 0.2) }
+
+    private func endTask(_ sid: String, _ how: String, after: Double = 0.2) {
+        setTask(sid, ["status": "idle", "lastTurn": .string(how)], after: after)
+    }
+
+    private func replyToDemoTask(_ msg: JSON) {
+        let sid = msg["sessionId"].text
+        guard let task = sessions[sid] else {
+            deliver(after: 0.1) { ["op": "error", "ref": msg["ref"], "message": "no such task"] }
+            return
+        }
+        let quote: JSON = ["quote": msg["text"]]
+        let asked = DemoTasks.mark(task)
+        let answered = DemoTasks.mark(task, quote.object ?? [:])
+        emit(DemoTasks.chat, ["type": "user_message", "text": msg["text"], "steered": true, "task": asked])
+        deliver(after: 0.1) { ["op": "session.took", "sessionId": .string(sid), "ref": msg["ref"]] }
+        workOnTask(sid)
+        next += 1
+        emit(DemoTasks.chat, ["type": "assistant_message", "itemId": .string("demo-task-\(next)"),
+                              "text": "Got it. This is the demo, so nothing ran.", "task": answered], after: 2.5)
+        endTask(sid, "completed", after: 2.6)
     }
 
     private func handleArtifact(_ msg: JSON) {

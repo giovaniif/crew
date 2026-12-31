@@ -241,6 +241,67 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
+    func testAMatesTasksAreListedStoppedAndAnsweredFromItsChat() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:a2"]
+        app.launch()
+
+        func shoot(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func reach(_ element: XCUIElement) {
+            for _ in 0..<5 where !element.isHittable { app.swipeDown(velocity: .slow) }
+        }
+
+        let install = app.buttons["task-t-install"]
+        XCTAssertTrue(install.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(install.label, "Rewrite the install guide, Working")
+        XCTAssertEqual(app.buttons["task-t-notes"].label, "Publish the release notes, Needs approval")
+        XCTAssertFalse(app.buttons["task-t-shots"].exists)
+        shoot("after-mobile-iphone-tasks")
+
+        let allow = app.buttons["Allow"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 5))
+        allow.tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["task-t-notes"].label, "Publish the release notes, Working")
+
+        app.buttons["1 more"].tap()
+        XCTAssertTrue(app.buttons["task-t-shots"].waitForExistence(timeout: 5))
+        shoot("after-mobile-iphone-tasks-all")
+        app.buttons["Stop: Check every link in the docs"].tap()
+        XCTAssertTrue(app.buttons["task-t-links"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Stopped: Check every link in the docs"].waitForExistence(timeout: 5))
+
+        let reply = app.buttons["Reply to Update the changelog"]
+        reach(reply)
+        reply.tap()
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 5))
+        let box = app.descendants(matching: .any)["prompt-composer"].firstMatch
+        box.tap()
+        box.typeText("Mention the iPhone too")
+        shoot("after-mobile-iphone-task-reply")
+        app.buttons["Send"].tap()
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["You: Mention the iPhone too"].waitForExistence(timeout: 5))
+        let answer = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Got it. This is the demo")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 8))
+        shoot("after-mobile-iphone-task-answer")
+
+        install.tap()
+        let title = app.staticTexts["task-page-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Rewrite the install guide")
+        shoot("after-mobile-iphone-task-page")
+        app.buttons["Back to Docs Writer’s chat"].tap()
+        XCTAssertTrue(install.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAlertsAskHowMuchToShow() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "settings"]

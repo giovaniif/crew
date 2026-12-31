@@ -3,6 +3,8 @@ import SwiftUI
 struct ThreadActions {
     let openAttachment: (Attachment) -> Void
     let openArtifact: (ArtifactReference) -> Void
+    let openTask: (String) -> Void
+    let replyToTask: (TaskMark) -> Void
 }
 
 struct ThreadFeed: View, Equatable {
@@ -11,13 +13,14 @@ struct ThreadFeed: View, Equatable {
     let conversation: Conversation
     let session: SessionMeta?
     let mate: AgentInfo?
+    let tasks: [OpenTask]
     let online: Bool
     @Binding var mateTab: MateTab
     let actions: ThreadActions
 
     nonisolated static func == (a: ThreadFeed, b: ThreadFeed) -> Bool {
         MainActor.assumeIsolated {
-            a.id == b.id && a.conversation === b.conversation && a.session == b.session && a.mate == b.mate && a.online == b.online && a.mateTab == b.mateTab
+            a.id == b.id && a.conversation === b.conversation && a.session == b.session && a.mate == b.mate && a.tasks == b.tasks && a.online == b.online && a.mateTab == b.mateTab
         }
     }
 
@@ -75,6 +78,9 @@ struct ThreadFeed: View, Equatable {
         }
         if status == .queued, let reason = queuedReason(items) {
             NoteLine(text: reason, symbol: "hourglass")
+        }
+        if let mate, !tasks.isEmpty {
+            TaskAsksView(yard: yard, mate: mate, chat: session, tasks: tasks, open: actions.openTask)
         }
     }
 
@@ -182,6 +188,11 @@ struct ThreadRowView: View {
             NoteLine(text: text)
         case .queued(_, let reason):
             NoteLine(text: "Waiting for room on the host: \(reason)", symbol: "hourglass")
+        case .taskResult(_, let task, let text):
+            TaskResultView(task: task, text: text, paint: MatePaint(mate?.color ?? "slate"),
+                           open: { actions.openTask(task.id) }, reply: { actions.replyToTask(task) })
+        case .taskReply(_, let task, let text, let attachments):
+            TaskReplyBubble(task: task, text: text, attachments: attachments, open: { actions.openTask(task.id) }, openAttachment: actions.openAttachment)
         }
     }
 
