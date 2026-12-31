@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Turn off a plugin's connector.** A connector that comes with a Claude Code plugin, including one your claude.ai account syncs, now has **Turn off** where the others have Remove. It turns off the whole plugin on that account, and asks first. On iPhone, swipe the account’s row or press and hold it.
+
 ## 0.39.0 (2026-12-30)
 
 - **A mate now has one chat, and works on several things at once.** Send it as many requests as you like. Each longer one becomes a task that runs in the background, and the mate stays free to talk. Open tasks are listed above the message box, each with Stop; open one to see its steps. About three run at once, fewer when memory is low, and the rest wait their turn. Tasks interrupted by a restart carry on.

@@ -8,6 +8,10 @@ final class DemoConnectors {
             ["name": "sentry", "status": "needs-auth", "source": "user", "tools": 0, "origin": "https://mcp.sentry.dev"],
             ["name": "claude.ai Figma", "status": "connected", "source": "claudeai", "tools": 12],
             ["name": "claude.ai Slack", "status": "connected", "source": "claudeai", "tools": 9],
+            [
+                "name": "plugin:datadog:mcp", "status": "failed", "source": "plugin", "tools": 0,
+                "error": "getaddrinfo EAI_AGAIN not-setup",
+            ],
         ],
         "codex": [
             ["name": "linear", "status": "connected", "source": "config", "tools": 34, "origin": "https://mcp.linear.app"],

@@ -23,8 +23,8 @@ to the account's own config where it is missing, then the CLI's own sign-in
 redirects to a page on the host asks for that page's address to be pasted
 back). A wrong address is refused with the CLI's reason and Try again. A
 ChatGPT app links to chatgpt.com. A card's name opens its sheet: each
-account's state with Connect, Retry and Remove, and which agents and
-automations may use it. After a sign-in the account's running Claude sessions
+account's state with Connect, Retry and Remove (Turn off for a server that
+comes with a Claude Code plugin), and which agents and automations may use it. After a sign-in the account's running Claude sessions
 dial the server again.
 
 A session that needs a service it cannot reach asks for it with Crew's
@@ -362,6 +362,22 @@ yv iso up --name map-connectors-many
 bun -e 'const fs=require("node:fs"); fs.writeFileSync(process.argv[1]+"/claude-mcp.txt", Array.from({length:21},(_,i)=>"TEST-service-"+String(i).padStart(2,"0")+(i===20?"-very-long-service-name".repeat(6):"")+" https://example.com/mcp").join("\n")+"\n")' "$(yv var get fake --iso map-connectors-many | jq -r .value)"
 yv drive connectors --iso map-connectors-many --steps '[{"click": {"role": "button", "name": "Claude", "exact": true}}, {"expect": {"css": ".cx-card, .cx-avail", "hasText": "TEST-service"}, "count": 21}, {"expect": {"css": ".cx-card, .cx-avail", "hasText": "TEST-service-20"}, "inViewport": false}, {"fill": "label:Search connectors", "value": "TEST-service-20"}, {"expect": {"css": ".cx-card, .cx-avail", "hasText": "TEST-service"}, "count": 1}, {"eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth", "equals": true}, {"eval": "(() => { const c = [...document.querySelectorAll(\".cx-card, .cx-avail\")].find((x) => x.textContent.includes(\"TEST-service-20\")).getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth; })()", "equals": true}, {"shot": "long-service-name"}, {"fill": "label:Search connectors", "value": ""}, {"expect": {"css": ".cx-card, .cx-avail", "hasText": "TEST-service"}, "count": 21}, {"shot": "many-services"}]'
 yv iso down --name map-connectors-many
+```
+
+### turn-off-a-plugins-server
+
+Viewports: both
+A server that comes with a Claude Code plugin is in nobody's config, so its
+row offers Turn off instead of Remove. It asks first and says the whole plugin
+goes, with its skills and its other connectors, on a line of its own, so the
+button stays under the pointer (the side sheet's eval). Confirmed, the plugin
+is off for that account: the broken Gmail card leaves Needs you, and Sentry,
+from the same plugin, is only in the catalog. Runs last, since the fake's
+plugin stays off.
+
+```sh
+yv drive connectors --viewport mobile --steps '[{"click": {"css": ".cx-open", "hasText": "Gmail"}}, {"expect": "role:dialog:Gmail", "inViewport": true}, {"click": "role:button:Turn off the engineering plugin for Claude"}, {"expect": "role:button:Confirm turning off the engineering plugin for Claude", "inViewport": true}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Turns off the whole engineering plugin"}, {"shot": "turn-off-asks"}, {"click": "role:button:Close Gmail"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "text": "Not working"}]'
+yv drive connectors --viewport desktop --steps '[{"click": {"css": ".cx-open", "hasText": "Gmail"}}, {"eval": "(() => { const b = [...document.querySelectorAll(\"button\")].find((x) => (x.getAttribute(\"aria-label\") || \"\").includes(\"the engineering plugin for Claude\")); window.turnOffTop = b.getBoundingClientRect().top; return true; })()", "equals": true}, {"click": "role:button:Turn off the engineering plugin for Claude"}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Turns off the whole engineering plugin"}, {"eval": "(() => { const b = [...document.querySelectorAll(\"button\")].find((x) => (x.getAttribute(\"aria-label\") || \"\").includes(\"the engineering plugin for Claude\")); return Math.abs(b.getBoundingClientRect().top - window.turnOffTop) < 1; })()", "equals": true}, {"shot": "turn-off-asks"}, {"click": "role:button:Confirm turning off the engineering plugin for Claude"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "count": 0}, {"expect": "css:section[aria-label=\"Needs you\"]", "count": 0}, {"shot": "plugin-off"}]'
 ```
 
 ## Gotchas

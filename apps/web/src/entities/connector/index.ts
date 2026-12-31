@@ -13,6 +13,7 @@ export {
   knownFor,
   newServerProblem,
   pickableConnectors,
+  pluginToTurnOff,
   removable,
   type Service,
   type ServiceSection,
