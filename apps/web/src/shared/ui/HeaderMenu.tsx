@@ -3,7 +3,7 @@ import { AnchoredPopover } from "./AnchoredPopover";
 import { Icon } from "./Icon";
 import { MORE } from "./icons";
 
-export function MoreMenu({ label, children }: { label: string; children(close: () => void): ReactNode }) {
+export function HeaderMenu({ label, children }: { label: string; children(close: () => void): ReactNode }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -12,14 +12,14 @@ export function MoreMenu({ label, children }: { label: string; children(close: (
       <button
         type="button"
         ref={anchor}
-        className="btn-icon"
+        className="btn-icon header-more"
         aria-label={label}
-        title="More"
+        title={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <Icon d={MORE} size={18} />
+        <Icon d={MORE} size={18} width={3} />
       </button>
       {open && (
         <AnchoredPopover anchor={anchor} label={label} variant="row-menu" onClose={close}>
@@ -30,21 +30,25 @@ export function MoreMenu({ label, children }: { label: string; children(close: (
   );
 }
 
-export function MenuAction({ children, confirm, title, onPick }: { children: string; confirm?: string; title?: string; onPick(): void }) {
-  const [armed, setArmed] = useState(false);
+const focusOnce = (button: HTMLButtonElement | null) => button?.focus();
+
+export function HeaderMenuItem({
+  icon,
+  className = "",
+  focused,
+  onClick,
+  children,
+}: {
+  icon: string;
+  className?: string;
+  focused?: boolean;
+  onClick(event: { detail: number }): void;
+  children: ReactNode;
+}) {
   return (
-    <button
-      type="button"
-      className={`picker-item menu-item ${confirm ? "danger" : ""}`}
-      role="menuitem"
-      title={title}
-      onClick={(event) => {
-        if (armed && event.detail >= 2) return;
-        if (confirm && !armed) setArmed(true);
-        else onPick();
-      }}
-    >
-      <span>{armed ? confirm : children}</span>
+    <button type="button" ref={focused ? focusOnce : undefined} className={`picker-item menu-item ${className}`} role="menuitem" onClick={onClick}>
+      <Icon d={icon} size={14} />
+      {children}
     </button>
   );
 }

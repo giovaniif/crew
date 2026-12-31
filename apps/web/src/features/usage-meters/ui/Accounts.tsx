@@ -1,8 +1,19 @@
-import { addsProviders, ENGINE_INSTALL, ENGINE_LABEL, EngineIcon, formatReset, noLimitsNote, percentText, resetGroups, resetText } from "@/entities/engine";
+import {
+  addsProviders,
+  ENGINE_INSTALL,
+  ENGINE_LABEL,
+  EngineIcon,
+  formatReset,
+  noLimitsNote,
+  percentText,
+  resetGroups,
+  resetText,
+  signsOut,
+} from "@/entities/engine";
 import { stateText } from "@/entities/host";
 import type { Engine } from "@/shared/api";
 import { capitalize } from "@/shared/lib";
-import { CopyButton, Group, Icon, MenuAction, MoreMenu, Row as PageRow, PLUS } from "@/shared/ui";
+import { CopyButton, Group, HeaderMenu, Icon, MenuAction, Row as PageRow, PLUS } from "@/shared/ui";
 import { type AccountLogin, type AccountRow, accountGroups } from "../lib/accounts";
 import { day, type Row, resetWord, type SubscriptionSource } from "../lib/rows";
 import { useNow } from "../model/useNow";
@@ -12,10 +23,11 @@ type Props = {
   sources: SubscriptionSource[];
   onSignIn(host: string, engine: Engine, account: string): void;
   onAdd(engine: Engine): void;
+  onSignOut(host: string, engine: Engine, account: string): void;
   onRemove(host: string, account: string): void;
 };
 
-export function Accounts({ sources, onSignIn, onAdd, onRemove }: Props) {
+export function Accounts({ sources, onSignIn, onSignOut, onAdd, onRemove }: Props) {
   const now = useNow();
   const { groups, missing } = accountGroups(sources, now);
   const manyHosts = sources.length > 1;
@@ -38,7 +50,7 @@ export function Accounts({ sources, onSignIn, onAdd, onRemove }: Props) {
           }
         >
           {accounts.map((account) => (
-            <AccountEntry key={account.key} account={account} manyHosts={manyHosts} now={now} onSignIn={onSignIn} onRemove={onRemove} />
+            <AccountEntry key={account.key} account={account} manyHosts={manyHosts} now={now} onSignIn={onSignIn} onSignOut={onSignOut} onRemove={onRemove} />
           ))}
         </Group>
       ))}
@@ -79,18 +91,20 @@ function AccountEntry({
   manyHosts,
   now,
   onSignIn,
+  onSignOut,
   onRemove,
 }: {
   account: AccountRow;
   manyHosts: boolean;
   now: number;
-  onSignIn: Props["onSignIn"];
-  onRemove: Props["onRemove"];
-}) {
+} & Pick<Props, "onSignIn" | "onSignOut" | "onRemove">) {
   const { engine, name, logins, usage } = account;
   const label = `${ENGINE_LABEL[engine]} ${name}`;
   const out = logins.filter((l) => l.online && (signedOut(l) || (l.login?.installed && l.login.loggedIn !== true)));
   const providers = addsProviders(engine) ? logins.filter((l) => l.online && l.login?.loggedIn === true) : [];
+  const reachable = logins.filter((l) => l.online);
+  const leavable = signsOut(engine) ? reachable.filter((l) => l.login?.loggedIn === true) : [];
+  const removable = account.added ? reachable : [];
   const everywhereOut = logins.every(signedOut);
   const on = (l: AccountLogin) => (logins.length > 1 ? ` on ${l.hostName}` : "");
   return (
@@ -115,24 +129,39 @@ function AccountEntry({
           Add provider{on(l)}
         </button>
       ))}
-      {account.added && (
-        <MoreMenu label={`More for ${label}`}>
-          {(close) =>
-            logins.map((l) => (
-              <MenuAction
-                key={l.host}
-                confirm="Click again to remove"
-                title={`Deletes this login from ${l.hostName}`}
-                onPick={() => {
-                  onRemove(l.host, l.id);
-                  close();
-                }}
-              >
-                {`Remove${on(l) || " account"}`}
-              </MenuAction>
-            ))
-          }
-        </MoreMenu>
+      {leavable.length + removable.length > 0 && (
+        <HeaderMenu label={`More for ${label}`}>
+          {(close) => (
+            <>
+              {leavable.map((l) => (
+                <MenuAction
+                  key={`out/${l.host}`}
+                  confirm="Click again to sign out"
+                  title={`Ends this login on ${l.hostName}`}
+                  onPick={() => {
+                    onSignOut(l.host, engine, l.id);
+                    close();
+                  }}
+                >
+                  {`Sign out${on(l)}`}
+                </MenuAction>
+              ))}
+              {removable.map((l) => (
+                <MenuAction
+                  key={`remove/${l.host}`}
+                  confirm="Click again to remove"
+                  title={`Deletes this login from ${l.hostName}`}
+                  onPick={() => {
+                    onRemove(l.host, l.id);
+                    close();
+                  }}
+                >
+                  {`Remove${on(l) || " account"}`}
+                </MenuAction>
+              ))}
+            </>
+          )}
+        </HeaderMenu>
       )}
     </PageRow>
   );

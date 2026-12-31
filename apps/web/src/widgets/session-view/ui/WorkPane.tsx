@@ -3,14 +3,25 @@ import { FileView, fileLabel } from "@/entities/file";
 import { sessionSubagents } from "@/entities/session";
 import { type Actions, homeOn, type State } from "@/entities/yard";
 import { ArtifactView, artifactKinds } from "@/features/artifact";
+import { ComputerView } from "@/features/computer";
 import { ProcPane } from "@/features/processes";
 import { TerminalPane } from "@/features/terminal";
 import { SubagentRow } from "@/features/tool-activity";
-import { type ArtifactRef, hostOf, type Item, type SessionMeta } from "@/shared/api";
-import { useWidth } from "@/shared/lib";
-import { CLOSE, FILE, Icon, REFRESH, Resizer } from "@/shared/ui";
+import { TunnelsPane } from "@/features/tunnels";
+import { type ArtifactRef, hostOf, type Item, type Previews, type SessionMeta } from "@/shared/api";
+import { tunnelsOf, useWidth } from "@/shared/lib";
+import { CLOSE, FILE, Icon, PROCESSES, REFRESH, Resizer, SCREEN, SUBAGENTS, TERMINAL, TUNNEL } from "@/shared/ui";
 
 const PANE_W = 420;
+const ROOMY_PANE_W = 780;
+
+const TOOL_TABS = [
+  { id: "terminal", label: "Terminal", icon: TERMINAL },
+  { id: "agents", label: "Subagents", icon: SUBAGENTS },
+  { id: "procs", label: "Processes", icon: PROCESSES },
+] as const;
+
+type Tab = (typeof TOOL_TABS)[number]["id"] | "tunnels" | "file" | "computer" | "artifact";
 
 export function WorkPane({
   shown,
@@ -21,6 +32,9 @@ export function WorkPane({
   items,
   closeButton,
   onClose,
+  computerNonce,
+  onCloseComputer,
+  previews,
   file,
   onOpenFile,
   onCloseFile,
@@ -45,6 +59,9 @@ export function WorkPane({
   items: Item[];
   closeButton: RefObject<HTMLButtonElement | null>;
   onClose(): void;
+  computerNonce: number;
+  onCloseComputer(): void;
+  previews: Previews | null;
   file: { path: string; nonce: number } | null;
   onOpenFile(path: string): Promise<string | null>;
   onCloseFile(): void;
@@ -62,10 +79,14 @@ export function WorkPane({
   onChat(): void;
 }) {
   const [paneW, setPaneW] = useWidth("yard.paneWidth", PANE_W);
-  const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", 780);
-  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "artifact">(artifact ? "artifact" : "terminal");
+  const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", ROOMY_PANE_W);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
+  const firstTab: Tab = artifactOnly ? "tunnels" : "terminal";
+  const [tab, setTab] = useState<Tab>(artifact ? "artifact" : firstTab);
   const maxWidth = Math.max(300, window.innerWidth - 640);
-  const width = Math.min(tab === "artifact" ? artifactW : paneW, maxWidth);
+  const roomy = tab === "artifact" || tab === "computer";
+  const width = Math.min(roomy ? artifactW : paneW, maxWidth);
   const artifactButton = useRef<HTMLButtonElement>(null);
   const artifactId = artifact?.id;
   useEffect(() => {
@@ -73,73 +94,115 @@ export function WorkPane({
       setTab("artifact");
       requestAnimationFrame(() => artifactButton.current?.focus({ preventScroll: true }));
     } else {
-      setTab((value) => (value === "artifact" ? (file ? "file" : "terminal") : value));
+      setTab((value) => (value === "artifact" ? (file ? "file" : artifactOnly && computerNonce ? "computer" : firstTab) : value));
     }
   }, [artifactId, artifactNonce]);
-  const chooseTab = (value: typeof tab) => {
+  const chooseTab = (value: Tab) => {
     if (expanded && value !== "artifact") onExpand();
     setTab(value);
   };
   useEffect(() => {
     if (file) setTab("file");
-    else setTab((t) => (t === "file" ? "terminal" : t));
+    else setTab((t) => (t === "file" ? firstTab : t));
   }, [file?.path, file?.nonce]);
+  useEffect(() => {
+    if (computerNonce) setTab("computer");
+    else setTab((t) => (t === "computer" ? (artifactId ? "artifact" : firstTab) : t));
+  }, [computerNonce]);
+  useEffect(() => {
+    if (artifactOnly) setTab((t) => (t === "artifact" || t === "computer" ? t : firstTab));
+  }, [artifactOnly]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const agents = useMemo(() => (tab === "agents" ? sessionSubagents(items) : []), [tab, items]);
   useEffect(() => {
     if (shown && tab === "terminal" && !artifactOnly) setTerminalUsed(true);
   }, [shown, tab, artifactOnly]);
   return (
-    <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
+    <section
+      id="session-workspace"
+      className={`pane ${settled ? "settled" : ""}`}
+      aria-label="Workspace"
+      hidden={!shown}
+      style={{ "--pane-w": `${width}px` } as CSSProperties}
+    >
       <Resizer
         width={width}
         min={300}
         max={maxWidth}
-        initial={tab === "artifact" ? 780 : PANE_W}
+        initial={roomy ? ROOMY_PANE_W : PANE_W}
         dir={-1}
         cssVar="--pane-w"
         label="Resize the workspace pane"
-        onWidth={tab === "artifact" ? setArtifactW : setPaneW}
+        onWidth={roomy ? setArtifactW : setPaneW}
       />
-      <header className="bar tabs workspace-tabs">
+      <header className={`bar tabs workspace-tabs ${previews ? "with-tunnels" : ""}`}>
         <button type="button" ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}>
           <Icon d={CLOSE} />
         </button>
-        {!artifactOnly && (
-          <>
+        {!artifactOnly &&
+          TOOL_TABS.map(({ id, label, icon }) => (
             <button
               type="button"
-              className={`tab ${tab === "terminal" ? "active" : ""}`}
-              aria-pressed={tab === "terminal"}
-              onClick={() => chooseTab("terminal")}
+              key={id}
+              className={`tab ${tab === id ? "active" : ""}`}
+              aria-pressed={tab === id}
+              aria-label={label}
+              title={label}
+              onClick={() => chooseTab(id)}
             >
-              Terminal
+              <Icon d={icon} size={14} />
+              <span className="tab-label">{label}</span>
             </button>
-            <button type="button" className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>
-              Subagents
+          ))}
+        {previews && (
+          <button
+            type="button"
+            className={`tab ${tab === "tunnels" ? "active" : ""}`}
+            aria-pressed={tab === "tunnels"}
+            aria-label="Tunnels"
+            title="Tunnels"
+            onClick={() => chooseTab("tunnels")}
+          >
+            <Icon d={TUNNEL} size={14} />
+            <span className="tab-label">Tunnels</span>
+            {tunnelsOf(previews).some((t) => t.open) && <span className="dot dot-running" role="img" aria-label="Open" />}
+          </button>
+        )}
+        {!artifactOnly && file && (
+          <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
+            <button
+              type="button"
+              className={`tab ${tab === "file" ? "active" : ""}`}
+              aria-pressed={tab === "file"}
+              aria-label={fileLabel(file.path)}
+              title={file.path}
+              onClick={() => chooseTab("file")}
+            >
+              <Icon d={FILE} size={13} />
+              <span className="file-tab-name">{fileLabel(file.path)}</span>
             </button>
-            <button type="button" className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>
-              Processes
+            <button type="button" className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
+              <Icon d={CLOSE} size={12} />
             </button>
-            {file && (
-              <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
-                <button
-                  type="button"
-                  className={`tab ${tab === "file" ? "active" : ""}`}
-                  aria-pressed={tab === "file"}
-                  aria-label={fileLabel(file.path)}
-                  title={file.path}
-                  onClick={() => chooseTab("file")}
-                >
-                  <Icon d={FILE} size={13} />
-                  <span className="file-tab-name">{fileLabel(file.path)}</span>
-                </button>
-                <button type="button" className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
-                  <Icon d={CLOSE} size={12} />
-                </button>
-              </span>
-            )}
-          </>
+          </span>
+        )}
+        {computerNonce > 0 && (
+          <span className={`file-tab ${tab === "computer" ? "active" : ""}`}>
+            <button
+              type="button"
+              className={`tab ${tab === "computer" ? "active" : ""}`}
+              aria-pressed={tab === "computer"}
+              aria-label="Computer"
+              title="Computer"
+              onClick={() => chooseTab("computer")}
+            >
+              <Icon d={SCREEN} size={13} />
+              <span className="file-tab-name">Computer</span>
+            </button>
+            <button type="button" className="btn-icon file-tab-close" aria-label="Close computer tab" onClick={onCloseComputer}>
+              <Icon d={CLOSE} size={12} />
+            </button>
+          </span>
         )}
         {artifact && (
           <span className={`file-tab ${tab === "artifact" ? "active" : ""}`}>
@@ -186,16 +249,18 @@ export function WorkPane({
             </>
           ) : (
             <div className="workspace-empty">
-              <Icon d="M6 4v12a3 3 0 0 0 3 3h8M6 10h11M19 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4" size={20} />
+              <Icon d={SUBAGENTS} size={20} />
               <p>No subagents in this session.</p>
             </div>
           )}
         </section>
       )}
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
+      {shown && tab === "tunnels" && previews && <TunnelsPane sessionId={meta.id} previews={previews} state={state} actions={actions} />}
       {file && tab === "file" && (
         <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />
       )}
+      {shown && computerNonce > 0 && tab === "computer" && <ComputerView state={state} />}
       {shown && artifact && tab === "artifact" && (
         <ArtifactView
           key={artifact.id}

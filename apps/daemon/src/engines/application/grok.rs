@@ -116,7 +116,7 @@ pub fn start(app: &Arc<App>, account: &str) -> Result<()> {
             if ok && shown {
                 refresh_usage_soon(&app, &account);
             }
-            app.broadcast(crate::engines::application::login::status(&app).await)
+            crate::engines::application::login::broadcast_status(&app).await
         });
     });
     Ok(())

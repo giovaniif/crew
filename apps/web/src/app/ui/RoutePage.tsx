@@ -9,12 +9,15 @@ import { AgentSessionsPage, AgentsPage, NewAgentRedirect } from "@/pages/agents"
 import { ApprovalsPage } from "@/pages/approvals";
 import { ArchivedSessionsPage } from "@/pages/archived-sessions";
 import { AutomationForm, AutomationsPage } from "@/pages/automations";
+import { ComputerPage } from "@/pages/computer";
 import { ConnectorsPage } from "@/pages/connectors";
 import { NewSession } from "@/pages/new-session";
+import { PreviewPage } from "@/pages/preview";
 import { ReviewPage } from "@/pages/review";
 import { SettingsPage } from "@/pages/settings";
 import { SlackConversationPage } from "@/pages/slack";
 import type { SessionMeta } from "@/shared/api";
+import { inSettings } from "@/shared/config";
 import { Icon, MenuButton, PLUG } from "@/shared/ui";
 import { SessionView } from "@/widgets/session-view";
 
@@ -82,7 +85,7 @@ export function RoutePage({
           <AgentsPage state={state} actions={actions} />
         ))}
       {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={archived} />}
-      {(route.page === "settings" || route.page === "hosts" || route.page === "subscriptions") && <SettingsPage state={state} actions={actions} />}
+      {inSettings(route) && <SettingsPage state={state} actions={actions} />}
       {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
       {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
       {route.page === "slack" && !personal && state.slack && (
@@ -109,6 +112,8 @@ export function RoutePage({
         />
       )}
       {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
+      {route.page === "computer" && <ComputerPage state={state} />}
+      {route.page === "preview" && <PreviewPage key={route.port} state={state} actions={actions} port={route.port} path={route.path} />}
       {route.page === "automation" &&
         (route.id === "new" || state.automations[route.host]?.some((a) => a.id === route.id) ? (
           <AutomationForm key={`${route.host}/${route.id}`} state={state} actions={actions} host={route.host} id={route.id} />

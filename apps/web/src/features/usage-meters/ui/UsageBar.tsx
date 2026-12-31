@@ -1,7 +1,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import { ENGINE_NAME, EngineIcon, percentText, resetGroups, resetText } from "@/entities/engine";
 import type { Engine } from "@/shared/api";
-import { chipMeter, type ResetAnswer, type Row, type SubscriptionSource, subscriptionRows, target, type UsageAccount } from "../lib/rows";
+import { chipMeter, isConnected, type ResetAnswer, type Row, type SubscriptionSource, subscriptionRows, target, type UsageAccount } from "../lib/rows";
 import { useNow } from "../model/useNow";
 import { UsageCard } from "./UsageCard";
 
@@ -23,7 +23,7 @@ export function UsageBar({
   onReset(host: string, engine: Engine, account: string, id: string | null): Promise<ResetAnswer>;
 }) {
   const now = useNow();
-  const rows = subscriptionRows(sources, now);
+  const rows = subscriptionRows(sources, now).filter(isConnected);
   const [open, setOpen] = useState<string>();
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const anchor = useRef<HTMLButtonElement | null>(null);

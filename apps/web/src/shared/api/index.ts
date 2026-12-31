@@ -29,6 +29,7 @@ export {
   type DesignPick,
   type DesignState,
   type DirList,
+  type DirMade,
   type Engine,
   type EngineState,
   type EngineStates,
@@ -52,6 +53,7 @@ export {
   type PendingMessage,
   type Permission,
   type PressureEpisode,
+  type Previews,
   type ProcRow,
   type PrPeek,
   type PrResult,
@@ -85,6 +87,7 @@ export {
   type TaskMark,
   type TermInfo,
   type ToolItem,
+  type Tunnel,
   type Usage,
   type VoiceInfo,
   type VoiceModel,
@@ -92,3 +95,4 @@ export {
   type WaitingRequest,
   type WidgetRef,
 } from "./protocol";
+export { screenUrl, socketUrl } from "./socket";

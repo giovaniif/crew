@@ -4,7 +4,7 @@ import { allowedSummary, SyncBar, slackImportConversations, slackStatus, without
 import { type Actions, hostName, type State } from "@/entities/yard";
 import { SlackSetup, slackConnection } from "@/features/slack-setup";
 import type { SlackView } from "@/shared/api";
-import { ConfirmButton, Group, Icon, MenuAction, MoreMenu, Row, SLACK_MARK } from "@/shared/ui";
+import { ConfirmButton, Group, HeaderMenu, Icon, MenuAction, Row, SLACK_MARK } from "@/shared/ui";
 import { ConnectSlack } from "./ConnectSlack";
 import { SlackChannels } from "./SlackChannels";
 import { SlackFiles } from "./SlackFiles";
@@ -56,7 +56,7 @@ function YourSlack({ state, actions, view }: { state: State; actions: Actions; v
           </button>
         )}
         {me && !from && (
-          <MoreMenu label="More for your Slack">
+          <HeaderMenu label="More for your Slack">
             {(close) => (
               <MenuAction
                 confirm="Forget it and delete its app"
@@ -68,7 +68,7 @@ function YourSlack({ state, actions, view }: { state: State; actions: Actions; v
                 Disconnect
               </MenuAction>
             )}
-          </MoreMenu>
+          </HeaderMenu>
         )}
       </Row>
       {ready && (

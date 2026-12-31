@@ -7,7 +7,7 @@ import { AgentFaceButton } from "@/features/edit-agent";
 import { FolderPicker, HostPicker, PermissionPicker, RunPicker } from "@/features/session-setup";
 import { SlackSetup, slackConnection } from "@/features/slack-setup";
 import { type Agent, hostOf, type Permission } from "@/shared/api";
-import { BackButton, CLOSE, Group, Icon, MenuAction, MoreMenu, Page, Row, SLACK_MARK } from "@/shared/ui";
+import { BackButton, CLOSE, Group, HeaderMenu, Icon, MenuAction, Page, Row, SLACK_MARK } from "@/shared/ui";
 
 export function AgentForm({ state, actions, agent }: { state: State; actions: Actions; agent: Agent }) {
   const [host, setHost] = useState(() => agentHost(agent));
@@ -106,7 +106,7 @@ export function AgentForm({ state, actions, agent }: { state: State; actions: Ac
       title="Edit"
       back={<BackButton label={agent.name} onClick={leave} />}
       action={
-        <MoreMenu label={`More for ${agent.name}`}>
+        <HeaderMenu label={`More for ${agent.name}`}>
           {(close) => (
             <MenuAction
               confirm={`Delete it${slack ? ", its Slack app" : ""} and its conversation`}
@@ -118,7 +118,7 @@ export function AgentForm({ state, actions, agent }: { state: State; actions: Ac
               Delete mate
             </MenuAction>
           )}
-        </MoreMenu>
+        </HeaderMenu>
       }
     >
       <div className="mate-head">
@@ -175,6 +175,7 @@ export function AgentForm({ state, actions, agent }: { state: State; actions: Ac
             recent={recent}
             dirs={state.dirs}
             listDirs={actions.listDirs}
+            createDir={actions.createDir}
             onChange={setCwd}
             placeholder="Its own folder"
           />

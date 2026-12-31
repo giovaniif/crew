@@ -18,7 +18,8 @@ const work = (host: string, name: string, id: string): SubscriptionSource => ({
   accounts: [{ id, engine: "claude", name } as SubscriptionSource["accounts"][number]],
   engines: { claude: { installed: true, loggedIn: true }, codex: { installed: false }, accounts: { [id]: { installed: true, loggedIn: true } } },
 });
-const render = (sources: SubscriptionSource[]) => renderToStaticMarkup(<Accounts sources={sources} onSignIn={() => {}} onAdd={() => {}} onRemove={() => {}} />);
+const render = (sources: SubscriptionSource[]) =>
+  renderToStaticMarkup(<Accounts sources={sources} onSignIn={() => {}} onSignOut={() => {}} onAdd={() => {}} onRemove={() => {}} />);
 
 describe("Accounts settings", () => {
   test("a signed-in account shows its usage", () => {
@@ -32,10 +33,21 @@ describe("Accounts settings", () => {
     expect(html).toContain('aria-label="Sign in to Claude Code Default"');
   });
 
-  test("an added account can be removed; the default login cannot", () => {
-    const html = render([work("local", "Work", "acc-work")]);
-    expect(html).toContain('aria-label="More for Claude Code Work"');
-    expect(html).not.toContain('aria-label="More for Claude Code Default"');
+  test("a login that is signed in can be signed out, the default one too; a signed-out default has nothing to leave", () => {
+    expect(render([source(true)])).toContain('aria-label="More for Claude Code Default"');
+    expect(render([source(false)])).not.toContain('aria-label="More for Claude Code Default"');
+  });
+
+  test("an added account keeps its menu when signed out, so it can be removed", () => {
+    const added = work("local", "Work", "acc-work");
+    const out = { ...added, engines: { ...added.engines, accounts: { "acc-work": { installed: true, loggedIn: false } } } };
+    expect(render([out])).toContain('aria-label="More for Claude Code Work"');
+  });
+
+  test("a host that is offline offers neither Sign out nor Remove, which would only fail", () => {
+    const html = render([{ ...work("local", "Work", "acc-work"), online: false }]);
+    expect(html).toContain('aria-label="Claude Code Work"');
+    expect(html).not.toContain("More for");
   });
 
   test("an account with the same name on two hosts is one row that knows both logins", () => {

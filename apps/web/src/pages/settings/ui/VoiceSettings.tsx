@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { LANGUAGES, loadReading, modelsFor, type ReadingChoice, saveReading, type VoiceLike, voicesFor } from "@/entities/voice";
+import { LANGUAGES, loadReading, type Quality, qualitiesFor, type ReadingChoice, saveReading, type VoiceLike, voicesFor } from "@/entities/voice";
 import { type Actions, hostName, hostOnline, type State, type VoiceChange } from "@/entities/yard";
 import { HostPicker } from "@/features/session-setup";
 import type { VoiceInfo } from "@/shared/api";
 import { Group, Row, SelectPicker } from "@/shared/ui";
-
-const SUGGESTED = ["Base", "Small", "Large v3 Turbo"];
 
 function size(mb: number): string {
   return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`;
@@ -34,7 +32,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   const [host, setHost] = useState("local");
   const [voice, setVoice] = useState<VoiceInfo | null>(null);
   const [problem, setProblem] = useState("");
-  const [allModels, setAllModels] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
   const [reading, setReading] = useState<ReadingChoice>(loadReading);
   const voices = useBrowserVoices();
   const chosenHost = useRef(false);
@@ -89,7 +87,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   };
   const changeReading = (next: ReadingChoice) => {
     setReading(next);
-    if (!saveReading(next)) setProblem("Could not save the reading voice in this browser.");
+    setUnsaved(!saveReading(next));
   };
   const language = voice?.language ?? "en";
   const changeLanguage = (next: string) => {
@@ -100,12 +98,12 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
 
   const knowsSettings = !!voice && Array.isArray(voice.models);
   const languages = LANGUAGES.some((l) => l.value === language) ? LANGUAGES : [...LANGUAGES, { value: language, label: language }];
-  const models = knowsSettings ? modelsFor(voice.models, language) : [];
-  const hidden = knowsSettings ? voice.models.length - models.length : 0;
-  const inUse = voice?.available ? voice.model : null;
-  const matters = (file: string) => file === inUse || file === voice?.download?.file || file === voice?.downloadError?.file;
-  const short = models.filter((m) => m.installed || matters(m.file) || SUGGESTED.includes(m.name));
-  const shown = allModels || !short.length ? models : short;
+  const inUse = voice?.available ? (voice.model ?? null) : null;
+  const qualities = knowsSettings ? qualitiesFor(voice.models, language, inUse) : [];
+  const current = qualities.find((q) => q.model.file === inUse);
+  const fetching = voice?.download;
+  const pct = fetching?.total ? Math.floor((fetching.received / fetching.total) * 100) : null;
+  const other = inUse && !current ? (voice?.models?.find((m) => m.file === inUse)?.name ?? inUse) : "";
   const speaking = voicesFor(voices, language);
   const voiceOptions = [
     { value: "", label: "Browser default" },
@@ -113,24 +111,32 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   ];
   const missing = voice && !voice.available ? voice.missing.filter((m) => m !== "a whisper model") : [];
 
+  const canListen = knowsSettings && !missing.length;
+  const choose = (q: Quality) => {
+    void load(host, q.model.installed ? { model: q.model.file } : { download: q.model.file });
+  };
+
   const note = !voice
     ? problem
       ? ""
       : `Asking ${hostName(state, host)}…`
     : !knowsSettings
-      ? `${hostName(state, host)} runs an older Crew. Update it to choose its voice model and language.`
-      : missing.length > 0
-        ? `${hostName(state, host)} is missing ${missing.join(" and ")}. Run scripts/install-whisper.sh on it.`
-        : "";
+      ? `${hostName(state, host)} runs an older Crew. Update it to choose its voice settings.`
+      : "";
 
   return (
     <>
-      <Group title="Dictation" hint="Whisper turns your speech into text on the host you choose.">
-        <Row title="Runs on">
-          <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
-        </Row>
+      <Group
+        title="Speaking to Crew"
+        hint={canListen ? `${hostName(state, host)} turns your speech into text itself. No recording leaves it.` : "Dictate messages and use voice mode."}
+      >
+        {state.hosts.length > 0 && (
+          <Row title="Runs on">
+            <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
+          </Row>
+        )}
         {knowsSettings && (
-          <Row title="You speak" detail={voice.fixed.language ? "Set by YARD_VOICE_LANGUAGE on this host." : undefined}>
+          <Row title="Language" detail={voice.fixed.language ? "YARD_VOICE_LANGUAGE sets the language on this host." : undefined}>
             {voice.fixed.language ? (
               <span>{languages.find((l) => l.value === language)?.label}</span>
             ) : (
@@ -138,36 +144,39 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             )}
           </Row>
         )}
-        {note && (
-          <p className="page-row muted" role="status">
-            {note}
+        {missing.length > 0 && (
+          <p className="page-row muted">
+            {hostName(state, host)} can’t turn speech into text yet, so Crew uses this browser’s own speech recognition where there is one. To set it up, run
+            scripts/install-whisper.sh there. Missing: {missing.join(" and ")}.
+          </p>
+        )}
+        {(note || problem) && (
+          <p className={problem ? "page-row bad" : "page-row muted"} role="status">
+            {problem || note}
           </p>
         )}
       </Group>
-      {knowsSettings && models.length > 0 && (
+      {canListen && qualities.length > 0 && (
         <Group
-          title="Model"
-          action={
-            short.length > 0 &&
-            short.length < models.length && (
-              <button type="button" className="btn-text" aria-expanded={allModels} onClick={() => setAllModels(!allModels)}>
-                {allModels ? "Show fewer" : `Show all ${models.length}`}
-              </button>
-            )
+          title="Transcription quality"
+          footer={
+            voice.fixed.model
+              ? "YARD_WHISPER_MODEL sets the model on this host."
+              : other
+                ? `Using ${other}, another model on this host. Choosing one above replaces it.`
+                : undefined
           }
-          hint={voice.fixed.model ? "Set by YARD_WHISPER_MODEL on this host." : undefined}
-          footer={allModels && hidden > 0 ? "English-only models are hidden while you speak another language." : undefined}
         >
-          {shown.map((m) => {
-            const active = m.file === inUse;
-            const fetching = voice.download?.file === m.file ? voice.download : null;
-            const failed = voice.downloadError?.file === m.file ? voice.downloadError.error : "";
+          {qualities.map((q) => {
+            const here = fetching?.file === q.model.file;
+            const failed = voice.downloadError?.file === q.model.file ? voice.downloadError.error : "";
+            const on = q.model.file === inUse;
             return (
               <Row
-                key={m.file}
-                label={m.name}
-                title={m.name}
-                detail={[size(m.sizeMb), m.hint, m.englishOnly ? "English only" : null].filter(Boolean).join(" · ")}
+                key={q.id}
+                label={q.name}
+                title={q.name}
+                detail={on || q.model.installed ? q.hint : `${q.hint} · ${size(q.model.sizeMb)} download`}
                 below={
                   failed && (
                     <span className="bad small" role="alert">
@@ -176,29 +185,19 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
                   )
                 }
               >
-                {fetching ? (
-                  <Progress name={m.name} percent={fetching.total ? Math.floor((fetching.received / fetching.total) * 100) : null} />
-                ) : active ? (
+                {here ? (
+                  <Progress name={q.name} percent={pct} />
+                ) : on ? (
                   <span className="page-status-ok">In use</span>
-                ) : m.installed ? (
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={voice.fixed.model}
-                    aria-label={`Use ${m.name}`}
-                    onClick={() => void load(host, { model: m.file })}
-                  >
-                    Use
-                  </button>
                 ) : (
                   <button
                     type="button"
                     className="btn"
-                    disabled={!!voice.download}
-                    aria-label={`Download ${m.name}`}
-                    onClick={() => void load(host, { download: m.file })}
+                    disabled={!!voice.fixed.model || !!fetching}
+                    aria-label={`${q.model.installed ? "Use" : "Download"} ${q.name}`}
+                    onClick={() => choose(q)}
                   >
-                    Download
+                    {q.model.installed ? "Use" : "Download"}
                   </button>
                 )}
               </Row>
@@ -206,10 +205,19 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
           })}
         </Group>
       )}
-      <Group title="Reading aloud">
+      <Group title="Crew reading to you">
         <Row
           title="Voice"
-          detail={speaking.length ? "Reads answers to you in voice mode." : "This browser has no voices for this language, so it reads with its default."}
+          detail={
+            speaking.length ? "Reads answers in voice mode, in this browser." : "This browser has no voices for this language, so it reads with its default."
+          }
+          below={
+            unsaved && (
+              <span className="bad small" role="status">
+                Could not save the reading voice in this browser.
+              </span>
+            )
+          }
         >
           <SelectPicker
             label="Reading voice"
@@ -219,11 +227,6 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
           />
         </Row>
       </Group>
-      {problem && (
-        <p className="page-error" role="status">
-          {problem}
-        </p>
-      )}
     </>
   );
 }

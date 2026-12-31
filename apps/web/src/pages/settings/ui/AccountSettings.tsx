@@ -21,6 +21,7 @@ export function AccountSettings({ state, actions }: { state: State; actions: Act
           online: hostOnline(state, host),
         }))}
         onSignIn={(host, engine, account) => setLogin({ host, engine, account })}
+        onSignOut={actions.signOut}
         onAdd={setAdding}
         onRemove={actions.removeAccount}
       />

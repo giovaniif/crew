@@ -7,7 +7,7 @@ import { slackSource } from "@/entities/slack";
 import { type Actions, hostOnline, type State } from "@/entities/yard";
 import { hostOf, type SessionMeta, type SlackPlace } from "@/shared/api";
 import { useNow } from "@/shared/lib";
-import { BackButton, Group, MenuAction, MoreMenu, Page, Row } from "@/shared/ui";
+import { BackButton, Group, HeaderMenu, MenuAction, Page, Row } from "@/shared/ui";
 import { AgentsPage } from "./AgentsPage";
 
 function CreatedPrs({ actions, session, online }: { actions: Actions; session: SessionMeta; online: boolean }) {
@@ -114,7 +114,7 @@ function TaskEntry({ state, actions, session, place, now }: { state: State; acti
           Stop
         </button>
       )}
-      <MoreMenu label={`More for ${title}`}>
+      <HeaderMenu label={`More for ${title}`}>
         {(close) => (
           <>
             {source && (
@@ -145,7 +145,7 @@ function TaskEntry({ state, actions, session, place, now }: { state: State; acti
             {!online && !source && <span className="page-row muted small">Its host is offline</span>}
           </>
         )}
-      </MoreMenu>
+      </HeaderMenu>
     </Row>
   );
 }

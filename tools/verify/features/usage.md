@@ -156,7 +156,7 @@ card row ends with its reset time (a time today, else a date; the full
 "Resets <time> · in …" on hover), the chip's tooltip lists every window with
 its reset. Codex's card has its 5-hour, its week, its second limit (the
 fake's TEST-Spark week) and its free "Full reset" credits with when to use
-them; Grok's has its weekly credits. Subscriptions gives every reset as a
+them; Grok's has its weekly credits. Settings, Accounts gives every reset as a
 time and a countdown, and names the engines that report nothing.
 
 ```sh

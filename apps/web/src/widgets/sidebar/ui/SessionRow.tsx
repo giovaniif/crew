@@ -6,7 +6,7 @@ import { cleanGroupName, GROUP_NAME_MAX, ROW_LABEL, RowMark, rowState, SESSION_D
 import { type Actions, accountsOn, hostName, hostOnline, modelsOn, type State } from "@/entities/yard";
 import { SessionLinkMenu } from "@/features/session-links";
 import { hostOf, type SessionMeta } from "@/shared/api";
-import { AnchoredPopover, ARCHIVE, BRANCH, CHECK, CLOSE, FOLDER, FOLDER_PLUS, Icon, MORE, PENCIL, PIN, TRASH } from "@/shared/ui";
+import { AnchoredPopover, ARCHIVE, BRANCH, CHECK, CLOSE, FOLDER, FOLDER_PLUS, HeaderMenuItem, Icon, MORE, PENCIL, PIN, TRASH } from "@/shared/ui";
 import type { RowDrag } from "../model/rowDrag";
 import { SessionHandover } from "./SessionHandover";
 import { SessionRename } from "./SessionRename";
@@ -306,7 +306,7 @@ export function SessionRow({
             <>
               <div className="row-menu-note">
                 {s.status === "running" || s.status === "needs_approval" ? "It is still working; deleting stops it. " : ""}
-                This can't be undone.
+                Delete “{s.title}”? This can't be undone.
               </div>
               <button type="button" className="picker-item menu-item danger" role="menuitem" onClick={() => remove(false)}>
                 {worktree ? "Delete, keep the worktree" : "Delete session"}
@@ -316,9 +316,9 @@ export function SessionRow({
                   Delete and remove the worktree
                 </button>
               )}
-              <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => setConfirm(false)}>
-                Cancel
-              </button>
+              <HeaderMenuItem icon={CLOSE} focused onClick={() => setConfirm(false)}>
+                Keep it
+              </HeaderMenuItem>
             </>
           )}
         </AnchoredPopover>

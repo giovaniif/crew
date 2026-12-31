@@ -1,7 +1,7 @@
 # Settings
 
-The Settings page (`#/settings`, the gear row in the sidebar's top nav, after
-Import) has five tabs. **General** holds what a new session starts with (see
+The Settings page (`#/settings`, the gear row at the foot of the sidebar) has
+five tabs. **General** holds what a new session starts with (see
 launch-defaults) and the **Notifications** switch (see notifications).
 **Accounts** (`#/subscriptions`) holds every engine sign-in with its usage (see
 accounts and usage), **Hosts** (`#/hosts`) every machine (see hosts), **Voice**
@@ -63,6 +63,20 @@ yv drive settings --viewport desktop --steps '[{"expect":"role:heading:Settings"
 yv drive settings --viewport mobile --steps '[{"expect":"role:heading:Settings"},{"expect":{"css":".app.drawer-open"},"count":0},'"$TABS"',{"click":"role:button:Open sessions"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"expect":{"css":".sidebar [role=switch]"},"count":0}]'
 ```
 
+### sections-stay-in-settings
+
+Viewports: both
+Every tab opens with the others still there, the open one marked, its own
+address, and the gear row still active. A reload stays on the tab, and nothing
+scrolls sideways. `#/settings/connectors` still opens Connectors, which has its
+own row in the sidebar.
+
+```sh
+yv drive settings --viewport desktop --steps '[{"click":"role:tab:Hosts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Hosts"},{"eval":"location.hash","equals":"#/hosts"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"click":"role:tab:Accounts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Accounts"},{"eval":"location.hash","equals":"#/subscriptions"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"click":"role:tab:iPhone"},{"expect":"css:[role=tab][aria-selected=true]","text":"iPhone"},{"eval":"location.hash","equals":"#/settings/phone"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"click":"role:tab:Voice"},{"expect":"css:[role=tab][aria-selected=true]","text":"Voice"},{"eval":"location.hash","equals":"#/settings/voice"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"reload":true},{"expect":"css:[role=tab][aria-selected=true]","text":"Voice"},{"expect":"role:tab","count":5},{"eval":"document.documentElement.scrollWidth<=document.documentElement.clientWidth","equals":true},{"shot":"sections"}]'
+yv drive settings --viewport mobile --steps '[{"click":"role:tab:Hosts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Hosts"},{"eval":"location.hash","equals":"#/hosts"},{"click":"role:tab:Accounts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Accounts"},{"eval":"location.hash","equals":"#/subscriptions"},{"click":"role:tab:iPhone"},{"expect":"css:[role=tab][aria-selected=true]","text":"iPhone"},{"eval":"location.hash","equals":"#/settings/phone"},{"click":"role:tab:Voice"},{"expect":"css:[role=tab][aria-selected=true]","text":"Voice"},{"eval":"location.hash","equals":"#/settings/voice"},{"reload":true},{"expect":"css:[role=tab][aria-selected=true]","text":"Voice"},{"expect":"role:tab","count":5},{"eval":"document.documentElement.scrollWidth<=document.documentElement.clientWidth","equals":true},{"shot":"sections"}]'
+yv drive settings --viewport desktop --steps '[{"eval":"(location.hash = \"#/settings/connectors\", true)","equals":true},{"expect":"role:heading:Connectors"},{"expect":{"css":".nav-row.active","hasText":"Connectors"}}]'
+```
+
 ### hide-this-mac
 
 Turning This Mac (here `iso-host`) off removes its chip from the bottom bar and
@@ -82,6 +96,16 @@ The usage bar reads only shown hosts; the Accounts tab keeps all accounts discov
 ```sh
 yv drive 'hosts' --viewport desktop --steps '[{"expect":"role:button:Claude · Default usage","text":"47%"},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"click":"role:switch:Show iso-host in bottom bar"},{"expect":{"css":".usage-chip","hasText":"47%"},"count":0},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"shot":"usage-remote-only"},{"press":"Escape"},{"click":"role:switch:Show TEST-server in bottom bar"},{"expect":"css:.host-status-chip","count":0},{"expect":"css:.usage-bar","count":0},{"goto":"subscriptions"},{"expect":{"css":"[role=tab][aria-selected=true]"},"text":"Accounts"},{"expect":"role:group:Claude Code TEST-Work","text":"91% used"},{"expect":"role:group:Codex Default","text":"34%"}]'
 yv drive 'hosts' --viewport mobile --steps '[{"click":"role:switch:Show iso-host in bottom bar"},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"expect":{"css":".usage-chip","hasText":"47%"},"count":0},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"shot":"usage-remote-only"}]'
+```
+
+### sign-out-names-the-host
+
+Viewports: both
+A login that two hosts share has a **Sign out** per host in its menu, named
+after the host, and the second click asks before it signs out there.
+
+```sh
+yv drive subscriptions --steps '[{"click":"role:button:More for Codex Default"},{"expect":"role:menuitem:Sign out on TEST-server"},{"click":"role:menuitem:Sign out on TEST-server"},{"expect":"role:menuitem:Click again to sign out"},{"shot":"asks"}]'
 ```
 
 ### long-host-name

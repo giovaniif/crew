@@ -17,6 +17,7 @@ export {
   TEXT_LINE_LIMIT,
   tableView,
 } from "./filePreview";
+export { isPaste, keysyms, MODIFIERS } from "./keysyms";
 export {
   inMobileApp,
   mobileHost,
@@ -29,7 +30,10 @@ export {
   TESTFLIGHT_APP,
   testFlightLink,
 } from "./mobile";
+export { leave } from "./motion";
 export { plainLine } from "./plainLine";
+export { opensItself, previewHref, tunnelsOf } from "./preview";
+export { reserveScrollbars } from "./scrollbars";
 export { capitalize, gb, pct, tilde } from "./text";
 export { duration, hourOf } from "./time";
 export { useEscape } from "./useEscape";

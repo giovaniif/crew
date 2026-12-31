@@ -24,6 +24,7 @@ import {
 import { type Actions, accountsOn, branchKey, homeOn, hostName, hostOnline, modelsOn, type State, type UploadTarget } from "@/entities/yard";
 import { Composer, type ComposerDraft } from "@/features/composer";
 import { EngineNotice, LoginDialog } from "@/features/engine-login";
+import { GitHubNotice } from "@/features/github-login";
 import { BranchPicker, FolderPicker, HostPicker, PermissionPicker, RunPicker } from "@/features/session-setup";
 import type { UsageAccount } from "@/features/usage-meters";
 import { type Agent, type Attachment, type Engine, hostOf, type Permission, type SessionMeta } from "@/shared/api";
@@ -232,6 +233,7 @@ export function NewSession({
             recent={recent}
             dirs={state.dirs}
             listDirs={actions.listDirs}
+            createDir={actions.createDir}
             onChange={setCwd}
           />
           {isRepo && <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={startBase} onChange={setBase} />}
@@ -264,6 +266,7 @@ export function NewSession({
             onClose={() => setLoggingIn(false)}
           />
         )}
+        <GitHubNotice state={state} actions={actions} host={target} />
       </div>
     </div>
   );

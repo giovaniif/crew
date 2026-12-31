@@ -44,6 +44,8 @@ export function ServiceRow(props: RowProps) {
   const status = running ? null : broken ? "Not working" : pending ? "Connecting" : null;
   const where = connected ? whereText(service, accounts) : null;
   const offersConnect = !broken && !connected && !pending;
+  const onlyLinks = offersConnect && !flow && !targets.length && link?.kind === "open";
+  const about = [aboutOf(service), onlyLinks && "ChatGPT app"].filter(Boolean).join(" · ");
   return (
     <Row
       label={service.name}
@@ -51,7 +53,7 @@ export function ServiceRow(props: RowProps) {
       icon={<ServiceTile service={service} size="sm" />}
       title={service.name}
       openLabel={`Details of ${service.name}`}
-      detail={broken?.server.error ? <span className="bad">{shortError(broken.server.error)}</span> : aboutOf(service)}
+      detail={broken?.server.error ? <span className="bad">{shortError(broken.server.error)}</span> : about}
       onOpen={props.onOpen}
       below={
         (flow || asks.length > 0) && (
@@ -86,7 +88,7 @@ export function ServiceRow(props: RowProps) {
           Connect
         </button>
       )}
-      {offersConnect && !flow && !targets.length && link?.kind === "open" && (
+      {onlyLinks && (
         <a className="btn" href={link.url} target="_blank" rel="noreferrer" aria-label={`Connect ${service.name} on ChatGPT`}>
           Open <Icon d={OUT} size={11} />
         </a>

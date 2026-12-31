@@ -21,6 +21,7 @@ import {
 import { accountChoices, DEFAULT_ACCOUNT, ENGINE_NAME, loadHost } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, hostOnline, mcpAuthKey, mcpKey, type State } from "@/entities/yard";
 import { LoginDialog } from "@/features/engine-login";
+import { GitHubDialog, GitHubRow, githubSection } from "@/features/github-login";
 import { type Engine, hostOf, type SessionMeta } from "@/shared/api";
 import { Group, Icon, Page, PLUS, REFRESH, Row, SelectPicker } from "@/shared/ui";
 import type { Ask, Flow } from "../model/flow";
@@ -40,12 +41,17 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const engines = state.engines[host];
 
   const accounts = useMemo<ConnectorAccount[]>(() => {
-    const own = OWN.filter((engine) => engines?.[engine]?.installed !== false).flatMap((engine) =>
-      accountChoices(accountsOn(state, host), engine).map((a) => {
-        const login = a.id === DEFAULT_ACCOUNT ? engines?.[engine] : engines?.accounts?.[a.id];
-        return { engine, account: a.id, name: a.name, engineName: ENGINE_NAME[engine], signedOut: login?.loggedIn === false };
-      }),
+    const loginOf = (engine: Engine, account: string) => (account === DEFAULT_ACCOUNT ? engines?.[engine] : engines?.accounts?.[account])?.loggedIn;
+    const every = OWN.filter((engine) => engines?.[engine]?.installed !== false).flatMap((engine) =>
+      accountChoices(accountsOn(state, host), engine).map((a) => ({
+        engine,
+        account: a.id,
+        name: a.name,
+        engineName: ENGINE_NAME[engine],
+        signedOut: loginOf(engine, a.id) === false,
+      })),
     );
+    const own = every.some((a) => loginOf(a.engine, a.account) === true) ? every.filter((a) => !a.signedOut || a.account !== DEFAULT_ACCOUNT) : every;
     const held = HELD.filter((engine) => engines?.[engine]?.installed);
     return held.length
       ? [
@@ -90,11 +96,13 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
   const [login, setLogin] = useState<{ engine: Engine; account: string } | null>(null);
   const [flows, setFlows] = useState<Record<string, Flow>>({});
   useEffect(() => {
     setFlows({});
     setOpen(null);
+    setGithubOpen(false);
     setScope("all");
     setRecheck([]);
     setRefreshInventory(null);
@@ -228,7 +236,10 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     });
   const needs = checking ? [] : inSection("needs");
   const connected = checking ? [] : inSection("connected");
-  const available = checking || !online ? [] : inSection("available");
+  const github = checking ? null : githubSection(state, host, query);
+  const doublesGithub = (s: Service) => !!github && s.id === "github" && !flows[s.id] && !shown.some((a) => targetFor(s, a));
+  const available = checking || !online ? [] : inSection("available").filter((s) => !doublesGithub(s));
+  const githubRow = <GitHubRow state={state} actions={actions} host={host} onOpen={() => setGithubOpen(true)} />;
   const page = availablePage(available);
   const opened = open ? services.find((s) => s.id === open) : undefined;
   const outdated = (a: ConnectorAccount) => a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]?.error ?? "");
@@ -343,16 +354,22 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           Checking connectors…
         </p>
       )}
-      {connected.length > 0 && <Group title="Connected">{rows(connected)}</Group>}
-      {available.length > 0 && (
+      {(connected.length > 0 || github === "connected") && (
+        <Group title="Connected">
+          {github === "connected" && githubRow}
+          {rows(connected)}
+        </Group>
+      )}
+      {(available.length > 0 || github === "available") && (
         <Group
           title="Available"
           footer={page.more > 0 && `${page.more} more ${page.more === 1 ? "service is" : "services are"} not shown. Search to find one.`}
         >
+          {github === "available" && githubRow}
           {rows(page.shown)}
         </Group>
       )}
-      {query.trim() && !checking && !found.length && (
+      {query.trim() && !checking && !found.length && !github && (
         <div className="page-empty" role="status">
           <p>No connectors match your search.</p>
           <button type="button" className="btn-text" onClick={() => setQuery("")}>
@@ -397,6 +414,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           }}
         />
       )}
+      {githubOpen && <GitHubDialog key={host} state={state} actions={actions} host={host} onClose={() => setGithubOpen(false)} />}
       {login && (
         <LoginDialog
           key={`${login.engine}:${login.account}`}

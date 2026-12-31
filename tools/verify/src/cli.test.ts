@@ -125,6 +125,7 @@ describe("land gate scan", () => {
   test("the schema file, installers and signing are irreversible", () => {
     expect(codes([file("apps/daemon/src/sessions/infra/store.rs", "@@\n+x")])).toContain("irreversible");
     expect(codes([file("scripts/remote-install.sh", "@@\n+echo")])).toContain("irreversible");
+    expect(codes([file("apps/desktop/src-tauri/scripts/start-in-wsl.sh", "@@\n+echo")])).toContain("irreversible");
     expect(codes([file("Dockerfile", "@@\n+RUN x")])).toContain("irreversible");
     expect(codes([file(".env.local", "@@\n+A=1")])).toContain("irreversible");
   });
@@ -154,7 +155,7 @@ describe("land gate scan", () => {
     expect(tracked).toContain("apps/daemon/src/sessions/infra/store.rs");
     expect(tracked.filter((path) => BOUNDARY_FILES.test(path)).length).toBe(3);
     const bundle = gitOut(["ls-files", "apps/desktop/src-tauri/tauri.*.json"]).split("\n");
-    expect(bundle.length).toBe(2);
+    expect(bundle.length).toBe(3);
     for (const path of bundle) expect(codes([file(path, "@@\n+x")])).toContain("irreversible");
   });
   test("renames count by their old path too", () => {

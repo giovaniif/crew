@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import type { Actions, State } from "@/entities/yard";
-import { AnchoredPopover, ARCHIVE, AT, CHEVRON_DOWN, Icon, PLUS } from "@/shared/ui";
+import { AnchoredPopover, ARCHIVE, AT, CHEVRON_DOWN, Icon, IMPORT, PLUS } from "@/shared/ui";
 import { GROUP_MARK } from "./marks";
 
-export function NewSessionButton({ state, actions, mark }: { state: State; actions: Actions; mark?: "approval" | "working" | null }) {
+export function NewSessionButton({
+  state,
+  actions,
+  mark,
+  onImport,
+}: {
+  state: State;
+  actions: Actions;
+  mark?: "approval" | "working" | null;
+  onImport?(): void;
+}) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
@@ -69,6 +79,20 @@ export function NewSessionButton({ state, actions, mark }: { state: State; actio
               <Icon d={ARCHIVE} size={14} />
               Archived sessions
             </button>
+            {onImport && (
+              <button
+                type="button"
+                className="picker-item menu-item"
+                role="menuitem"
+                onClick={() => {
+                  close();
+                  onImport();
+                }}
+              >
+                <Icon d={IMPORT} size={14} />
+                Import sessions
+              </button>
+            )}
           </div>
         </AnchoredPopover>
       )}

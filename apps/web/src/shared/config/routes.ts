@@ -8,6 +8,8 @@ export type Route =
   | { page: "agentSessions"; id: string }
   | { page: "agentEdit"; id: string }
   | { page: "settings"; section?: "voice" | "phone" }
+  | { page: "computer" }
+  | { page: "preview"; port: number; path: string }
   | { page: "session"; id: string }
   | { page: "review"; id: string }
   | { page: "automations" }
@@ -15,6 +17,8 @@ export type Route =
   | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
   | { page: "approvals" }
   | { page: "automation"; host: string; id: string };
+
+export const inSettings = (route: Route) => route.page === "settings" || route.page === "hosts" || route.page === "subscriptions";
 
 export function routeHash(route: Route): string {
   switch (route.page) {
@@ -39,7 +43,11 @@ export function routeHash(route: Route): string {
     case "archivedSessions":
       return "#/sessions/archived";
     case "settings":
-      return `#/settings${route.section ? `/${route.section}` : ""}`;
+      return route.section ? `#/settings/${route.section}` : "#/settings";
+    case "preview":
+      return `#/preview/${route.port}${route.path}`;
+    case "computer":
+      return "#/computer";
     case "automations":
       return "#/automations";
     case "connectors":
@@ -108,6 +116,9 @@ export function parseHash(hash: string): Route {
   if (hash === "#/settings") return { page: "settings" };
   if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
   if (hash === "#/settings/phone") return { page: "settings", section: "phone" };
-  if (hash === "#/connectors") return { page: "connectors" };
+  if (hash === "#/computer") return { page: "computer" };
+  const preview = /^#\/preview\/(\d{4,5})(\/.*)?$/.exec(hash);
+  if (preview) return { page: "preview", port: Number(preview[1]), path: preview[2] ?? "/" };
+  if (hash === "#/connectors" || hash === "#/settings/connectors") return { page: "connectors" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
 }

@@ -5,6 +5,7 @@ export { ConfirmButton } from "./ConfirmButton";
 export { CopyBlock } from "./CopyBlock";
 export { COPY, CopyButton, copyText } from "./CopyButton";
 export { Dialog } from "./Dialog";
+export { HeaderMenu, HeaderMenuItem } from "./HeaderMenu";
 export { Icon } from "./Icon";
 export {
   APPROVE,
@@ -22,6 +23,7 @@ export {
   FILE,
   FOLDER,
   FOLDER_PLUS,
+  GAUGE,
   GEAR,
   IMPORT,
   LAPTOP,
@@ -36,18 +38,25 @@ export {
   PLAY,
   PLUG,
   PLUS,
+  PROCESSES,
   REFRESH,
   REPLY,
   RIGHT_PANEL,
+  SCREEN,
   SEARCH,
+  SERVER,
   SLACK_MARK,
+  SLIDERS,
   STOP,
+  SUBAGENTS,
+  TERMINAL,
   THREAD_ICON,
   TRASH,
+  TUNNEL,
   WAVES,
 } from "./icons";
+export { MenuAction } from "./MenuAction";
 export { DrawerContext, HistoryContext, MenuButton } from "./MenuButton";
-export { MenuAction, MoreMenu } from "./MoreMenu";
 export { Group, Page, Row, Segments, Tabs } from "./Page";
 export { Resizer } from "./Resizer";
 export { SelectPicker } from "./SelectPicker";

@@ -5,7 +5,7 @@ import { type Actions, hostName, type State } from "@/entities/yard";
 import { explainHostError, HOST_STATE_LABEL, hostState, routeLabel } from "@/features/host-status";
 import type { Host } from "@/shared/api";
 import { pct } from "@/shared/lib";
-import { MenuAction, MoreMenu, Row, Switch } from "@/shared/ui";
+import { HeaderMenu, MenuAction, Row, Switch } from "@/shared/ui";
 import { InstallLog } from "./InstallLog";
 import { PressureHistory } from "./PressureHistory";
 
@@ -48,7 +48,7 @@ function HostCard({ id, state, actions, wanted }: { id: string; state: State; ac
         >
           <span className={`host-state host-state-${status}`}>{HOST_STATE_LABEL[status]}</span>
           {entry && (
-            <MoreMenu label={`More for ${name}`}>
+            <HeaderMenu label={`More for ${name}`}>
               {(close) => (
                 <>
                   {entry.kind === "ssh" && host && !install?.running && (
@@ -74,7 +74,7 @@ function HostCard({ id, state, actions, wanted }: { id: string; state: State; ac
                   </MenuAction>
                 </>
               )}
-            </MoreMenu>
+            </HeaderMenu>
           )}
         </Row>
         {install && (install.running || !install.ok || status !== "ok") && <InstallLog install={install} machine={name} />}

@@ -30,12 +30,15 @@ COPY packages packages
 RUN cd packages/claude-sidecar && bun build --compile src/main.ts --outfile /out/yard-claude
 
 FROM node:24-${DEBIAN}-slim
-ARG CODEX_VERSION=0.164.0
+ARG CODEX_VERSION=0.180.0
 ARG CLAUDE_VERSION=2.1.325
+ARG PLAYWRIGHT_MCP_VERSION=0.0.88
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        bash ca-certificates curl git gnupg openssh-client procps tini \
+       chromium fonts-liberation fonts-noto-color-emoji adwaita-icon-theme \
+       tigervnc-standalone-server openbox tint2 pcmanfm xterm xdotool scrot \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
        -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -48,7 +51,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
 
-RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_VERSION}" \
+RUN install -d /etc/chromium/policies/managed \
+    && echo '{"PasswordManagerEnabled":false,"AutofillCreditCardEnabled":false,"BrowserSignin":0,"CommandLineFlagSecurityWarningsEnabled":false}' \
+       > /etc/chromium/policies/managed/crew.json
+
+RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_VERSION}" "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
     && npm cache clean --force
 
 RUN usermod -l yard -d /home/yard -m node \
@@ -63,6 +70,7 @@ ENV YARD_BIND=0.0.0.0 \
     YARD_KEEPER=off \
     YARD_WORKSPACE=/workspace \
     YARD_CODEX_SANDBOX=danger-full-access \
+    YARD_BROWSER_ARGS="--no-sandbox --disable-dev-shm-usage" \
     YARD_PORT=47717 \
     YARD_ROOT=/opt/crew \
     YARD_SIDECAR=/opt/crew/yard-claude \

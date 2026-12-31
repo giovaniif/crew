@@ -6,8 +6,8 @@ import { ROW_LABEL, RowMark, rowState, type sidebarLayout, type useSeen } from "
 import { type Actions, hostOnline, type State } from "@/entities/yard";
 import { approvalCount } from "@/features/approvals";
 import { hostOf } from "@/shared/api";
-import type { Route } from "@/shared/config";
-import { APPROVE, CLOCK, GEAR, Icon, IMPORT, PLUG, PLUS } from "@/shared/ui";
+import { inSettings, type Route } from "@/shared/config";
+import { APPROVE, CLOCK, GEAR, Icon, PLUG, PLUS, SCREEN } from "@/shared/ui";
 import { agentRowInfo } from "./AgentRow";
 import { RUNS_MARK } from "./marks";
 
@@ -17,7 +17,6 @@ export function SidebarRail({
   seen,
   layout,
   nativeMenu,
-  onImport,
   expand,
 }: {
   state: State;
@@ -25,13 +24,11 @@ export function SidebarRail({
   seen: ReturnType<typeof useSeen>;
   layout: ReturnType<typeof sidebarLayout>;
   nativeMenu: boolean;
-  onImport(): void;
   expand: ReactNode;
 }) {
   const { route } = state;
   const approvals = approvalCount(state.sessions, state.agents);
   const runsMark = runsAttention(Object.values(state.sessions).filter(hiddenFromSidebar));
-  const inSettings = route.page === "settings" || route.page === "hosts" || route.page === "subscriptions";
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
   const asksConnector = Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome));
   const listed = [...layout.pinned, ...layout.ungrouped, ...layout.groups.flatMap((g) => g.sessions)];
@@ -71,28 +68,6 @@ export function SidebarRail({
               </span>
             ) : undefined,
           )}
-        {place(
-          runsMark ? `Automations · ${RUNS_MARK[runsMark]}` : "Automations",
-          CLOCK,
-          { page: "automations" },
-          route.page === "automations" || route.page === "automation" || inRun,
-          runsMark ? dot(runsMark) : undefined,
-        )}
-        {place(
-          asksConnector ? "Connectors · A session asks for a connector" : "Connectors",
-          PLUG,
-          { page: "connectors" },
-          route.page === "connectors",
-          asksConnector ? dot("approval") : undefined,
-        )}
-        {!nativeMenu && (
-          <>
-            <button type="button" className="rail-item" aria-label="Import" title="Import" onClick={onImport}>
-              <Icon d={IMPORT} size={17} />
-            </button>
-            {place("Settings", GEAR, { page: "settings" }, inSettings)}
-          </>
-        )}
       </div>
       <div className="rail-list">
         {state.agents.length > 0 && (
@@ -151,6 +126,24 @@ export function SidebarRail({
             })}
           </div>
         )}
+      </div>
+      <div className="rail-foot">
+        {place(
+          runsMark ? `Automations · ${RUNS_MARK[runsMark]}` : "Automations",
+          CLOCK,
+          { page: "automations" },
+          route.page === "automations" || route.page === "automation" || inRun,
+          runsMark ? dot(runsMark) : undefined,
+        )}
+        {place(
+          asksConnector ? "Connectors · A session asks for a connector" : "Connectors",
+          PLUG,
+          { page: "connectors" },
+          route.page === "connectors",
+          asksConnector ? dot("approval") : undefined,
+        )}
+        {place("Computer", SCREEN, { page: "computer" }, route.page === "computer")}
+        {!nativeMenu && place("Settings", GEAR, { page: "settings" }, inSettings(route))}
       </div>
     </nav>
   );

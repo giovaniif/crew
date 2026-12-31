@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chipMeter, type SubscriptionSource, subscriptionRows } from "./rows";
+import { chipMeter, isConnected, type SubscriptionSource, subscriptionRows } from "./rows";
 
 const NOW = 1_800_000_000_000;
 const at = (ms: number) => Math.floor(ms / 1000);
@@ -45,5 +45,29 @@ describe("chipMeter", () => {
     const rows = subscriptionRows([work], NOW);
     expect(chip(rows)?.percent).toBe(20);
     expect(chip(rows, "TEST-Work")?.percent).toBe(91);
+  });
+});
+
+describe("isConnected", () => {
+  const shown = (s: SubscriptionSource) =>
+    subscriptionRows([s], NOW)
+      .filter(isConnected)
+      .map((r) => r.name);
+
+  test("leaves out harnesses nobody signed in to", () => {
+    const only: SubscriptionSource = { ...source(true), engines: { claude: { installed: true, loggedIn: true }, codex: { installed: true, loggedIn: false } } };
+    expect(shown(only)).toEqual(["Claude · Default"]);
+    expect(shown(source(false))).toEqual([]);
+  });
+
+  test("keeps a login not read yet, and an added account that needs sign-in", () => {
+    expect(shown(source(null))).toContain("Claude · Default");
+    const added: SubscriptionSource = {
+      ...source(true),
+      accounts: [{ id: "acct_work", engine: "claude", name: "Work" }] as SubscriptionSource["accounts"],
+      usage: { claude: claude(0.47), accounts: { acct_work: claude(0.2) } } as SubscriptionSource["usage"],
+      engines: { claude: { installed: true, loggedIn: true }, accounts: { acct_work: { installed: true, loggedIn: false } } },
+    };
+    expect(shown(added)).toContain("Claude · Work");
   });
 });

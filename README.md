@@ -26,6 +26,8 @@
 <p>
   <a href="https://github.com/giovaniif/crew/releases/latest/download/Crew.dmg"><b>Download for macOS</b></a>
   &nbsp;·&nbsp;
+  <a href="https://github.com/giovaniif/crew/releases/latest/download/Crew-Setup.exe"><b>Windows</b></a>
+  &nbsp;·&nbsp;
   <a href="https://testflight.apple.com/join/BygX29JY"><b>iOS TestFlight Beta</b></a>
   &nbsp;·&nbsp;
   <a href="docs/remote-hosts.md"><b>Run on a Server</b></a>
@@ -194,6 +196,10 @@ Crew drives the CLIs installed on each host using their own logins. Add multiple
    ```
 2. Download the signed & notarized **[Crew.dmg](https://github.com/giovaniif/crew/releases/latest/download/Crew.dmg)** and drag **Crew** to `/Applications`.
 3. Open Crew, pick a folder, and send your first task. Closing the window leaves `yardd` and your sessions running in the background; app updates install silently in place and keep running turns alive.
+
+### Windows App (10 and 11)
+
+Download and run **[Crew-Setup.exe](https://github.com/giovaniif/crew/releases/latest/download/Crew-Setup.exe)**, then choose where Crew runs: **This PC**, inside WSL, or **A server** you already have. See [docs/windows.md](docs/windows.md).
 
 ### 2. Add a Remote Linux Server (`x64` / `arm64`)
 

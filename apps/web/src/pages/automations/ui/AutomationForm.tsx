@@ -5,7 +5,7 @@ import { type Actions, branchKey, homeOn, hostName, hostOnline, modelsOn, type S
 import { ConnectorPicker } from "@/features/connector-picker";
 import { BranchPicker, FolderPicker, HostPicker, PermissionPicker, RunPicker } from "@/features/session-setup";
 import { type Automation, type AutomationWindow, hostOf, type Permission, type Schedule } from "@/shared/api";
-import { BackButton, Group, Icon, MenuAction, MoreMenu, Page, PLAY, Row, SelectPicker, Switch } from "@/shared/ui";
+import { BackButton, Group, HeaderMenu, Icon, MenuAction, Page, PLAY, Row, SelectPicker, Switch } from "@/shared/ui";
 import { useRunClock } from "../model/useRunClock";
 import { RunList } from "./RunList";
 
@@ -175,7 +175,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
               disabled={!hostOnline(state, host0)}
               onChange={(enabled) => void actions.saveAutomation(host0, { id: existing.id, enabled })}
             />
-            <MoreMenu label="More for this automation">
+            <HeaderMenu label="More for this automation">
               {() => (
                 <MenuAction
                   confirm="Click again to delete"
@@ -188,7 +188,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                   Delete automation
                 </MenuAction>
               )}
-            </MoreMenu>
+            </HeaderMenu>
           </>
         )
       }
@@ -239,6 +239,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
             recent={recent}
             dirs={state.dirs}
             listDirs={actions.listDirs}
+            createDir={actions.createDir}
             onChange={(f) => {
               setCwd(f);
               setBase("");

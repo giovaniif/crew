@@ -1,6 +1,6 @@
 # Connectors
 
-The Connectors page (`#/connectors`, the plug row in the sidebar's top nav)
+The Connectors page (`#/connectors`, the plug row at the foot of the sidebar)
 shows one row per service (Linear, Sentry, ...) across every engine account
 on the selected host, however many accounts and sources list it: claude.ai
 connectors, plugins, config files, project `.mcp.json`, for Codex ChatGPT
@@ -266,6 +266,20 @@ yv drive 'session:{{sid_skip}}' --viewport mobile --steps '[{"expect": "css:.con
 yv drive 'session:{{sid_skip}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "PostHog not connected. The agent was told."}, {"expect": "css:.connect", "count": 0}]'
 ```
 
+### github-says-it-connected
+
+Viewports: both
+Connecting GitHub moves its row from Available to Connected while the dialog
+is open. The dialog stays and says so, with the warning that git could not be
+set up (the fake gh has no user to name the commits after). Its menu
+disconnects it after a second click.
+
+```sh
+for vp in desktop mobile; do
+  yv drive connectors --viewport "$vp" --steps '[{"click":"role:button:Connect GitHub"},{"expect":"role:dialog:Connect GitHub","text":"AB12-CD34"},{"expect":{"css":"section","hasText":"Connected"},"text":"test-octo","timeout":20000},{"expect":"role:dialog:Connect GitHub","text":"GitHub is connected"},{"expect":"role:dialog:Connect GitHub","text":"git is not set up"},{"shot":"connected"},{"click":"role:button:Close"},{"expect":"role:dialog:Connect GitHub","count":0},{"eval":"(document.querySelector(\"[aria-label=\\\"GitHub actions\\\"]\").scrollIntoView({block:\"center\"}), true)","equals":true},{"wait":400},{"click":"role:button:GitHub actions"},{"expect":"role:menuitem:Change account"},{"click":"role:menuitem:Disconnect"},{"wait":600},{"click":"role:menuitem:Click again to disconnect"},{"expect":"role:button:Connect GitHub"}]'
+done
+```
+
 ### asked-for-on-the-page
 
 Viewports: desktop
@@ -278,7 +292,7 @@ agent goes on.
 
 ```sh
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-check the deploy [[tool request_connector {\"service\":\"Vercel\",\"reason\":\"To read the TEST-deploy logs.\"}]]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save sid_asked=sessionId
-yv drive connectors --viewport desktop --steps '[{"expect":"css:.sidebar-top [aria-label=\"A session asks for a connector\"]"},{"expect":{"css":".page-group:has(h2:text-is(\"Needs you\")) .service-line","hasText":"Vercel"},"text":"Asked for by"},{"expect":{"css":".service-line","hasText":"Vercel"},"text":"TEST-check the deploy"},{"shot":"asked-for"},{"click":"role:button:Connect Vercel"},{"click":{"css":".cx-flow label","hasText":"Codex"}},{"click":{"css":".cx-flow label","hasText":"OpenCode · Grok · Gemini"}},{"click":"role:button:Continue"},{"expect":"role:link:Open the sign-in page"},{"fill":"label:Address of the page that did not load","value":"http://localhost:39996/callback?code=TEST"},{"click":"role:button:Finish"},{"expect":{"css":".service-line","hasText":"Vercel"},"text":"Running sessions have it now"},{"expect":"css:.service-line:has-text(\"Vercel\") .service-ask","count":0},{"expect":"css:.sidebar-top [aria-label=\"A session asks for a connector\"]","count":0},{"shot":"answered-from-the-page"}]'
+yv drive connectors --viewport desktop --steps '[{"expect":"css:.sidebar-foot [aria-label=\"A session asks for a connector\"]"},{"expect":{"css":".page-group:has(h2:text-is(\"Needs you\")) .service-line","hasText":"Vercel"},"text":"Asked for by"},{"expect":{"css":".service-line","hasText":"Vercel"},"text":"TEST-check the deploy"},{"shot":"asked-for"},{"click":"role:button:Connect Vercel"},{"click":{"css":".cx-flow label","hasText":"Codex"}},{"click":{"css":".cx-flow label","hasText":"OpenCode · Grok · Gemini"}},{"click":"role:button:Continue"},{"expect":"role:link:Open the sign-in page"},{"fill":"label:Address of the page that did not load","value":"http://localhost:39996/callback?code=TEST"},{"click":"role:button:Finish"},{"expect":{"css":".service-line","hasText":"Vercel"},"text":"Running sessions have it now"},{"expect":"css:.service-line:has-text(\"Vercel\") .service-ask","count":0},{"expect":"css:.sidebar-foot [aria-label=\"A session asks for a connector\"]","count":0},{"shot":"answered-from-the-page"}]'
 yv drive 'session:{{sid_asked}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "Vercel connected"}, {"expect": "css:.thread", "text": "Echo: Vercel is connected now."}]'
 ```
 

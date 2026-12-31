@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { connectorOn, displayName, knownFor, pickableConnectors, ServiceTile, shortError, toggleConnector } from "@/entities/connector";
+import { COMPUTER_SERVER, connectorOn, displayName, knownFor, pickableConnectors, ServiceTile, shortError, toggleConnector } from "@/entities/connector";
 import { type Actions, hostOnline, mcpKey, type State } from "@/entities/yard";
 import type { ConnectorEngine, Engine } from "@/shared/api";
-import { Group, Row, Switch } from "@/shared/ui";
+import { Group, Icon, Row, SCREEN, Switch } from "@/shared/ui";
 
+const COMPUTER = { name: "Computer", via: "This host's screen and browser, with your sign-ins" };
 const OWN_ENGINES: Engine[] = ["claude", "codex"];
 const FILTER_FROM = 8;
 
@@ -36,14 +37,16 @@ export function ConnectorPicker({
     if (online && !status) actions.mcpStatus(host, listEngine, listAccount);
   }, [online, host, listEngine, listAccount, !!status]);
 
-  const names = pickableConnectors(status?.servers, value);
+  const computer = state.engines[host]?.computer;
+  const listed = pickableConnectors(status?.servers, value);
+  const names = status?.servers && computer?.missing.length === 0 && !listed.includes(COMPUTER_SERVER) ? [COMPUTER_SERVER, ...listed] : listed;
   const rows = names.map((name) => {
     const server = status?.servers?.find((s) => s.name === name);
     return {
       id: name,
       on: connectorOn(value, name),
       brand: server && knownFor(server)?.brand,
-      ...(server ? displayName(server) : { name, via: "No longer listed" }),
+      ...(name === COMPUTER_SERVER ? COMPUTER : server ? displayName(server) : { name, via: "No longer listed" }),
     };
   });
   const on = rows.filter((row) => row.on).length;
@@ -75,14 +78,19 @@ export function ConnectorPicker({
           Manage
         </button>
       }
-      footer={value === null && names.length > 0 ? `${who} gets every connector but Metabase until you change one here.` : undefined}
+      footer={value === null && names.length > 0 ? `${who} gets every connector but Metabase and the computer until you change one here.` : undefined}
     >
       {names.length > FILTER_FROM && (
         <input className="field" type="search" aria-label="Filter connectors" placeholder="Filter" value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
       {note && <p className="page-row muted">{note}</p>}
       {shown.map((row) => (
-        <Row key={row.id} icon={<ServiceTile service={row} size="sm" />} title={row.name} detail={row.via}>
+        <Row
+          key={row.id}
+          icon={row.id === COMPUTER_SERVER ? <Icon d={SCREEN} size={18} /> : <ServiceTile service={row} size="sm" />}
+          title={row.name}
+          detail={row.via}
+        >
           <Switch label={`${who} may use ${row.name}`} on={row.on} onChange={() => onChange(toggleConnector(value, names, row.id))} />
         </Row>
       ))}

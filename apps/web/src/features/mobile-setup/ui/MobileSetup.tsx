@@ -6,8 +6,11 @@ import { CopyButton, Group, Icon, PHONE, Row, SelectPicker } from "@/shared/ui";
 
 const TYPED = "yard.mobileHost";
 
+export const needsPhoneSetup = (mobile: MobileStatus, hostMobile: Record<string, MobileStatus>) =>
+  !mobile.configured && !Object.values(hostMobile).some((m) => m?.configured) && !inMobileApp();
+
 export function MobileSetupButton({ mobile, hostMobile, open }: { mobile: MobileStatus; hostMobile: Record<string, MobileStatus>; open(): void }) {
-  if (mobile.configured || Object.values(hostMobile).some((m) => m?.configured) || inMobileApp()) return null;
+  if (!needsPhoneSetup(mobile, hostMobile)) return null;
   return (
     <button type="button" className="btn-icon mobile-setup-button" aria-label="Set up iPhone app" title="Set up iPhone app" onClick={open}>
       <Icon d={PHONE} size={16} />

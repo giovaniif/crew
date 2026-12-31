@@ -40,16 +40,14 @@ yv drive subscriptions --steps '[{"expect":"role:group:Claude Code Default","tex
 ### usage-chip-skips-signed-out-account
 
 Viewports: both
-An account that needs sign-in shows **Sign in** on its usage chip, no
-percent, matching its card's "Sign in to see usage". The fake Claude reports
-47% when it starts, even logged out, like a real account whose last report
-outlived its sign-in. Until 2026-11-21 the trigger read "47% used" while the
-popover had no number to show. Keep it before the recipes that log Claude
-Code in: after them 47% is right.
+The bottom bar lists what the user is signed in to: a harness that is only
+installed has no chip, even when a report outlived its sign-in (the fake Claude
+reports 47% when it starts, logged out or not). An added account that needs
+sign-in keeps its chip, with **Sign in** (`usage/`). Keep it before the
+recipes that log Claude Code in: after them the chip is there.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"wait":2000},{"expect":"role:button:Claude · Default usage","text":"Sign in"},{"eval":"!document.querySelector(\".usage-chip[aria-label=\u0027Claude · Default usage\u0027]\").textContent.includes(\"%\")","equals":true},{"click":"role:button:Claude · Default usage"},{"expect":"css:.usage-popover","text":"Sign in to see usage"},{"shot":"usage-signed-out"}]'
-yv drive new --viewport mobile --steps '[{"wait":2000},{"expect":"role:button:Claude · Default usage","text":"Sign in"},{"click":"role:button:Claude · Default usage"},{"expect":"css:.usage-popover","text":"Sign in to see usage"},{"shot":"usage-signed-out"}]'
+yv drive new --steps '[{"wait":2000},{"expect":"css:.host-status-chip"},{"expect":"role:button:Claude · Default usage","count":0},{"expect":"role:button:Codex · Default usage","count":0},{"shot":"usage-signed-out"}]'
 ```
 
 ### new-session-log-in-fits
@@ -170,6 +168,22 @@ until the fake's server finishes, 2.5 s later.
 
 ```sh
 yv drive subscriptions --viewport desktop --steps '[{"click":"role:button:Add provider to OpenCode Default"},{"click":{"css":".provider-row","hasText":"Fake Sign-in"}},{"click":"role:button:Device code"},{"expect":"role:dialog","text":"FAKE-4321"},{"expect":"role:dialog","text":"OpenCode can use the provider","timeout":15000}]'
+```
+
+### sign-out
+
+Viewports: both
+Accounts signs a login out from its menu after a second click, the default one
+too, and keeps it listed with **Sign in**. Signs back in after each.
+
+```sh
+for vp in desktop mobile; do
+  yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+  yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
+  yv drive subscriptions --viewport "$vp" --steps '[{"click":"role:button:More for Claude Code Default"},{"click":"role:menuitem:Sign out"},{"expect":"role:menuitem:Click again to sign out"},{"wait":600},{"click":"role:menuitem:Click again to sign out"},{"expect":"role:group:Claude Code Default","text":"Needs sign-in"},{"expect":"role:button:Sign in to Claude Code Default"},{"expect":"role:button:More for Claude Code Default","count":0},{"shot":"signed-out"}]'
+done
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
 ```
 
 ## Gotchas
