@@ -260,7 +260,7 @@ export function WorkPane({
       {file && tab === "file" && (
         <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />
       )}
-      {shown && computerNonce > 0 && tab === "computer" && <ComputerView state={state} />}
+      {shown && computerNonce > 0 && tab === "computer" && <ComputerView state={state} host={hostOf(meta)} />}
       {shown && artifact && tab === "artifact" && (
         <ArtifactView
           key={artifact.id}

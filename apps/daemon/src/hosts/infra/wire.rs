@@ -9,21 +9,24 @@ use std::task::{Context as Cx, Poll};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, ensure, Context, Result};
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{Sink, SinkExt, Stream, StreamExt};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::{TcpStream, UnixStream};
 use tokio::process::{Child, Command};
 use tokio::time::{Interval, MissedTickBehavior};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::handshake::client::Request;
+use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
-use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_tungstenite::{client_async_tls_with_config, MaybeTlsStream, WebSocketStream};
 
-use crate::hosts::domain::address::packed;
+use crate::hosts::domain::address::{computer_screen, packed};
 use crate::hosts::domain::proxy::Proxy;
 use crate::hosts::domain::pulse::{Beat, Pulse};
 use crate::platform::packed::Unpacker;
+use crate::platform::web_origins::APP_ORIGIN;
 
 pub const TIMED_OUT: &str = "timed out";
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -118,6 +121,54 @@ fn wall() -> Duration {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
 }
 
+type Link = WebSocketStream<MaybeTlsStream<Counted>>;
+
+async fn link(request: Request, proxy: Option<&Proxy>, limit: usize) -> Result<(Link, Arc<AtomicU64>)> {
+    crate::platform::tls::crypto();
+    let uri = request.uri();
+    let host = uri.host().context("the address needs a host")?.trim_matches(['[', ']']).to_string();
+    let port = uri.port_u16().unwrap_or(if uri.scheme_str() == Some("wss") { 443 } else { 80 });
+    let read = Arc::new(AtomicU64::new(0));
+    let counted = match proxy {
+        Some(proxy) => {
+            let command = proxy.command_for(&host, port).context("the SSH proxy cannot reach this address")?;
+            let (socket, child) = through(&command)?;
+            Counted { socket: Box::new(socket), read: read.clone(), _proxy: Some(child) }
+        }
+        None => {
+            let socket = TcpStream::connect((host.as_str(), port)).await?;
+            socket.set_nodelay(true)?;
+            Counted { socket: Box::new(socket), read: read.clone(), _proxy: None }
+        }
+    };
+    let config = WebSocketConfig { max_message_size: Some(limit), max_frame_size: Some(limit), ..Default::default() };
+    let (ws, _) = client_async_tls_with_config(request, counted, Some(config), None).await?;
+    Ok((ws, read))
+}
+
+pub trait Screen: Stream<Item = Result<Message, WsError>> + Sink<Message, Error = WsError> + Send + Unpin {}
+impl<T: Stream<Item = Result<Message, WsError>> + Sink<Message, Error = WsError> + Send + Unpin> Screen for T {}
+
+pub async fn open_screen(url: &str, yard: Option<&str>, proxy: Option<&Proxy>, control: bool, limit: usize) -> Result<impl Screen> {
+    let straight = Box::pin(screen_at(url, yard, None, control, limit));
+    let opened = async {
+        match proxy {
+            Some(_) => first_to_open(straight, Box::pin(screen_at(url, yard, proxy, control, limit))).await,
+            None => straight.await,
+        }
+    };
+    tokio::time::timeout(CONNECT_TIMEOUT, opened).await.context(TIMED_OUT)?
+}
+
+async fn screen_at(url: &str, yard: Option<&str>, proxy: Option<&Proxy>, control: bool, limit: usize) -> Result<Link> {
+    if yard.is_some() {
+        Wire::reach(url, yard, proxy, limit).await?;
+    }
+    let mut request = computer_screen(url, control)?.into_client_request()?;
+    request.headers_mut().insert("origin", HeaderValue::from_static(APP_ORIGIN));
+    Ok(link(request, proxy, limit).await?.0)
+}
+
 impl Wire {
     pub async fn open(url: &str, yard: Option<&str>, proxy: Option<&Proxy>, limit: usize) -> Result<Wire> {
         let straight = Box::pin(Wire::reach(url, yard, None, limit));
@@ -139,26 +190,7 @@ impl Wire {
     }
 
     async fn dial(url: &str, proxy: Option<&Proxy>, limit: usize) -> Result<Wire> {
-        crate::platform::tls::crypto();
-        let request = packed(url).into_client_request()?;
-        let uri = request.uri();
-        let host = uri.host().context("the address needs a host")?.trim_matches(['[', ']']).to_string();
-        let port = uri.port_u16().unwrap_or(if uri.scheme_str() == Some("wss") { 443 } else { 80 });
-        let read = Arc::new(AtomicU64::new(0));
-        let counted = match proxy {
-            Some(proxy) => {
-                let command = proxy.command_for(&host, port).context("the SSH proxy cannot reach this address")?;
-                let (socket, child) = through(&command)?;
-                Counted { socket: Box::new(socket), read: read.clone(), _proxy: Some(child) }
-            }
-            None => {
-                let socket = TcpStream::connect((host.as_str(), port)).await?;
-                socket.set_nodelay(true)?;
-                Counted { socket: Box::new(socket), read: read.clone(), _proxy: None }
-            }
-        };
-        let config = WebSocketConfig { max_message_size: Some(limit), max_frame_size: Some(limit), ..Default::default() };
-        let (ws, _) = client_async_tls_with_config(request, counted, Some(config), None).await?;
+        let (ws, read) = link(packed(url).into_client_request()?, proxy, limit).await?;
         let mut tick = tokio::time::interval(TICK);
         tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
         Ok(Wire { ws, first: None, unpacker: Unpacker::new(limit), read, started: Instant::now(), pulse: Pulse::new(wall()), tick, silent: false })
