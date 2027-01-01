@@ -21,13 +21,16 @@ fn setup(engine: &str, account: Option<&Path>) -> Option<Command> {
     let how: &[&str] = match engine {
         "claude" => &["--agent", "claude", "--auto-patch"],
         "codex" => &["--codex"],
-        "opencode" => &["--opencode", "--auto-patch"],
+        "opencode" => &["--opencode"],
         "gemini" => &["--gemini", "--auto-patch"],
         "antigravity" => &["--agent", "antigravity", "--auto-patch"],
         _ => return None,
     };
     let mut cmd = Command::new("rtk");
     cmd.args(["init", "-g"]).args(how).env("RTK_TELEMETRY_DISABLED", "1");
+    if engine == "opencode" {
+        cmd.env(env_var("claude"), records().join("opencode-setup"));
+    }
     match (engine, account) {
         ("gemini", Some(dir)) => {
             cmd.env("HOME", dir);
@@ -174,6 +177,9 @@ mod tests {
         assert_eq!(plan("codex", Some(dir)), (vec!["init".into(), "-g".into(), "--codex".into()], vec![("CODEX_HOME".into(), "/a".into())]));
         assert_eq!(plan("gemini", Some(dir)).1, [("HOME".into(), "/a".into())]);
         assert!(plan("antigravity", None).1.is_empty());
+        let (args, env) = plan("opencode", None);
+        assert!(!args.contains(&"--auto-patch".to_string()));
+        assert!(env.iter().any(|(k, v)| k == "CLAUDE_CONFIG_DIR" && v.ends_with("opencode-setup")), "{env:?}");
         assert!(setup("grok", None).is_none());
     }
 }

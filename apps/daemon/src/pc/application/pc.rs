@@ -101,18 +101,33 @@ async fn open(app: &App, tool: &str, init: &Value) -> Result<(Upstream, Reply)> 
     Ok((up, reply))
 }
 
+fn own_initialize() -> Value {
+    let info = json!({ "name": "crew", "version": env!("CARGO_PKG_VERSION") });
+    json!({ "jsonrpc": "2.0", "id": "crew-reopen", "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": info } })
+}
+
+fn initialized() -> Value {
+    json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })
+}
+
 async fn forward(app: &App, sid: &str, tool: &str, msg: &Value) -> Result<Vec<Value>> {
     let reply = if msg["method"] == "initialize" {
         let (up, reply) = open(app, tool, msg).await?;
         app.pc.keep(sid, tool, up);
         reply
     } else {
-        let up = app.pc.upstream(sid, tool);
+        let mut up = app.pc.upstream(sid, tool);
+        if up.init.is_none() {
+            let (fresh, _) = open(app, tool, &own_initialize()).await?;
+            call(app, tool, &fresh, &initialized()).await?;
+            app.pc.keep(sid, tool, fresh);
+            up = app.pc.upstream(sid, tool);
+        }
         let mut reply = call(app, tool, &up, msg).await?;
         if reply.status == 404 && up.session.is_some() {
             if let Some(init) = &up.init {
                 let (fresh, _) = open(app, tool, init).await?;
-                call(app, tool, &fresh, &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await?;
+                call(app, tool, &fresh, &initialized()).await?;
                 reply = call(app, tool, &fresh, msg).await?;
                 app.pc.keep(sid, tool, fresh);
             }

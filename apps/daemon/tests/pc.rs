@@ -101,3 +101,37 @@ async fn a_claude_session_is_started_with_the_tools_on_the_pc() {
     pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "messages": [reply] })).await;
     assert!(answered.await.unwrap().starts_with("HTTP/1.1 200"));
 }
+
+#[tokio::test]
+async fn a_tool_on_the_pc_is_reopened_after_yardd_restarts() {
+    let sb = Sandbox::new("pc-restart");
+    let daemon = sb.start();
+    let mut pc = Client::page(daemon.port).await;
+    pc.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
+    let sid = pc.create(&sb.folder("repo"), "one", json!({})).await;
+    pc.wait_turn_done(&sid, 0).await;
+    let key = servers(&sb)[0]["env"]["YARD_CONNECTOR_KEY"].as_str().unwrap().to_string();
+    drop(pc);
+    daemon.stop();
+
+    let daemon = sb.start();
+    let mut pc = Client::page(daemon.port).await;
+    pc.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let answered = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/list" }));
+
+    let opening = pc.wait_for("the reopening", |m| m["op"] == "pc.call").await;
+    assert_eq!(opening["body"]["method"], "initialize", "{opening}");
+    let welcome = json!({ "jsonrpc": "2.0", "id": "crew-reopen", "result": { "protocolVersion": "2025-06-18" } });
+    let from = pc.mark();
+    pc.send(json!({ "op": "pc.reply", "id": opening["id"], "status": 200, "session": "fresh", "messages": [welcome] })).await;
+    let note = pc.wait_after(from, "the note", |m| m["op"] == "pc.call").await;
+    assert_eq!(note["body"]["method"], "notifications/initialized");
+    let from = pc.mark();
+    pc.send(json!({ "op": "pc.reply", "id": note["id"], "status": 202, "messages": [] })).await;
+    let call = pc.wait_after(from, "the call", |m| m["op"] == "pc.call").await;
+    assert_eq!((&call["session"], &call["body"]["method"]), (&json!("fresh"), &json!("tools/list")));
+    let reply = json!({ "jsonrpc": "2.0", "id": 7, "result": { "tools": [] } });
+    pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "messages": [reply] })).await;
+    assert!(answered.await.unwrap().starts_with("HTTP/1.1 200"));
+}

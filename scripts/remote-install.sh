@@ -75,6 +75,10 @@ login_path="$("$user_shell" -ilc 'printf "\n__PATH__%s\n" "$PATH"' </dev/null 2>
 [ -n "$login_path" ] || login_path="$PATH"
 login_path="$HOME/.local/bin:$login_path"
 
+if [ -z "${CREW_RTK:-}" ] && grep -qx 'Environment=CREW_RTK=off' "$HOME/.config/systemd/user/yardd.service" 2>/dev/null; then
+  CREW_RTK=off
+fi
+
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${CREW_NO_SYSTEMD:-}" ] && systemctl --user show-environment >/dev/null 2>&1; then
   unit="$HOME/.config/systemd/user/yardd.service"
