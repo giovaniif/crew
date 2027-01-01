@@ -165,7 +165,6 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     };
     app.accounts.check(engine, account)?;
     let new_sid = app.insert_session(engine, model, effort, &source.cwd, &source.title, worktree, true, account, None, None)?;
-    ensure_idle(&app.meta(sid).context("no such session")?)?;
     app.cancel_claude_resume(sid, false);
     app.update_meta(&new_sid, |m| {
         m.parent = Some(sid.to_string());
@@ -187,6 +186,7 @@ pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
         bail!("unknown engine {engine}");
     }
     let account = msg["account"].as_str().filter(|s| !s.is_empty()).unwrap_or(crate::shared::account::DEFAULT);
+    anyhow::ensure!(!crate::shared::private_ids::internal(sid), "that engine thread is private to yardd");
     let source = app.meta(sid).context("no such session")?;
     if source.agent.is_some() || source.automation.is_some() || source.task.is_some() || source.kind.is_some() {
         bail!("this session keeps its engine: use Handover instead");
@@ -215,6 +215,7 @@ pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
     } else {
         None
     };
+    ensure_idle(&app.meta(sid).context("no such session")?)?;
     app.cancel_claude_resume(sid, false);
     crate::agents::drop_engine(app, sid, &source.engine).await;
     app.forget_engine_ref(sid);

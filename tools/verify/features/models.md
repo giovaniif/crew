@@ -203,12 +203,12 @@ yv state --expect '{"sessions":[{"engine":"claude","title":"[edit] TEST-fix the 
 
 ### switch-waits-for-the-turn
 
-While a turn is running or waiting for approval, picking another engine's model
+While a turn is waiting for approval, picking another engine's model
 says to stop it first and changes nothing.
 
 ```sh
 yv drive 'session:{{sid_cmd}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"Haiku 5.5","exact":true}},{"expect":"css:.run-panel","text":"Stop the running turn to switch."},{"shot":"blocked"},{"press":"Escape"}]'
-yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","engine":"codex"}]}'
+yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","engine":"codex","model":"fake-fast"}]}'
 ```
 
 ### hand-off-notes-link-both-sessions
