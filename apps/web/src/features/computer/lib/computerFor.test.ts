@@ -12,7 +12,9 @@ test("a conversation offers the computer only where its agent may use it", () =>
   expect(computerFor(meta, state)).toBe(true);
   expect(computerFor(meta, state, mate(["crew-computer"]))).toBe(true);
   expect(computerFor(meta, state, mate(null))).toBe(false);
-  expect(computerFor({ ...meta, host: "h1" } as SessionMeta, state)).toBe(false);
+  const away = { ...meta, host: "h1" } as SessionMeta;
+  expect(computerFor(away, state)).toBe(false);
+  expect(computerFor(away, { ...withComputer(["Xvnc"]), engines: { h1: { computer: { missing: [] } } } })).toBe(true);
   expect(computerFor({ ...meta, slackAccess: { id: "U1" } }, state)).toBe(false);
   expect(computerFor(meta, withComputer(["Xvnc"]))).toBe(false);
 });

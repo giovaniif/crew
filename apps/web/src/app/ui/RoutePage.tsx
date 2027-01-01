@@ -118,7 +118,7 @@ export function RoutePage({
         />
       )}
       {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
-      {route.page === "computer" && <ComputerPage state={state} />}
+      {route.page === "computer" && <ComputerPage state={state} actions={actions} />}
       {route.page === "preview" && <PreviewPage key={route.port} state={state} actions={actions} port={route.port} path={route.path} />}
       {route.page === "automation" &&
         (route.id === "new" || state.automations[route.host]?.some((a) => a.id === route.id) ? (

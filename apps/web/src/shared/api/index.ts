@@ -21,6 +21,7 @@ export {
   type Changes,
   type ClaudeSessionList,
   type CodexLimit,
+  type ComputerInstallMsg,
   type ConnectorEngine,
   type Decision,
   type DesignAccount,

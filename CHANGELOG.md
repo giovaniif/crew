@@ -2,9 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
-## Unreleased
+## 0.40.1 (2027-01-01)
 
-- **Use tools on your PC from your server.** The Windows app has **Local Tools…** under the Crew icon by the clock: add an MCP server running on your PC, such as Figma desktop's, and your sessions can use it while Crew is open. See [docs/windows.md](docs/windows.md).
+- **Computer works from your Mac.** When a connected Linux host has a computer, **Computer** in the sidebar shows it, and you can take control from there. Before, the Mac app only looked at the Mac itself and listed programs to install. With several hosts, pick one at the top. Sessions on a host get their **Computer** tab in the Mac app too.
+- **Set up a host's computer in one click.** A Linux host without one offers **Set up**, which installs the desktop and a browser (Debian and Ubuntu, about 1.2 GB). If the host asks for a password, the page gives you one command to run there. Update Crew on the host first: **Settings → Hosts → … → Update Crew**.
+- With no Linux host, the page says it needs one and takes you to add a server.
+- The sidebar's **New session** button no longer has a white background.
 
 ## 0.40.0 (2026-12-31)
 
@@ -211,6 +214,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - Open Mermaid flowcharts, sequence diagrams, and statecharts as editable boards. Nested states and their transitions carry over.
 - Open Mermaid diagrams from the thread, edit their source beside the preview, and see the offending line when a diagram cannot render. Linked Mermaid files open in Canvas, and Pele renders large statecharts.
 - Architecture boards open fitted to the full diagram, including group frames. Board tool calls show a short summary with expandable JSON.
+- **Use tools on your PC from your server.** The Windows app has **Local Tools…** under the Crew icon by the clock: add an MCP server running on your PC, such as Figma desktop's, and your sessions can use it while Crew is open. See [docs/windows.md](docs/windows.md).
 
 ## 0.33.7 (2026-12-07)
 

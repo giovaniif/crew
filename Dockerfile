@@ -7,7 +7,7 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY apps/daemon apps/daemon
 COPY apps/desktop/src-tauri apps/desktop/src-tauri
-COPY scripts/remote-install.sh scripts/remote-install.sh
+COPY scripts/remote-install.sh scripts/install-computer.sh scripts/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release --locked -p yardd \

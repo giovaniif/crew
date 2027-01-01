@@ -16,7 +16,7 @@ pub mod pressure {
 }
 
 pub mod remote {
-    pub use super::application::remote::{add, install, remove, request, request_for, route, start, sync_pipes};
+    pub use super::application::remote::{add, install, remove, request, request_for, route, screen, start, sync_pipes};
     pub use super::domain::remote::{agent_ref, error_for, prefixed_agent};
     pub use super::infra::remote::{Pipe, Remotes};
 }

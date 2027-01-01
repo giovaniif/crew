@@ -2,7 +2,7 @@
   "agents": ["artifacts", "connectors", "design", "engines", "hosts", "notifications", "sessions", "slack"],
   "artifacts": ["sessions", "workspace"],
   "automations": ["connectors", "engines", "sessions", "workspace"],
-  "computer": ["agents", "connectors", "sessions"],
+  "computer": ["agents", "connectors", "hosts", "sessions"],
   "connectors": ["agents", "engines"],
   "design": ["artifacts", "engines", "sessions"],
   "engines": ["agents", "artifacts", "computer", "connectors", "design", "pc", "sessions", "workspace"],

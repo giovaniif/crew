@@ -490,6 +490,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       addHost: (input) => post({ op: "host.add", ...input }),
       removeHost: (hostId) => post({ op: "host.remove", hostId }),
       installHost: (hostId) => post({ op: "host.install", hostId }),
+      installComputer: (host) => post(onHost(host, { op: "computer.install" })),
+      checkHost: (host) => post(onHost(host, { op: "engines.status" })),
       saveAutomation,
       runAutomation,
       deleteAutomation: (host, id) => post(onHost(host, { op: "automation.delete", id })),
