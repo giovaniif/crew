@@ -193,7 +193,7 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
     let meta = app.meta(sid).context("no such session")?;
     let mut cmd = sidecar_command(app)?;
     let dir = app.accounts.config_dir("claude", &meta.account)?;
-    crate::engines::infra::rtk::ready("claude", dir.as_deref());
+    crate::engines::infra::rtk::ready("claude", dir.as_deref()).await;
     if let Some(dir) = dir {
         cmd.env(crate::engines::domain::accounts::env_var("claude"), dir);
     }

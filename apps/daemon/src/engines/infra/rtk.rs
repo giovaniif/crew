@@ -2,11 +2,16 @@ use std::{
     collections::HashSet,
     fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    sync::{LazyLock, Mutex},
+    process::Stdio,
+    sync::LazyLock,
+    time::Duration,
 };
 
+use tokio::{process::Command, sync::Mutex};
+
 use crate::engines::domain::accounts::env_var;
+
+const SETUP_WAIT: Duration = Duration::from_secs(20);
 
 static DONE: LazyLock<Mutex<HashSet<(String, Option<PathBuf>)>>> = LazyLock::new(Default::default);
 
@@ -30,7 +35,7 @@ fn setup(engine: &str, account: Option<&Path>) -> Option<Command> {
         }
         _ => {}
     }
-    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
     Some(cmd)
 }
 
@@ -51,24 +56,28 @@ fn share_plugin(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub fn ready(engine: &str, account: Option<&Path>) {
+pub async fn ready(engine: &str, account: Option<&Path>) {
     if std::env::var("CREW_RTK").is_ok_and(|v| v == "off") {
         return;
     }
-    let mut done = DONE.lock().unwrap();
-    if !done.insert((engine.to_string(), account.map(Path::to_path_buf))) {
+    let key = (engine.to_string(), account.map(Path::to_path_buf));
+    let mut done = DONE.lock().await;
+    if done.contains(&key) {
         return;
     }
     let Some(mut cmd) = setup(engine, account) else { return };
-    if !cmd.status().is_ok_and(|s| s.success()) {
+    let ran = tokio::time::timeout(SETUP_WAIT, cmd.status()).await;
+    if !matches!(ran, Ok(Ok(status)) if status.success()) {
         return;
     }
     if let (Some(dir), Some(home), "antigravity") = (account, std::env::var_os("HOME"), engine) {
         let plugin = Path::new("config").join("plugins").join("rtk");
         if let Err(e) = share_plugin(&Path::new(&home).join(".gemini").join(&plugin), &dir.join(&plugin)) {
             eprintln!("rtk for this Antigravity account: {e}");
+            return;
         }
     }
+    done.insert(key);
 }
 
 #[cfg(test)]
@@ -77,6 +86,7 @@ mod tests {
 
     fn plan(engine: &str, account: Option<&Path>) -> (Vec<String>, Vec<(String, String)>) {
         let cmd = setup(engine, account).unwrap();
+        let cmd = cmd.as_std();
         let text = |s: &std::ffi::OsStr| s.to_string_lossy().into_owned();
         let env = cmd.get_envs().filter(|(k, _)| *k != "RTK_TELEMETRY_DISABLED").filter_map(|(k, v)| Some((text(k), text(v?)))).collect();
         (cmd.get_args().map(text).collect(), env)

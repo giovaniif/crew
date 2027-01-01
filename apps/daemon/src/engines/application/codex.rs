@@ -45,7 +45,7 @@ impl Client {
     async fn start(app: Arc<App>, account: String) -> Result<Arc<Client>> {
         let mut cmd = Command::new("codex");
         let home = app.accounts.config_dir("codex", &account)?;
-        crate::engines::infra::rtk::ready("codex", home.as_deref());
+        crate::engines::infra::rtk::ready("codex", home.as_deref()).await;
         if let Some(home) = home {
             cmd.env(crate::engines::domain::accounts::env_var("codex"), home);
         }

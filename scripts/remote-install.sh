@@ -91,6 +91,7 @@ Environment=YARD_PORT=$port
 Environment=YARD_ROOT=$dest
 Environment=YARD_SIDECAR=$dest/bin/yard-claude
 Environment=RTK_TELEMETRY_DISABLED=1
+Environment=CREW_RTK=${CREW_RTK:-}
 Environment=PATH=$login_path
 Restart=on-failure
 RestartSec=3

@@ -2,7 +2,6 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use anyhow::{anyhow, bail, Result};
 use axum::{
-    body::Bytes,
     extract::{ConnectInfo, Query, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
@@ -139,7 +138,7 @@ pub async fn proxy(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Query(which): Query<Which>,
     headers: HeaderMap,
-    body: Bytes,
+    Json(msg): Json<Value>,
 ) -> Response {
     let refuse = |code: StatusCode, why: &str| (code, Json(json!({ "error": why }))).into_response();
     if !peer.ip().to_canonical().is_loopback() || headers.contains_key("origin") {
@@ -148,9 +147,6 @@ pub async fn proxy(
     let key = headers.get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");
     let Some(sid) = (!key.is_empty()).then(|| app.tools.session(key)).flatten() else {
         return refuse(StatusCode::UNAUTHORIZED, "unknown key");
-    };
-    let Ok(msg) = serde_json::from_slice::<Value>(&body) else {
-        return refuse(StatusCode::BAD_REQUEST, "expected JSON");
     };
     let answer = |messages: Vec<Value>| Json(json!({ "messages": messages })).into_response();
     if msg["crew"] == "close" {

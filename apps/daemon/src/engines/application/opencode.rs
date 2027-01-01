@@ -49,7 +49,6 @@ pub async fn configure_agent(app: &App, account: &str, cmd: &mut Command) -> Res
 }
 
 fn serve_command(app: &App, account: &str, port: u16, password: &str) -> Result<Command> {
-    crate::engines::infra::rtk::ready("opencode", None);
     let mut cmd = Command::new("sh");
     cmd.args(["-c", r#""$@" & pid=$!; read _; kill $pid 2>/dev/null; wait $pid"#, "sh", "opencode", "serve", "--hostname", "127.0.0.1", "--port"])
         .arg(port.to_string())
@@ -90,6 +89,7 @@ pub async fn load_models(app: &Arc<App>) -> Result<()> {
 async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
     let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let password = secret()?;
+    crate::engines::infra::rtk::ready("opencode", None).await;
     let mut child = serve_command(app, DEFAULT, port, &password)?.spawn().context("could not start `opencode serve`")?;
     let stdin = child.stdin.take().context("serve stdin")?;
     let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));
@@ -284,6 +284,7 @@ pub async fn start(app: &Arc<App>, account: &str) -> Result<()> {
     report(app, "opencode", account, "starting", json!({}));
     let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let password = secret()?;
+    crate::engines::infra::rtk::ready("opencode", None).await;
     let mut child = serve_command(app, account, port, &password)?.spawn().context("could not start `opencode serve`")?;
     let stdin = child.stdin.take().context("serve stdin")?;
     let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));

@@ -68,3 +68,36 @@ async fn a_session_reaches_a_tool_on_the_pc_through_the_open_page() {
     let gone = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 8, "method": "tools/list" })).await.unwrap();
     assert!(gone.contains("your PC is not connected"), "{gone}");
 }
+
+#[tokio::test]
+async fn a_claude_session_is_started_with_the_tools_on_the_pc() {
+    let sb = Sandbox::new("pc-claude");
+    let sidecar = sb.root.join("sidecar");
+    let fake = fake_bin().join("claude");
+    let script = format!("#!/bin/sh\nif [ $# -eq 0 ]; then exec cat >> \"$FAKE_CODEX_DIR/claude-start.jsonl\"; fi\nexec '{}' \"$@\"\n", fake.display());
+    std::fs::write(&sidecar, script).unwrap();
+    std::fs::set_permissions(&sidecar, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let daemon = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut pc = Client::page(daemon.port).await;
+    pc.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
+    let sid = pc.create(&sb.folder("repo"), "hello", json!({ "engine": "claude", "model": "fake-claude" })).await;
+    let begun = || {
+        let sent = std::fs::read_to_string(sb.fake_state().join("claude-start.jsonl")).unwrap_or_default();
+        sent.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find(|m| m["type"] == "start")
+    };
+    let deadline = std::time::Instant::now() + WAIT;
+    while begun().is_none() {
+        assert!(std::time::Instant::now() < deadline, "the sidecar of {sid} was never started");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let start = begun().unwrap();
+    let server = &start["computer"]["pc-figma"];
+    assert_eq!(server["env"]["YARD_CONNECTOR_URL"], format!("http://127.0.0.1:{}/pc-proxy?tool=figma", daemon.port), "{start}");
+    let key = server["env"]["YARD_CONNECTOR_KEY"].as_str().unwrap();
+
+    let answered = ask(daemon.port, key, json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }));
+    let call = pc.wait_for("the call", |m| m["op"] == "pc.call").await;
+    let reply = json!({ "jsonrpc": "2.0", "id": 1, "result": { "tools": [] } });
+    pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "messages": [reply] })).await;
+    assert!(answered.await.unwrap().starts_with("HTTP/1.1 200"));
+}
