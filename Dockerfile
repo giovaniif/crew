@@ -75,7 +75,6 @@ RUN usermod -l yard -d /home/yard -m node \
 COPY --from=yardd /usr/local/bin/yardd /usr/local/bin/yardd
 COPY --from=web /src/apps/web/dist /opt/crew/ui/dist
 COPY --from=web /out/yard-claude /opt/crew/yard-claude
-COPY --chmod=755 scripts/docker-start.sh /opt/crew/docker-start.sh
 
 ENV YARD_BIND=0.0.0.0 \
     YARD_KEEPER=off \
@@ -100,4 +99,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${YARD_PORT}/health" || exit 1
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["/opt/crew/docker-start.sh"]
+CMD ["yardd"]

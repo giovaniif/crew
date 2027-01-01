@@ -72,6 +72,7 @@ pub struct Client {
 impl Client {
     async fn start(app: Arc<App>, engine: String, account: String) -> Result<Arc<Client>> {
         let dir = app.accounts.config_dir(&engine, &account)?;
+        crate::engines::infra::rtk::ready(&engine, dir.as_deref());
         let mut cmd = agent_command(&engine, dir.as_deref())?;
         if engine == "opencode" {
             crate::engines::application::opencode::configure_agent(&app, &account, &mut cmd).await?;

@@ -5,7 +5,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - **Use tools on your PC from your server.** The Windows app has **Local Tools…** under the Crew icon by the clock: add an MCP server running on your PC, such as Figma desktop's, and your sessions can use it while Crew is open. See [docs/windows.md](docs/windows.md).
-- **rtk comes with Crew.** The Docker image, Crew's host installer and **This PC** on Windows install [rtk](https://github.com/rtk-ai/rtk) and set up Claude Code to use it, so command output takes fewer tokens. `CREW_RTK=off` leaves it out. See [docs/web.md](docs/web.md#rtk).
+- **rtk comes with Crew.** The Docker image, Crew's host installer and **This PC** on Windows install [rtk](https://github.com/rtk-ai/rtk), and Crew sets up Claude Code, Codex, Antigravity, Gemini CLI and OpenCode to use it, extra accounts included, so command output takes fewer tokens. Grok is not supported by rtk. `CREW_RTK=off` leaves it out. See [docs/web.md](docs/web.md#rtk).
 
 ## 0.40.0 (2026-12-31)
 

@@ -49,6 +49,7 @@ pub async fn configure_agent(app: &App, account: &str, cmd: &mut Command) -> Res
 }
 
 fn serve_command(app: &App, account: &str, port: u16, password: &str) -> Result<Command> {
+    crate::engines::infra::rtk::ready("opencode", None);
     let mut cmd = Command::new("sh");
     cmd.args(["-c", r#""$@" & pid=$!; read _; kill $pid 2>/dev/null; wait $pid"#, "sh", "opencode", "serve", "--hostname", "127.0.0.1", "--port"])
         .arg(port.to_string())

@@ -149,13 +149,8 @@ install_rtk() {
     tar -xzf "$tmp/rtk.tar.gz" -C "$HOME/.local/bin" rtk
 }
 
-if [ "${CREW_RTK:-}" != off ] && PATH="$login_path" command -v claude >/dev/null; then
-  if PATH="$login_path" command -v rtk >/dev/null || install_rtk; then
-    RTK_TELEMETRY_DISABLED=1 PATH="$login_path" rtk init -g --agent claude --auto-patch </dev/null >/dev/null 2>&1 \
-      || echo "warning: rtk is installed but Claude Code was not set up to use it"
-  else
-    echo "warning: could not install rtk; Crew works without it"
-  fi
+if [ "${CREW_RTK:-}" != off ] && ! PATH="$login_path" command -v rtk >/dev/null; then
+  install_rtk || echo "warning: could not install rtk; Crew works without it"
 fi
 
 for engine in claude codex opencode grok gemini; do

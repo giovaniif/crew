@@ -60,9 +60,19 @@ A page that calls another port from the browser (`fetch("http://localhost:3000")
 
 ## rtk
 
-The image and the host installer include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked) and set Claude Code up to use it, so command output takes fewer tokens. It adds a hook to `~/.claude/settings.json` and a line to `~/.claude/CLAUDE.md`. Codex and other engines, and extra Claude accounts, are not set up. Commands show as `rtk git status`, and your own Claude permission rules have to match that form.
+The image and the host installer include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked), so command output takes fewer tokens. The first time Crew starts an engine, it runs `rtk init` for that engine and account:
 
-Set `CREW_RTK=off` so it is not set up. The Docker image still carries the binary, unused; the host installer does not download it. To remove it after it was set up, also run `rtk init -g --uninstall`.
+| Engine | What rtk adds |
+|---|---|
+| Claude Code | a hook that rewrites commands, and a note in `CLAUDE.md` |
+| Codex | a note in `AGENTS.md` asking the model to use `rtk`, and a hook that Codex runs only after you trust it (`codex`, then `/hooks`) |
+| Antigravity | a plugin with a hook and rules |
+| Gemini CLI, OpenCode | their hook or plugin |
+| Grok | nothing: rtk does not support it |
+
+Commands show as `rtk git status`, so your own permission rules and allowlists have to match that form.
+
+Set `CREW_RTK=off` to stop Crew setting it up. To remove what was added, run `rtk init -g --uninstall` with the engine's flag.
 
 ## With Docker Compose
 

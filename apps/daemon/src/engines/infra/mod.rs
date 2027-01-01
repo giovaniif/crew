@@ -7,4 +7,5 @@ pub mod keeper;
 pub mod kept;
 pub mod login;
 pub mod opencode;
+pub mod rtk;
 pub mod skills;

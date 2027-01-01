@@ -150,6 +150,7 @@ impl Daemon {
             .env("YARD_MIN_FREE_GB", "0")
             .env("YARD_TEST_IGNORE_LOAD", "1")
             .env("YARD_SESSION_NAMES", "off")
+            .env("CREW_RTK", "off")
             .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("CODEX_HOME")
             .env_remove("GROK_HOME")
