@@ -16,5 +16,6 @@
     "verify": { "engine": "claude", "model": "claude-opus-5-5", "effort": "high", "minutes": 40, "skill": ".agents/skills/verifier/SKILL.md" },
     "babysit": { "engine": "claude", "model": "claude-opus-5-5", "effort": "medium", "minutes": 40, "skill": ".agents/skills/babysit/SKILL.md" }
   },
+  "reviewPrs": { "$comment": "tools/verify/yv review-prs, every 2 minutes from crew-review-prs.timer: one advice comment on each pull request that is not the owner's. Not a Crew session: a claude process that can only read a copy of the pull request.", "engine": "claude", "model": "claude-opus-5-5", "effort": "high", "minutes": 20, "cubicWaitMinutes": 20 },
   "keepFinishedSessions": 0
 }

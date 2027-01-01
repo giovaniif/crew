@@ -69,6 +69,10 @@ function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg
   if (kind === "verify" || kind === "babysit") return null;
   const per = loadavg()[0] / cpus().length;
   if (per > cfg.budget.maxLoadPerCore) return `machine busy: load ${loadavg()[0].toFixed(1)} on ${cpus().length} cores`;
+  return budgetReason(engine, usage, cfg);
+}
+
+export function budgetReason(engine: string, usage: any, cfg: any): string | null {
   const b = cfg.budget[engine] ?? {};
   if (engine === "codex") {
     const p = usage.codex?.primary?.usedPercent;
@@ -84,6 +88,16 @@ function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg
     if (w != null && w * 100 > b.sevenDayMax) return `Claude weekly usage ${(w * 100).toFixed(0)}% is above ${b.sevenDayMax}%`;
   }
   return null;
+}
+
+export async function liveBudget(engine: string, cfg: any): Promise<string | null> {
+  if (existsSync(PAUSED())) return `loops are paused (${PAUSED()}); tools/verify/yv loop resume`;
+  const { ws } = await live(cfg.yardUrl);
+  try {
+    return budgetReason(engine, usageOf(ws), cfg);
+  } finally {
+    ws.close();
+  }
 }
 
 function unattended(started: string, budget: string): string {

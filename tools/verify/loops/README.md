@@ -38,6 +38,13 @@ Schedules are in the server's time zone (America/Sao_Paulo). yardd counts an
 interval from when it was saved, so patrol runs at the minute it was installed
 (installed 2026-11-16 16:38, so around :38), drifting a few seconds per run.
 
+`review-prs` is not a loop session: `crew-review-prs.timer` reviews contributors'
+pull requests every 2 minutes with a process that can only read
+([docs/VERIFICATION.md](../../../docs/VERIFICATION.md#reviews-of-contributors-prs)).
+`tools/verify/loops/install.sh --enable-review-prs` turns it on without touching
+the loops, `systemctl --user disable --now crew-review-prs.timer` turns it off,
+and `tools/verify/yv loop pause` holds it with the others.
+
 ## Install
 
 Run `install.sh` again after an update that moves `tools/verify`: the installed runner is a copy.

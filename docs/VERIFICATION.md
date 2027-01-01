@@ -19,6 +19,7 @@ Set up 2026-11-15.
 | CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
 | Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
 | Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It comments, approves the owner's low-risk PRs that have no open finding, and reads this file from `main` only |
+| Agent review | `tools/verify/yv review-prs`, `tools/verify/src/review-prs.ts` | every open PR that is not the owner's gets one advice comment after cubic finishes, updated after each push. See [Reviews of contributors' PRs](#reviews-of-contributors-prs) |
 
 ## State on 2026-11-15
 
@@ -68,6 +69,35 @@ real model.
    PR (closed, never re-proposed) or `merge` on one the gate blocked. Pings
    reach you as Crew notifications (`tools/verify/yv notify`), because GitHub does not notify you of comments
    from your own account, which the agents post as.
+
+## Reviews of contributors' PRs
+
+`crew-review-prs.timer` runs `tools/verify/yv review-prs` on the server every 2
+minutes. Looking costs no tokens. It picks open PRs that are not the owner's, a
+bot's, a draft or a release, and reviews each head commit once: when cubic's
+check has finished, or after 20 minutes without it. The review says what is
+wrong and which of cubic's findings hold. It is one comment, edited after a
+push. It never approves, and it is not a verifier verdict.
+
+The PRs come from forks of a public repository, and this server holds the
+owner's GitHub login, so the reviewer is not a Crew session:
+
+- It is a `claude --restricted --safe-mode` process with only `Read`, `Grep` and
+  `Glob`, confined to a temporary folder: no shell, no network tool, no
+  connectors, no hooks, no `CLAUDE.md` from the PR, no tokens in its environment.
+  `plan` mode was tried and rejected: it keeps tools such as `RemoteTrigger` and
+  `SendMessage`, and a refused command waits for an approval nobody gives.
+- The folder holds a copy of the head made without a checkout, so no git hook
+  runs and a symlink is a plain text file. Nothing from the PR is executed.
+- The script posts, not the reviewer. It makes HTML comments, images, mentions
+  and links to other sites inert, so a diff cannot make the review carry a
+  `land:verdict` the land gate would read, and it refuses a text that looks
+  like a secret.
+
+Settings are in `reviewPrs` in `tools/verify/loops.json`. It stops above the
+loops' usage limits (70% of the 5-hour window, 80% of the week) and gives up on a
+head after two failures. `review-prs --dry-run` shows what it would do and
+`review-prs --pr N --no-post` prints a review without posting it.
 
 ## Staying live
 
