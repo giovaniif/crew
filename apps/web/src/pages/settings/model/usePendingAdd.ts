@@ -21,6 +21,7 @@ export function usePendingAdd({
   const reset = () => {
     setBefore(null);
     setPending(false);
+    setFailure(null);
   };
   useEffect(() => {
     if (!pending || !state.error || state.errorFor !== op) return;

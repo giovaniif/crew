@@ -262,15 +262,15 @@ jq -se 'any(.[].input[]; .text? and (.text | contains("fixture-review/SKILL.md")
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"medium","cwd":"{{skill_dir}}","text":"/fixture-review TEST-check this with Claude"}' --wait '{"op":"event","event":{"type":"assistant_message","text":"~Use the fixture-review skill."}}'
 ```
 
-### a-slack-link-without-slack
+### a-slack-link-with-own-slack-off
 
 Viewports: both
-A link to a Slack conversation, opened where no Slack is connected, shows a page
-that says so and leads to Connectors. It used to show a lone button with the
+A link to a Slack conversation, opened on a Crew with the owner's own Slack
+turned off, shows a page that says so and leads to the mates. It used to show a lone button with the
 bottom bar pushed to the top of the screen.
 
 ```sh
-yv drive settings --steps '[{"wait":500},{"eval":"location.hash=\"#/slack/T1/C1\"; true"},{"expect":"css:.page-blank","text":"Your Slack is not connected"},{"shot":"slack-off"},{"click":"role:button:Open Connectors"},{"expect":"role:heading:Connectors"}]'
+yv drive settings --steps '[{"wait":500},{"eval":"location.hash=\"#/slack/T1/C1\"; true"},{"expect":"css:.page-blank","text":"Your own Slack is off"},{"shot":"slack-off"},{"click":"role:button:Open mates"},{"expect":"role:heading:Mates"}]'
 ```
 
 ## Gotchas

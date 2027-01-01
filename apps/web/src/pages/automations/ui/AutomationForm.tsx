@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { describeSchedule, runsOf, scheduleProblem, usageCaps } from "@/entities/automation";
+import { cardStatus, describeSchedule, runsOf, scheduleProblem, usageCaps } from "@/entities/automation";
 import { DEFAULT_ACCOUNT, effortFor, isAgentHome, loadChoice, metersFor, readRecent } from "@/entities/engine";
 import { type Actions, branchKey, homeOn, hostName, hostOnline, modelsOn, type State, usageOn } from "@/entities/yard";
 import { ConnectorPicker } from "@/features/connector-picker";
@@ -198,7 +198,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
         )
       }
     >
-      {existing && <RunList name={existing.name} runs={runs} state={state} actions={actions} now={now} />}
+      {existing && <RunList name={existing.name} runs={runs} status={cardStatus(existing, runs, now)} state={state} actions={actions} now={now} />}
       <Group title="Task">
         <input
           className="field"

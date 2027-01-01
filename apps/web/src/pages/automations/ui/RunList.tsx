@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { RUN_LABEL, type RunOutcome, runLabel, runOutcome, runTook } from "@/entities/automation";
+import { type CardStatus, RUN_LABEL, type RunOutcome, runLabel, runOutcome, runTook } from "@/entities/automation";
 import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
 import { SessionLinkMenu } from "@/features/session-links";
 import { hostOf, type SessionMeta } from "@/shared/api";
@@ -16,7 +16,21 @@ export function Mark({ kind }: { kind: RunOutcome | string }) {
   );
 }
 
-export function RunList({ name, runs, state, actions, now }: { name: string; runs: SessionMeta[]; state: State; actions: Actions; now: number }) {
+export function RunList({
+  name,
+  runs,
+  status,
+  state,
+  actions,
+  now,
+}: {
+  name: string;
+  runs: SessionMeta[];
+  status: CardStatus;
+  state: State;
+  actions: Actions;
+  now: number;
+}) {
   const [all, setAll] = useState(false);
   const shown = all ? runs : runs.slice(0, FIRST);
   return (
@@ -30,11 +44,10 @@ export function RunList({ name, runs, state, actions, now }: { name: string; run
         )
       }
     >
-      {runs.length ? (
-        shown.map((run) => <RunRow key={run.id} run={run} name={name} state={state} actions={actions} now={now} />)
-      ) : (
-        <p className="page-row muted">No runs yet.</p>
-      )}
+      {!status.runId && <p className={`page-row muted status-${status.tone}`}>{status.tone === "quiet" ? "No runs yet." : status.title}</p>}
+      {shown.map((run) => (
+        <RunRow key={run.id} run={run} name={name} state={state} actions={actions} now={now} />
+      ))}
     </Group>
   );
 }

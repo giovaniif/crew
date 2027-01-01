@@ -91,10 +91,10 @@ export function RoutePage({
       {route.page === "slack" && !personal && state.slack && (
         <Page title="Slack">
           <div className="page-blank">
-            <strong>Your Slack is not connected</strong>
-            <p className="muted">Connect it to read and answer your messages here.</p>
-            <button type="button" className="btn" onClick={() => actions.go({ page: "connectors" })}>
-              Open Connectors
+            <strong>Your own Slack is off on this Crew</strong>
+            <p className="muted">Your mates still answer people who mention them in Slack.</p>
+            <button type="button" className="btn" onClick={() => actions.go({ page: "agents" })}>
+              Open mates
             </button>
           </div>
         </Page>
