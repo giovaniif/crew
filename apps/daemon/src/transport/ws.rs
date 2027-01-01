@@ -83,6 +83,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
     }
 
     let mut phone: Option<String> = None;
+    let pc = app.pc.link();
 
     loop {
         tokio::select! {
@@ -114,6 +115,9 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
                     let msg: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
                     if browser && !msg["op"].as_str().is_none_or(|op| crate::agents::window_may_send(op) && !crate::sessions::handoff::internal(&msg)) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
+                        continue;
+                    }
+                    if browser && crate::pc::handle(&app, &pc, &direct, &msg) {
                         continue;
                     }
                     if let Outlet::Light(light) = &mut outlet {

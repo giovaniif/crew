@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local tools</title>
+    <link rel="stylesheet" href="connect.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Local tools on this PC</h1>
+      <p class="muted">MCP servers running here that your Crew sessions may use while this app is open. An agent can do whatever the tool allows.</p>
+      <ul id="tools"></ul>
+      <form id="add">
+        <label for="name" class="muted">Name</label>
+        <input id="name" placeholder="figma" autocomplete="off" spellcheck="false" />
+        <label for="address" class="muted">Address on this PC</label>
+        <input id="address" placeholder="http://127.0.0.1:3845/mcp" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="submit">Add</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="tools.js"></script>
+  </body>
+</html>

@@ -756,6 +756,15 @@ An MCP tool can declare a widget, `_meta.ui.resourceUri` (`ui://...`, MCP Apps, 
 - **The bridge:** JSON-RPC over `postMessage`, only from the frame's own window. `ui/initialize` (host info, light theme from styles.css tokens, container width), then `tool-input` and `tool-result`. `size-changed` sets the height (48 to 720 px). `ui/open-link` opens http(s) only, in a new tab. `tools/call` goes to yardd as `widget.call`, one at a time per widget, only to the widget's own server and only tools offered to widgets (`visibility` with `app`, or none). For Codex’s shared `codex_apps` server, short callback names resolve within the app namespace that opened the widget. Claude runs it as the SDK's `mcp_call` control request with `result_not_for_model`, and `check_permissions` unless the tool is read-only, so it asks in the thread like the model's own call; the session's sidecar is started (resuming, no turn) if it had none. Codex has no such check (`mcpServer/tool/call`), so read-only tools run there. Opening an official Notion preview also authorizes the two Notion embed-session calls for that widget. `ui/message`, `ui/update-model-context`, `resources/read` and display modes other than inline are refused.
 - Checked: the fake engines and `tools/verify/fakes/mcp-chart` end to end (tests, feature map `connectors`, clicks inside the frame with Playwright); against the real CLIs without a turn: Claude's status with tool `_meta`, `readMcpResource`, `mcp_call` with the permission check, and Codex's status, resource read and sign-in link. Not checked: a real turn of either engine calling a widget tool (Codex was logged out on the server; Claude turns are not spent on checks), and the desktop app's WKWebView.
 
+## Tools on the user's PC
+
+MCP servers on the user's PC, reached from a server that cannot connect to the PC. `apps/daemon/src/pc`, `apps/desktop/src-tauri/src/pc_relay.rs` and `pc_tools.rs`, `apps/web/src/app/model/pcTools.ts`.
+
+- **Path:** engine → `yardd mcp-proxy` → `/pc-proxy?tool=<name>` → `pc.call` on the page's WebSocket → Tauri event → the desktop app posts to the local server; the reply returns as `pc.reply`. The connection is the one the page already has, so nothing is opened on the PC.
+- **The list lives in the app.** It is edited only in the app's own window. The server learns names, never addresses, so neither the page nor an agent can add a tool or point one elsewhere. Addresses must be loopback.
+- **Who gets them:** a session of the user's own. Not mates, automations or sessions answering Slack, which run without the user watching or on other people's words. The daemon checks again on each call.
+- Only a browser connection (one with an `Origin`) may offer tools, and only the window asked may answer. The newest window offering a tool is asked.
+
 ## Design sub-sessions
 
 A Claude session that makes a Claude Design project for another session (docs/VISUAL_TOOLS.md, W1). `apps/daemon/src/design/*/design.rs`, `packages/claude-sidecar/src/design.ts`.

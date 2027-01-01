@@ -27,3 +27,13 @@ A new version of the app updates the Crew in Linux the next time it opens.
 Type the address you open Crew at in a browser, such as `crew.example.com`. Nothing is installed in Linux. If something in front of the server asks for a sign-in, it asks in the window and stays signed in there.
 
 Without a web address, choose **This PC** and add the server under **Hosts** ([remote hosts](remote-hosts.md)).
+
+## Local tools
+
+A Crew session on your server can use an MCP server running on your PC, such as the one in Figma desktop. Open the Crew icon by the clock, choose **Local Tools…**, and add a name and its address, such as `figma` and `http://127.0.0.1:3845/mcp`. In Figma, turn on its desktop MCP server first.
+
+- Sessions see it as `pc-figma`. A session that was already running picks it up the next time its engine starts.
+- It works only while Crew is open on the PC.
+- Every session you start gets every tool on the list. Mates, automations and sessions answering Slack do not.
+- Only MCP servers with an HTTP address on this PC. Ones that start from a command are not supported yet.
+- A link a tool returns to `localhost` on your PC, such as an image, cannot be opened from the server.

@@ -204,8 +204,11 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
     }
     let restricted = crate::engines::application::private::restricted(app, sid);
     let tools = crate::agents::agent_tools::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
-    let computer: std::collections::HashMap<_, _> =
-        if restricted { Default::default() } else { crate::computer::launches(app, sid).into_iter().map(|(name, l)| (name, l.claude())).collect() };
+    let mut computer: std::collections::HashMap<String, serde_json::Value> = Default::default();
+    if !restricted {
+        computer.extend(crate::computer::launches(app, sid).into_iter().map(|(name, l)| (name.to_string(), l.claude())));
+        computer.extend(crate::pc::launches(app, sid).into_iter().map(|(name, l)| (name, l.claude())));
+    }
     let mcp = if restricted { None } else { crate::connectors::scope::claude_start(app, sid, &meta.account).await };
     let _ = tx.send(
         json!({

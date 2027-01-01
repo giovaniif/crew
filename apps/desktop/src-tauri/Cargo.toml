@@ -21,6 +21,10 @@ window-vibrancy = "0.8"
 [target.'cfg(windows)'.dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
+reqwest = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+reqwest = { version = "0.13", default-features = false }
 
 [lints]
 workspace = true

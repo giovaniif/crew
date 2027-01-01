@@ -219,6 +219,10 @@ impl Client {
                 let (title, detail) = mcp_tool_request(p);
                 ("other", title, detail)
             }
+            "mcpServer/elicitation/request" if crate::pc::is_server(&p["serverName"]) && sid.as_deref().is_some_and(|s| crate::pc::allowed(app, s)) => {
+                let (title, detail) = mcp_tool_request(p);
+                ("other", title, detail)
+            }
             _ => {
                 self.send(json!({ "id": id, "error": { "code": -32601, "message": "not supported" } }));
                 return;
@@ -675,6 +679,9 @@ async fn thread_config(app: &App, c: &Client, sid: &str, cwd: &str) -> Result<Op
         config.extend(tools);
     }
     for (name, server) in crate::computer::launches(app, sid) {
+        config.insert(format!("mcp_servers.{name}"), server.codex());
+    }
+    for (name, server) in crate::pc::launches(app, sid) {
         config.insert(format!("mcp_servers.{name}"), server.codex());
     }
     Ok((!config.is_empty()).then_some(Value::Object(config)))

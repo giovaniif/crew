@@ -39,6 +39,10 @@ mod bundle_name;
 #[cfg(any(target_os = "macos", all(unix, test)))]
 mod instance;
 mod microphone;
+#[cfg(windows)]
+mod pc_relay;
+#[cfg(any(windows, test))]
+mod pc_tools;
 #[cfg(any(windows, test))]
 mod place;
 #[cfg(any(target_os = "macos", all(unix, test)))]
@@ -62,6 +66,8 @@ const IMPORT_SESSIONS: &str = "import-sessions";
 const OPEN_NAVIGATION: &str = "open-navigation";
 #[cfg(windows)]
 const CHOOSE_PLACE: &str = "choose-place";
+#[cfg(windows)]
+const LOCAL_TOOLS: &str = "local-tools";
 
 static CHECKING: AtomicBool = AtomicBool::new(false);
 static RESTARTING: AtomicBool = AtomicBool::new(false);
@@ -618,10 +624,11 @@ fn is_packaged(app: &AppHandle) -> bool {
 #[cfg(windows)]
 fn tray(app: &AppHandle) -> tauri::Result<()> {
     let place = MenuItem::with_id(app, CHOOSE_PLACE, "Where Crew Runs…", true, None::<&str>)?;
+    let tools = MenuItem::with_id(app, LOCAL_TOOLS, "Local Tools…", true, None::<&str>)?;
     let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
     app.manage(UpdateMenuItem(check.clone()));
     let icon = app.default_window_icon().cloned().ok_or_else(|| tauri::Error::AssetNotFound("window icon".into()))?;
-    TrayIconBuilder::new().icon(icon).tooltip("Crew").menu(&Menu::with_items(app, &[&place, &check])?).build(app)?;
+    TrayIconBuilder::new().icon(icon).tooltip("Crew").menu(&Menu::with_items(app, &[&place, &tools, &check])?).build(app)?;
     Ok(())
 }
 
@@ -673,7 +680,15 @@ fn main() {
             }
         }))
         .manage(this_pc::Linux::default())
-        .invoke_handler(tauri::generate_handler![this_pc::current_place, this_pc::use_server, this_pc::use_this_pc, this_pc::install_linux]);
+        .invoke_handler(tauri::generate_handler![
+            this_pc::current_place,
+            this_pc::use_server,
+            this_pc::use_this_pc,
+            this_pc::install_linux,
+            pc_relay::list_tools,
+            pc_relay::add_tool,
+            pc_relay::remove_tool
+        ]);
     #[cfg(not(windows))]
     let builder = builder.menu(app_menu);
     builder
@@ -705,6 +720,11 @@ fn main() {
                 this_pc::choose_again(app);
                 return;
             }
+            #[cfg(windows)]
+            if event.id() == LOCAL_TOOLS {
+                pc_relay::open(app);
+                return;
+            }
             if event.id() != CHECK_UPDATES {
                 return;
             }
@@ -720,6 +740,8 @@ fn main() {
             let packaged = is_packaged(app.handle());
             #[cfg(windows)]
             tray(app.handle())?;
+            #[cfg(windows)]
+            pc_relay::listen(app.handle());
             #[cfg(windows)]
             let (problem, page) = (None::<String>, this_pc::first_page(app.handle()));
             #[cfg(not(windows))]

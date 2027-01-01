@@ -4,6 +4,7 @@ mod infra;
 
 pub mod held {
     pub use super::application::held::{callback, launches, proxy, serve_stdio};
+    pub use super::domain::held::{is_request, refusal};
     pub use super::infra::held::Held;
 }
 

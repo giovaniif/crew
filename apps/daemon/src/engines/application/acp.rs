@@ -651,6 +651,7 @@ fn mcp_servers(app: &App, sid: &str) -> Value {
     let mut servers: Vec<Value> = crate::agents::agent_tools::launch(app, sid).map(|l| l.acp()).into_iter().collect();
     servers.extend(crate::computer::launches(app, sid).into_iter().map(|(name, l)| l.acp_named(name)));
     servers.extend(crate::connectors::held::launches(app, sid));
+    servers.extend(crate::pc::launches(app, sid).into_iter().map(|(name, l)| l.acp_named(&name)));
     json!(servers)
 }
 
