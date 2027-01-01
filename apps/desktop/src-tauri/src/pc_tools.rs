@@ -61,8 +61,10 @@ pub async fn forward(http: &reqwest::Client, url: &Url, call: &Value) -> Result<
     let body = &call["body"];
     if call["end"] == true {
         let mut request = http.delete(url.as_str()).timeout(Duration::from_secs(5));
-        if let Some(session) = call["session"].as_str() {
-            request = request.header("mcp-session-id", session);
+        for (field, header) in [("session", "mcp-session-id"), ("version", "mcp-protocol-version")] {
+            if let Some(value) = call[field].as_str() {
+                request = request.header(header, value);
+            }
         }
         let status = request.send().await.map_err(|_| format!("Nothing answers at {url}. Is the app running?"))?.status();
         return Ok(json!({ "status": status.as_u16(), "messages": [] }));

@@ -472,6 +472,27 @@ fn post(port: u16, headers: &str, body: &str) -> String {
 }
 
 #[tokio::test]
+async fn a_mate_gets_no_tools_on_the_pc() {
+    let sb = Sandbox::new("pc-mate");
+    let daemon = sb.start();
+    let mut c = Client::page(daemon.port).await;
+    c.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
+    ready(&mut c).await;
+    let ada = codex_agent(&mut c, "Ada").await;
+    let sid = ask(&mut c, &ada, "hello").await;
+    c.wait_turn_done(&sid, 0).await;
+    let config = thread_starts(&sb)[0]["config"].clone();
+    assert!(config["mcp_servers.pc-figma"].is_null(), "{config}");
+    let key = config["mcp_servers.crew"]["env"]["YARD_TOOLS_KEY"].as_str().unwrap();
+    let body = r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", daemon.port)).unwrap();
+    write!(s, "POST /pc-proxy?tool=figma HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {key}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).unwrap();
+    assert!(out.contains("not available to this conversation"), "{out}");
+}
+
+#[tokio::test]
 async fn the_tools_endpoint_answers_only_a_key_it_made() {
     let sb = Sandbox::new("tools-key");
     let daemon = sb.start();
