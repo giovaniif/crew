@@ -40,10 +40,9 @@ const PAGES: NavigationEntry[] = [
   },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
   { id: "connectors", title: "Connectors", detail: "MCP servers and connections", group: "Pages", route: { page: "connectors" } },
-  { id: "settings", title: "Settings", detail: "Hosts, subscriptions, connectors, notifications and sidebar", group: "Pages", route: { page: "settings" } },
   { id: "hosts", title: "Hosts", detail: "Local and remote machines", group: "Pages", route: { page: "hosts" } },
-  { id: "subscriptions", title: "Subscriptions", detail: "Accounts and usage across hosts", group: "Pages", route: { page: "subscriptions" } },
-  { id: "sessions", title: "Sessions", detail: "Browse your conversations", group: "Pages", route: { page: "sessions" } },
+  { id: "subscriptions", title: "Accounts", detail: "Engine sign-ins, subscriptions and usage", group: "Pages", route: { page: "subscriptions" } },
+  { id: "settings", title: "Settings", detail: "New sessions, notifications, accounts, hosts, voice and iPhone", group: "Pages", route: { page: "settings" } },
   { id: "archivedSessions", title: "Archived sessions", detail: "Open or restore past sessions", group: "Pages", route: { page: "archivedSessions" } },
   { id: "import", title: "Import", detail: "Claude Code sessions", group: "Pages", action: "import" },
 ];

@@ -11,19 +11,15 @@ import { ArchivedSessionsPage } from "@/pages/archived-sessions";
 import { AutomationForm, AutomationsPage } from "@/pages/automations";
 import { ComputerPage } from "@/pages/computer";
 import { ConnectorsPage } from "@/pages/connectors";
-import { Hosts } from "@/pages/hosts";
 import { NewSession } from "@/pages/new-session";
 import { PreviewPage } from "@/pages/preview";
 import { ReviewPage } from "@/pages/review";
-import { SessionsPage } from "@/pages/sessions";
 import { SettingsPage } from "@/pages/settings";
 import { SlackConversationPage } from "@/pages/slack";
-import { SubscriptionsPage } from "@/pages/subscriptions";
 import type { SessionMeta } from "@/shared/api";
 import { inSettings } from "@/shared/config";
-import { Icon, MenuButton, PLUG } from "@/shared/ui";
+import { Icon, MenuButton, Page, PLUG } from "@/shared/ui";
 import { SessionView } from "@/widgets/session-view";
-import { SettingsShell } from "@/widgets/settings-shell";
 
 export function RoutePage({
   state,
@@ -45,6 +41,7 @@ export function RoutePage({
   onUsageAccount: Parameters<typeof NewSession>[0]["onUsageAccount"];
 }) {
   const { route } = state;
+  const editedAgent = route.page === "agentEdit" ? state.agents.find((a) => a.id === route.id) : undefined;
   return (
     <>
       {route.page === "new" && (
@@ -56,7 +53,7 @@ export function RoutePage({
             <button type="button" className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}>
               <Icon d={PLUG} size={17} />
             </button>
-            <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
+            <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "settings", section: "phone" })} />
           </header>
           {route.parent && !state.sessions[route.parent] ? (
             <p className="new muted">{state.connected ? "Parent session unavailable." : "Loading parent session…"}</p>
@@ -82,31 +79,25 @@ export function RoutePage({
       {route.page === "agentEdit" &&
         (route.id === "new" ? (
           <NewAgentRedirect state={state} actions={actions} />
-        ) : state.agents.some((a) => a.id === route.id) ? (
-          <AgentForm key={route.id} state={state} actions={actions} id={route.id} />
+        ) : editedAgent ? (
+          <AgentForm key={route.id} state={state} actions={actions} agent={editedAgent} />
         ) : (
           <AgentsPage state={state} actions={actions} />
         ))}
-      {inSettings(route) && (
-        <SettingsShell route={route} actions={actions}>
-          {route.page === "hosts" && <Hosts state={state} actions={actions} />}
-          {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
-          {route.page === "settings" &&
-            (route.section === "connectors" ? (
-              <ConnectorsPage state={state} actions={actions} />
-            ) : (
-              <SettingsPage section={route.section} state={state} actions={actions} />
-            ))}
-        </SettingsShell>
-      )}
-      {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
       {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={archived} />}
+      {inSettings(route) && <SettingsPage state={state} actions={actions} />}
       {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
       {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
       {route.page === "slack" && !personal && state.slack && (
-        <button type="button" className="btn" onClick={() => actions.go({ page: "agents" })}>
-          Open mates
-        </button>
+        <Page title="Slack">
+          <div className="page-blank">
+            <strong>Your own Slack is off on this Crew</strong>
+            <p className="muted">Your mates still answer people who mention them in Slack.</p>
+            <button type="button" className="btn" onClick={() => actions.go({ page: "agents" })}>
+              Open mates
+            </button>
+          </div>
+        </Page>
       )}
       {route.page === "slack" && personal && (
         <SlackConversationPage

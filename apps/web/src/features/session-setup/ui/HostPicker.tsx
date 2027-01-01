@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { hostName, hostOnline, type State } from "@/entities/yard";
-import { CLOUD, Icon, LAPTOP, PLUS } from "@/shared/ui";
+import { CHECK, CLOUD, Icon, LAPTOP, PLUS } from "@/shared/ui";
 import { ChipMenu } from "./ChipMenu";
 
 export function HostPicker(props: { state: State; value: string; onChange(host: string): void; onAddHost(): void; allowOffline?: boolean }) {
@@ -23,6 +23,7 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
       <button type="button" className={`picker-item menu-item ${value === "local" ? "active" : ""}`} onClick={() => pick("local")}>
         <Icon d={LAPTOP} />
         <span className="menu-label">{hostName(state, "local")}</span>
+        {value === "local" && <Icon d={CHECK} size={13} />}
       </button>
       {state.hosts.map((h) => {
         const online = hostOnline(state, h.id);
@@ -37,6 +38,7 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
             <Icon d={CLOUD} />
             <span className="menu-label">{h.name}</span>
             {!online && <span className="muted small menu-aside">{h.status === "error" ? "unreachable" : h.status}</span>}
+            {value === h.id && <Icon d={CHECK} size={13} />}
           </button>
         );
       })}

@@ -203,7 +203,7 @@ Download and run **[Crew-Setup.exe](https://github.com/giovaniif/crew/releases/l
 
 ### 2. Add a Remote Linux Server (`x64` / `arm64`)
 
-Open **Hosts → Add host**, enter `you@your-server` (SSH key or Tailscale SSH), and click **Install Crew**.
+Open **Settings → Hosts → Add host**, enter `you@your-server` (SSH key or Tailscale SSH), and click **Install Crew**.
 
 Or install directly on any Linux host:
 

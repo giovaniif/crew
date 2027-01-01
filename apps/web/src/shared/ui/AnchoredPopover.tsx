@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { leave } from "@/shared/lib";
 
 const Depth = createContext(0);
+const SCROLL_SLACK = 4;
+const PHONE = 700;
 let lastClosed: { label: string; at: number; drop?: () => void } | null = null;
 const SWAP_MS = 60;
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex='0']";
@@ -50,12 +52,13 @@ export function AnchoredPopover({
     const trigger = anchor.current;
     if (!el || !trigger) return;
     const viewport = window.visualViewport;
+    const opened = trigger.getBoundingClientRect();
     const position = () => {
       const width = viewport?.width ?? innerWidth;
       const height = viewport?.height ?? innerHeight;
       const leftEdge = viewport?.offsetLeft ?? 0;
       const topEdge = viewport?.offsetTop ?? 0;
-      const phone = width <= 700;
+      const phone = width <= PHONE;
       const r = trigger.getBoundingClientRect();
       const above = r.top - topEdge - 14;
       const below = topEdge + height - r.bottom - 14;
@@ -80,15 +83,20 @@ export function AnchoredPopover({
       el.style.transformOrigin = `${left === r.left ? "left" : "right"} ${upward ? "bottom" : "top"}`;
     };
     position();
-    const selected = el.querySelector<HTMLElement>("[aria-checked=true], [aria-current=true]");
+    const chosen = el.querySelectorAll<HTMLElement>("[aria-checked=true], [aria-current=true]");
+    const selected = chosen[chosen.length - 1];
     const first = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].find((item) => item.getClientRects().length);
     (first instanceof HTMLInputElement ? first : (selected ?? first ?? el)).focus({ preventScroll: true });
-    selected?.scrollIntoView({ block: "nearest" });
+    for (const item of chosen) item.scrollIntoView({ block: "nearest" });
     const resize = new ResizeObserver(position);
     resize.observe(el);
     window.addEventListener("resize", position);
     const onScroll = (event: Event) => {
-      if (rowMenu && (!(event.target instanceof Node) || !el.contains(event.target))) close.current();
+      const sheet = (viewport?.width ?? innerWidth) <= PHONE;
+      const outside = !(event.target instanceof Node) || !el.contains(event.target);
+      const now = trigger.getBoundingClientRect();
+      const moved = Math.abs(now.top - opened.top) + Math.abs(now.left - opened.left) > SCROLL_SLACK;
+      if (rowMenu && !sheet && outside && moved) close.current();
       else position();
     };
     window.addEventListener("scroll", onScroll, true);

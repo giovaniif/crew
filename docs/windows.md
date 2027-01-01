@@ -14,7 +14,7 @@ Crew and the agents run inside [WSL](https://learn.microsoft.com/windows/wsl/), 
 
 1. Without WSL, click **Install Linux**. Windows asks for permission, may restart, and has you choose a Linux user name. Open Crew again after that.
 2. Click **Use this PC**. Crew installs itself in your default Linux with [the script that sets up servers](../scripts/remote-install.sh) and opens.
-3. Install the engines in Linux, not in Windows, and log in from Crew's **Subscriptions**: `npm install -g @anthropic-ai/claude-code`, `npm install -g @openai/codex`.
+3. Install the engines in Linux, not in Windows, and log in from Crew's **Settings → Accounts**: `npm install -g @anthropic-ai/claude-code`, `npm install -g @openai/codex`.
 
 Projects are fastest inside Linux (`~/code`). Windows folders work too, as `/mnt/c/Users/you/code`.
 

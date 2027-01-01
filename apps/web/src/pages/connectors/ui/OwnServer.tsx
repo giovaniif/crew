@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { accountKey, accountText, type ConnectorAccount, newServerProblem, type Service } from "@/entities/connector";
-import { useEscape } from "@/shared/lib";
-import { SelectPicker } from "@/shared/ui";
+import { Dialog, SelectPicker } from "@/shared/ui";
 
 export function OwnServer({
   accounts,
@@ -14,7 +13,7 @@ export function OwnServer({
   onAdd(name: string, url: string, account: ConnectorAccount): void;
   onClose(): void;
 }) {
-  useEscape(true, onClose);
+  const form = useId();
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [where, setWhere] = useState(accounts[0] ? accountKey(accounts[0]) : "");
@@ -26,27 +25,43 @@ export function OwnServer({
           ? "That account already has a connector with this name."
           : null))
       : null;
+  const ready = !!account && !!name.trim() && !!url.trim() && !problem;
+  const add = () => ready && onAdd(name.trim(), url.trim(), account);
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Dialog
+      title="Add your own server"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn-text" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={form} className="btn-primary" disabled={!ready}>
+            Add and sign in
+          </button>
+        </>
+      }
+    >
       <form
-        className="modal cx-own"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Add your own server"
+        id={form}
+        className="dialog-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (account && name.trim() && url.trim() && !problem) onAdd(name.trim(), url.trim(), account);
+          add();
         }}
       >
-        <div className="modal-head">
-          <h2>Add your own server</h2>
-        </div>
-        <p className="muted">A remote MCP server that signs in with OAuth. It is added to one account’s own config, then signed in.</p>
-        <input className="field" aria-label="Connector name" placeholder="Name" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="field" aria-label="Connector address" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <p className="muted">Any remote MCP server that signs in with OAuth.</p>
+        <label className="form-field">
+          <span>Name</span>
+          <input className="field" aria-label="Connector name" placeholder="tracker" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="form-field">
+          <span>Address</span>
+          <input className="field" aria-label="Connector address" placeholder="https://mcp.example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </label>
         {accounts.length > 1 && (
-          <div className="cx-own-where">
-            <span className="muted small">Add it to</span>
+          <div className="form-field">
+            <span>Account</span>
             <SelectPicker
               label="Account for the new connector"
               value={where}
@@ -56,20 +71,11 @@ export function OwnServer({
           </div>
         )}
         {problem && (
-          <span className="muted small" role="status">
+          <span className="form-hint" role="status">
             {problem}
           </span>
         )}
-        <div className="row">
-          <span className="spacer" />
-          <button type="button" className="btn-text" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn-primary" disabled={!account || !name.trim() || !url.trim() || !!problem}>
-            Add and sign in
-          </button>
-        </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

@@ -2,8 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { accountName, DEFAULT_ACCOUNT, ENGINE_ACCOUNT, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, loginKey, type State } from "@/entities/yard";
 import type { Engine, LoginProvider, LoginState } from "@/shared/api";
-import { useEscape } from "@/shared/lib";
-import { CHECK, CLOSE, Icon } from "@/shared/ui";
+import { CHECK, CopyButton, Dialog, Icon } from "@/shared/ui";
 
 export function LoginDialog(props: { state: State; actions: Actions; host: string; engine: Engine; account?: string; onClose(): void }) {
   const { state, actions, host, engine, onClose } = props;
@@ -13,7 +12,6 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
   const before = useRef(current);
   const login = current === before.current ? undefined : current;
   const [code, setCode] = useState("");
-  const [copied, setCopied] = useState(false);
   const [checkedFrom, setCheckedFrom] = useState<LoginState | undefined>();
   const machine = hostName(state, host);
   const finished = login?.state === "done";
@@ -29,20 +27,11 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
     if (!finished && login?.state !== "failed") actions.loginCancel(host, engine, account);
     onClose();
   };
-  useEscape(true, close);
   const retry = () => {
     before.current = state.logins[loginKey(host, engine, account)];
     setCode("");
     actions.login(host, engine, account);
   };
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {}
-  };
-
   let body: ReactNode;
   if (!login || login.state === "starting" || login.state === "cancelled") {
     body = <p className="muted">Starting the login on {machine}…</p>;
@@ -54,14 +43,12 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
             ? `Run this in a terminal on ${machine} and sign in with Google:`
             : `Run this in a terminal on ${machine}, then choose Log in with Google:`}
         </p>
-        <div className="login-code login-command">
+        <div className="copy-line">
           <code>{login.command}</code>
-          <button type="button" className="btn" onClick={() => copy(login.command ?? ENGINE_LOGIN[engine])}>
-            {copied ? "Copied" : "Copy"}
-          </button>
+          <CopyButton text={login.command ?? ENGINE_LOGIN[engine]} />
         </div>
-        {login.instructions && <p className="muted small">{login.instructions}</p>}
-        <p className="muted small">
+        {login.instructions && <p className="form-hint">{login.instructions}</p>}
+        <p className="form-hint">
           {engine === "antigravity" ? "Antigravity CLI" : "Gemini CLI"} keeps the login on that machine. After signing in, check it here.
         </p>
         {checkedFrom && checkedFrom !== login && (
@@ -86,18 +73,19 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
   } else if (login.state === "key") {
     body = (
       <form
-        className="login-key"
+        className="form-field"
         onSubmit={(e) => {
           e.preventDefault();
           if (code.trim()) actions.loginCode(host, engine, code.trim(), account);
         }}
       >
-        <label className="muted small" htmlFor="login-key">
+        <label className="form-hint" htmlFor="login-key">
           {login.label || "API key"} for {login.provider}. OpenCode keeps it in its own files on {machine}; Crew does not.
         </label>
-        <div className="login-code">
+        <div className="field-row">
           <input
             id="login-key"
+            className="field"
             autoFocus
             type="password"
             value={code}
@@ -130,14 +118,12 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
           {login.code ? <li>Enter this code:</li> : login.instructions ? <li>{login.instructions}</li> : null}
         </ol>
         {login.code && (
-          <div className="login-code">
+          <div className="copy-line">
             <code>{login.code}</code>
-            <button type="button" className="btn" onClick={() => copy(login.code ?? "")}>
-              {copied ? "Copied" : "Copy"}
-            </button>
+            <CopyButton text={login.code} />
           </div>
         )}
-        <p className="muted small">
+        <p className="form-hint">
           {engine === "codex"
             ? "This closes by itself once you've entered the code. It expires after 15 minutes."
             : "This closes by itself once you've signed in."}
@@ -150,7 +136,7 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
       <>
         <ol className="login-steps">
           <li>
-            <a className="btn-primary login-open" href={login.url} target="_blank" rel="noreferrer">
+            <a className="btn-primary" href={login.url} target="_blank" rel="noreferrer">
               Open the sign-in page
             </a>
           </li>
@@ -162,13 +148,14 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
           <li>Paste it here:</li>
         </ol>
         <form
-          className="login-code"
+          className="field-row"
           onSubmit={(e) => {
             e.preventDefault();
             if (code.trim()) actions.loginCode(host, engine, code.trim(), account);
           }}
         >
           <input
+            className="field"
             autoFocus
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -204,20 +191,9 @@ export function LoginDialog(props: { state: State; actions: Actions; host: strin
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={`Log in to ${which}`}>
-        <header className="modal-head">
-          <h2>
-            Log in to {which} on {machine}
-          </h2>
-          <span className="spacer" />
-          <button type="button" className="btn-icon" aria-label="Close" onClick={close}>
-            <Icon d={CLOSE} size={14} />
-          </button>
-        </header>
-        {body}
-      </div>
-    </div>
+    <Dialog title={`Log in to ${which}`} label={`Log in to ${which}`} detail={`On ${machine}`} onClose={close}>
+      {body}
+    </Dialog>
   );
 }
 
@@ -229,9 +205,9 @@ function ProviderPicker({ providers, onPick }: { providers: LoginProvider[]; onP
   const pick = (p: LoginProvider) => (p.methods.length === 1 ? onPick(p.id, p.methods[0].index) : setOpen(open === p.id ? null : p.id));
   return (
     <>
-      <p className="muted small">Pick a provider for OpenCode to use. Its key or sign-in stays in OpenCode's own files.</p>
+      <p className="form-hint">Pick a provider for OpenCode to use. Its key or sign-in stays in OpenCode's own files.</p>
       <input
-        className="import-filter provider-filter"
+        className="field"
         autoFocus
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
@@ -252,7 +228,7 @@ function ProviderPicker({ providers, onPick }: { providers: LoginProvider[]; onP
                 onClick={() => pick(p)}
               >
                 <span>{p.name}</span>
-                <span className="muted small">{p.connected ? "added" : p.methods.length > 1 ? `${p.methods.length} ways in` : p.methods[0]?.label}</span>
+                <span className="form-hint">{p.connected ? "added" : p.methods.length > 1 ? `${p.methods.length} ways in` : p.methods[0]?.label}</span>
               </button>
               {open === p.id && (
                 <div className="provider-methods">

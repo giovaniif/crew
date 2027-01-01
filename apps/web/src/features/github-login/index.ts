@@ -1,4 +1,4 @@
 export { githubSection } from "./lib/githubSection";
-export { GitHubCard } from "./ui/GitHubCard";
 export { GitHubDialog } from "./ui/GitHubDialog";
 export { GitHubNotice } from "./ui/GitHubNotice";
+export { GitHubRow } from "./ui/GitHubRow";

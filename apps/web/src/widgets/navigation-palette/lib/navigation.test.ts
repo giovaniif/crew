@@ -27,10 +27,9 @@ describe("navigationEntries", () => {
       "Approvals",
       "Automations",
       "Connectors",
-      "Settings",
       "Hosts",
-      "Subscriptions",
-      "Sessions",
+      "Accounts",
+      "Settings",
       "Archived sessions",
       "Import",
     ]);
@@ -82,7 +81,8 @@ describe("navigationEntries", () => {
     const entries = navigationEntries([session("Settings work")], context, "settings");
     expect(entries[0].route).toEqual({ page: "settings" });
     expect(entries[1].route).toEqual({ page: "session", id: "Settings work" });
-    expect(navigationEntries([], context, "Sessions")[0]?.route).toEqual({ page: "sessions" });
+    expect(navigationEntries([], context, "accounts")[0]?.route).toEqual({ page: "subscriptions" });
+    expect(navigationEntries([], context, "hosts")[0]?.route).toEqual({ page: "hosts" });
     expect(navigationEntries([], context, "archived sessions")[0]?.route).toEqual({ page: "archivedSessions" });
     expect(navigationEntries([], context, "import")[0].action).toBe("import");
   });

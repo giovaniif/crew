@@ -45,8 +45,8 @@ yv drive settings --viewport mobile --steps '[{"eval":"(()=>{window.__n=[];windo
 When the browser refuses permission the switch stays off and says why.
 
 ```sh
-yv drive settings --viewport desktop --steps '[{"eval":"(()=>{window.__n=[];window.Notification=class{constructor(t,o){this.title=t;this.o=o||{};window.__n.push(this)}close(){}};window.Notification.permission=\"default\";window.Notification.requestPermission=()=>Promise.resolve(\"denied\");return 1})()"},{"click":"role:switch:Notifications"},{"wait":300},{"eval":"localStorage.getItem(\"yard.notifications\")||\"off\"","equals":"off"},{"expect":"css:.notify-hint","text":"blocked"}]'
-yv drive settings --viewport mobile --steps '[{"eval":"(()=>{window.__n=[];window.Notification=class{constructor(t,o){this.title=t;this.o=o||{};window.__n.push(this)}close(){}};window.Notification.permission=\"default\";window.Notification.requestPermission=()=>Promise.resolve(\"denied\");return 1})()"},{"click":"role:switch:Notifications"},{"wait":300},{"eval":"localStorage.getItem(\"yard.notifications\")||\"off\"","equals":"off"},{"expect":"css:.notify-hint","text":"blocked"}]'
+yv drive settings --viewport desktop --steps '[{"eval":"(()=>{window.__n=[];window.Notification=class{constructor(t,o){this.title=t;this.o=o||{};window.__n.push(this)}close(){}};window.Notification.permission=\"default\";window.Notification.requestPermission=()=>Promise.resolve(\"denied\");return 1})()"},{"click":"role:switch:Notifications"},{"wait":300},{"eval":"localStorage.getItem(\"yard.notifications\")||\"off\"","equals":"off"},{"expect":"role:region:Notifications","text":"blocked"}]'
+yv drive settings --viewport mobile --steps '[{"eval":"(()=>{window.__n=[];window.Notification=class{constructor(t,o){this.title=t;this.o=o||{};window.__n.push(this)}close(){}};window.Notification.permission=\"default\";window.Notification.requestPermission=()=>Promise.resolve(\"denied\");return 1})()"},{"click":"role:switch:Notifications"},{"wait":300},{"eval":"localStorage.getItem(\"yard.notifications\")||\"off\"","equals":"off"},{"expect":"role:region:Notifications","text":"blocked"}]'
 ```
 
 ### notifications-permission-revoked
@@ -56,8 +56,8 @@ after a reload the switch is off and says why, instead of showing On while no
 notification can appear. Headless Chromium reports `denied` on its own.
 
 ```sh
-yv drive settings --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.notifications\",\"on\");return 1})()"},{"reload":true},{"expect":"role:heading:Settings"},{"eval":"Notification.permission","equals":"denied"},{"expect":"role:switch:Notifications"},{"eval":"document.querySelector(\"[role=switch][aria-label=Notifications]\").getAttribute(\"aria-checked\")","equals":"false"},{"expect":"css:.notify-hint","text":"blocked"},{"shot":"revoked"}]'
-yv drive settings --viewport mobile --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.notifications\",\"on\");return 1})()"},{"reload":true},{"expect":"role:heading:Settings"},{"eval":"Notification.permission","equals":"denied"},{"expect":"role:switch:Notifications"},{"eval":"document.querySelector(\"[role=switch][aria-label=Notifications]\").getAttribute(\"aria-checked\")","equals":"false"},{"expect":"css:.notify-hint","text":"blocked"},{"shot":"revoked"}]'
+yv drive settings --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.notifications\",\"on\");return 1})()"},{"reload":true},{"expect":"role:heading:Settings"},{"eval":"Notification.permission","equals":"denied"},{"expect":"role:switch:Notifications"},{"eval":"document.querySelector(\"[role=switch][aria-label=Notifications]\").getAttribute(\"aria-checked\")","equals":"false"},{"expect":"role:region:Notifications","text":"blocked"},{"shot":"revoked"}]'
+yv drive settings --viewport mobile --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.notifications\",\"on\");return 1})()"},{"reload":true},{"expect":"role:heading:Settings"},{"eval":"Notification.permission","equals":"denied"},{"expect":"role:switch:Notifications"},{"eval":"document.querySelector(\"[role=switch][aria-label=Notifications]\").getAttribute(\"aria-checked\")","equals":"false"},{"expect":"role:region:Notifications","text":"blocked"},{"shot":"revoked"}]'
 ```
 
 ### notifications-from-sessions

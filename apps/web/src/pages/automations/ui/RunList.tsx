@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
-import { RUN_LABEL, type RunOutcome, runLabel, runOutcome, runTook } from "@/entities/automation";
+import { type CardStatus, RUN_LABEL, type RunOutcome, runLabel, runOutcome, runTook } from "@/entities/automation";
 import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
 import { SessionLinkMenu } from "@/features/session-links";
 import { hostOf, type SessionMeta } from "@/shared/api";
 import { duration } from "@/shared/lib";
-import { AnchoredPopover, Icon, MORE, PIN } from "@/shared/ui";
+import { AnchoredPopover, Group, Icon, MORE, PIN } from "@/shared/ui";
+
+const FIRST = 5;
 
 export function Mark({ kind }: { kind: RunOutcome | string }) {
   return (
@@ -14,13 +16,39 @@ export function Mark({ kind }: { kind: RunOutcome | string }) {
   );
 }
 
-export function RunList({ name, runs, state, actions, now }: { name: string; runs: SessionMeta[]; state: State; actions: Actions; now: number }) {
+export function RunList({
+  name,
+  runs,
+  status,
+  state,
+  actions,
+  now,
+}: {
+  name: string;
+  runs: SessionMeta[];
+  status: CardStatus;
+  state: State;
+  actions: Actions;
+  now: number;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? runs : runs.slice(0, FIRST);
   return (
-    <ul className="automation-runs" aria-label="Runs, newest first">
-      {runs.map((run) => (
+    <Group
+      title="Runs"
+      action={
+        runs.length > FIRST && (
+          <button type="button" className="btn-text" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "Show fewer" : `Show all ${runs.length}`}
+          </button>
+        )
+      }
+    >
+      {!status.runId && <p className={`page-row muted status-${status.tone}`}>{status.tone === "quiet" ? "No runs yet." : status.title}</p>}
+      {shown.map((run) => (
         <RunRow key={run.id} run={run} name={name} state={state} actions={actions} now={now} />
       ))}
-    </ul>
+    </Group>
   );
 }
 
@@ -32,41 +60,49 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
   const [links, setLinks] = useState(false);
   const close = () => setLinks(false);
   return (
-    <li
-      className="automation-run-item"
+    <div
+      className="page-row page-row-open automation-run"
       onContextMenu={(event) => {
         event.preventDefault();
         setLinks(true);
       }}
     >
-      <button type="button" className="btn-quiet automation-run" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
-        <Mark kind={outcome} />
-        <span className="automation-run-when">{when}</span>
-        <span className={`automation-run-outcome run-${outcome}`}>{RUN_LABEL[outcome]}</span>
-        <span className="automation-run-time">{duration(runTook(run, now))}</span>
-      </button>
-      <button
-        type="button"
-        className="btn-icon automation-pin"
-        aria-label={run.pinned ? `Run ${when} is pinned` : `Pin run ${when}`}
-        title={run.pinned ? "Pinned: it is in the sidebar" : "Pin: bring it back to the sidebar"}
-        disabled={!!run.pinned || !online}
-        onClick={() => actions.setPinned(run.id, true)}
-      >
-        <Icon d={PIN} size={13} />
-      </button>
-      <button
-        type="button"
-        ref={more}
-        className="btn-icon automation-run-actions"
-        aria-label={`Linked sessions for run ${when}`}
-        title="Linked sessions"
-        aria-haspopup="dialog"
-        aria-expanded={links}
-        onClick={() => setLinks(!links)}
-      >
-        <Icon d={MORE} size={15} />
-      </button>
+      <div className="page-row-line">
+        <span className="page-row-icon">
+          <Mark kind={outcome} />
+        </span>
+        <span className="page-row-text">
+          <button type="button" className="btn-text page-row-title" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
+            {when}
+          </button>
+        </span>
+        <span className="page-row-side">
+          <span className={`small muted run-${outcome}`}>{RUN_LABEL[outcome]}</span>
+          <span className="muted small automation-run-time">{duration(runTook(run, now))}</span>
+          <button
+            type="button"
+            className="btn-icon"
+            aria-label={run.pinned ? `Run ${when} is pinned` : `Pin run ${when}`}
+            title={run.pinned ? "Pinned: it is in the sidebar" : "Pin: bring it back to the sidebar"}
+            disabled={!!run.pinned || !online}
+            onClick={() => actions.setPinned(run.id, true)}
+          >
+            <Icon d={PIN} size={13} />
+          </button>
+          <button
+            type="button"
+            ref={more}
+            className="btn-icon"
+            aria-label={`Linked sessions for run ${when}`}
+            title="Linked sessions"
+            aria-haspopup="dialog"
+            aria-expanded={links}
+            onClick={() => setLinks(!links)}
+          >
+            <Icon d={MORE} size={15} />
+          </button>
+        </span>
+      </div>
       {links && (
         <AnchoredPopover anchor={more} label="Linked sessions" variant="run-links-menu" onClose={close}>
           <div role="menu" aria-label="Linked sessions">
@@ -74,6 +110,6 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
           </div>
         </AnchoredPopover>
       )}
-    </li>
+    </div>
   );
 }

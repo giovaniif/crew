@@ -1,3 +1,3 @@
 export type { UsageAccount } from "./lib/rows";
-export { Subscriptions } from "./ui/Subscriptions";
+export { Accounts } from "./ui/Accounts";
 export { UsageBar } from "./ui/UsageBar";

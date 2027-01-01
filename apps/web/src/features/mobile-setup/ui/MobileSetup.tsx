@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { encode } from "uqr";
 import type { MobileStatus } from "@/shared/api";
 import { inMobileApp, mobileHost, mobileLink, type PhoneTarget, phonePageLink, phoneState, testFlightLink } from "@/shared/lib";
-import { COPY, copyText, Icon, PHONE } from "@/shared/ui";
-
-const CHECK = "M5 12l5 5 9-11";
+import { CopyButton, Group, Icon, PHONE, Row, SelectPicker } from "@/shared/ui";
 
 const TYPED = "yard.mobileHost";
 
@@ -43,7 +41,6 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
   const [typed, setTyped] = useState(() => localStorage.getItem(TYPED) ?? "");
   const [choice, setChoice] = useState(0);
   const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -51,7 +48,8 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
   }, []);
 
   const typedHost = mobileHost(typed);
-  const picked = targets[Math.min(choice, targets.length - 1)];
+  const at = Math.min(choice, targets.length - 1);
+  const picked = targets[at];
   const custom = editing || !picked;
   const origin = custom ? typedHost : picked.origin;
   const status = custom ? mobile : picked.status;
@@ -66,86 +64,69 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
     setTyped(value);
     if (mobileHost(value)) localStorage.setItem(TYPED, value.trim());
   };
-  const copy = async () => {
-    if (!origin) return;
-    if (await copyText(origin)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    }
-  };
 
   return (
-    <section className="host-card mobile-setup" aria-label="iPhone app">
-      <div className="mobile-setup-head">
-        <Icon d={PHONE} size={18} />
-        <h2>Crew for iPhone</h2>
-        <span className="spacer" />
+    <Group
+      title="Crew for iPhone"
+      className="mobile-setup"
+      action={
         <span className={`phone-state phone-state-${state.kind}`} role="status">
           <span className="dot" />
           {state.text}
         </span>
-      </div>
-      <div className="mobile-setup-body">
+      }
+    >
+      <div className="page-row mobile-setup-body">
         {page && !touch && (
           <figure className="phone-qr">
             <QrCode text={page} label={`QR code that opens Crew on your iPhone with ${where}`} />
             <figcaption className="muted small">Scan with the iPhone Camera</figcaption>
           </figure>
         )}
-        <div className="mobile-setup-steps">
-          <ol className="login-steps">
-            <li>
-              {invite ? (
-                <a className="btn-primary login-open" href={invite} target="_blank" rel="noreferrer">
-                  Install with TestFlight
-                </a>
-              ) : (
-                <>
-                  <strong>Install the app from TestFlight.</strong> <span className="muted">Open the invitation Apple emailed you on your iPhone.</span>
-                </>
-              )}
-            </li>
-            <li>Turn on Tailscale (or your private network) on the iPhone.</li>
-            <li>
-              {link ? (
-                touch ? (
-                  <>
-                    Open the app with this host:{" "}
-                    <a className="btn login-open mobile-open" href={link}>
-                      Open in Crew
-                    </a>
-                  </>
-                ) : (
-                  <>
-                    Point the Camera at the code and open the link. It opens Crew with <strong>{where}</strong> filled in, or shows how to install it first.
-                  </>
-                )
-              ) : (
-                <>Enter the HTTPS address you open this host at on your phone.</>
-              )}
-            </li>
-            {status?.push && !editing && (!custom || !typed) && (
-              <li>
-                This host supports Apple push. Turn on <strong>Notify me</strong> and <strong>Background alerts</strong> in Crew’s iPhone settings.
-              </li>
+        <ol className="login-steps">
+          <li>
+            {invite ? (
+              <a className="btn-primary login-open" href={invite} target="_blank" rel="noreferrer">
+                Install with TestFlight
+              </a>
+            ) : (
+              <>
+                Install the app from TestFlight. <span className="muted">Apple emailed you the invitation.</span>
+              </>
             )}
-          </ol>
-
-          {!custom && targets.length > 1 && (
-            <div className="segmented phone-hosts" role="group" aria-label="Host for the phone">
-              {targets.map((t, i) => (
-                <button type="button" key={t.origin} aria-pressed={i === choice} onClick={() => setChoice(i)}>
-                  {t.hostName}
-                </button>
-              ))}
-            </div>
+          </li>
+          <li>Turn on Tailscale, or your private network, on the iPhone.</li>
+          <li>
+            {!link ? (
+              <>Enter the address you open this host at, below.</>
+            ) : touch ? (
+              <a className="btn login-open mobile-open" href={link}>
+                Open in Crew
+              </a>
+            ) : (
+              <>
+                Scan the code. Crew opens with <strong>{where}</strong> filled in.
+              </>
+            )}
+          </li>
+          {status?.push && !editing && (!custom || !typed) && (
+            <li>
+              In the app's settings, turn on <strong>Notify me</strong> and <strong>Background alerts</strong>.
+            </li>
           )}
-
-          {custom ? (
-            <div className="phone-address-edit">
-              <label className="small muted" htmlFor="mobile-host">
-                Address the phone can reach
-              </label>
+        </ol>
+      </div>
+      {!custom && targets.length > 1 && (
+        <Row title="Host">
+          <SelectPicker label="Host for the phone" value={at} options={targets.map((t, value) => ({ value, label: t.hostName }))} onChange={setChoice} />
+        </Row>
+      )}
+      {custom ? (
+        <Row
+          title="Address the phone can reach"
+          detail={!picked && <>None of your hosts lists one yet. It is the one in the host's YARD_ALLOW_ORIGIN, such as its Tailscale name.</>}
+          below={
+            <>
               <input
                 id="mobile-host"
                 className="field"
@@ -154,48 +135,38 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
+                aria-label="Address the phone can reach"
                 placeholder="https://your-host.ts.net"
                 value={typed}
                 onChange={(e) => type(e.target.value)}
               />
               {typed && !typedHost && (
-                <p className="warn small">
-                  Use an HTTPS address your phone can open, without a path or login. Localhost and 127.0.0.1 point to the phone itself.
-                </p>
+                <p className="warn small">Use an https address without a path or login. Localhost and 127.0.0.1 point to the phone itself.</p>
               )}
-              {!picked && (
-                <p className="muted small">
-                  None of your hosts lists one yet. It is the address in the host's <code>YARD_ALLOW_ORIGIN</code>, such as its Tailscale name.
-                </p>
-              )}
-              {picked && (
-                <button type="button" className="btn-text" onClick={() => setEditing(false)}>
-                  Use {picked.hostName}’s address
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="phone-address">
-              <code title={origin ?? ""}>{origin}</code>
-              <button type="button" className="btn-text phone-copy" onClick={copy} aria-label="Copy address">
-                <Icon d={copied ? CHECK : COPY} size={13} />
-                {copied ? "Copied" : "Copy"}
-              </button>
-              <span className="spacer" />
-              <button
-                type="button"
-                className="btn-text"
-                onClick={() => {
-                  setEditing(true);
-                  if (!typed && origin) setTyped(origin);
-                }}
-              >
-                Use another address
-              </button>
-            </div>
+            </>
+          }
+        >
+          {picked && (
+            <button type="button" className="btn-text" onClick={() => setEditing(false)}>
+              Use {picked.hostName}’s address
+            </button>
           )}
-        </div>
-      </div>
-    </section>
+        </Row>
+      ) : (
+        <Row title="Address" detail={<code title={origin ?? ""}>{origin}</code>}>
+          <CopyButton text={origin ?? ""} label="Copy address" />
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setEditing(true);
+              if (!typed && origin) setTyped(origin);
+            }}
+          >
+            Change
+          </button>
+        </Row>
+      )}
+    </Group>
   );
 }

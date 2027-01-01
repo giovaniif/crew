@@ -21,11 +21,11 @@ yv iso down
 ### slack-for-mates
 
 Viewports: both
-By default Slack setup goes through the mates. Bot tool permissions stay accessible.
+By default Slack setup goes through the mates. What a mate's app may do stays accessible, and there is no Your Slack.
 
 ```sh
 for vp in desktop mobile; do
-  yv drive connectors --viewport "$vp" --steps '[{"expect":"role:heading:Connectors"},{"expect":"css:.slack-card","text":"Who can request tool use"},{"expect":"css:.slack-card","text":"Slack for mates"},{"expect":"role:button:Connect Slack","count":0},{"shot":"bot-permissions"},{"click":"css:.slack-card button.manage-mates"},{"expect":"role:heading:Mates"}]'
+  yv drive connectors --viewport "$vp" --steps '[{"expect":"role:heading:Connectors"},{"expect":"role:region:Mates in Slack","text":"No mate is in Slack yet"},{"expect":"role:region:Your Slack","count":0},{"shot":"bot-permissions"},{"click":"role:button:All mates"},{"expect":"role:heading:Mates"}]'
 done
 ```
 
@@ -260,6 +260,17 @@ yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"lo
 yv drive 'session:{{skill_sid}}' --steps '[{"expect":"css:.thread","text":"I can check the diff"},{"fill":"label:Message","value":"/fixture"},{"expect":"role:listbox:Skills"},{"expect":"role:option:/fixture-review","text":"Review the test changes"},{"shot":"skill-completion"},{"press":"Enter"},{"expect":{"label":"Message"},"value":"/fixture-review "},{"fill":"label:Message","value":"/fixture-review TEST-check this"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Use the fixture-review skill."},{"expect":{"css":".thread .bubble","hasText":"/fixture-review TEST-check this"}}]'
 jq -se 'any(.[].input[]; .text? and (.text | contains("fixture-review/SKILL.md")))' "$(v fake)/turn-inputs.jsonl"
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"medium","cwd":"{{skill_dir}}","text":"/fixture-review TEST-check this with Claude"}' --wait '{"op":"event","event":{"type":"assistant_message","text":"~Use the fixture-review skill."}}'
+```
+
+### a-slack-link-with-own-slack-off
+
+Viewports: both
+A link to a Slack conversation, opened on a Crew with the owner's own Slack
+turned off, shows a page that says so and leads to the mates. It used to show a lone button with the
+bottom bar pushed to the top of the screen.
+
+```sh
+yv drive settings --steps '[{"wait":500},{"eval":"location.hash=\"#/slack/T1/C1\"; true"},{"expect":"css:.page-blank","text":"Your own Slack is off"},{"shot":"slack-off"},{"click":"role:button:Open mates"},{"expect":"role:heading:Mates"}]'
 ```
 
 ## Gotchas

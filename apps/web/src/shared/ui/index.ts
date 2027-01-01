@@ -1,8 +1,10 @@
 export { AnchoredPopover } from "./AnchoredPopover";
+export { BackButton } from "./BackButton";
 export { Cloud } from "./Cloud";
 export { ConfirmButton } from "./ConfirmButton";
 export { CopyBlock } from "./CopyBlock";
 export { COPY, CopyButton, copyText } from "./CopyButton";
+export { Dialog } from "./Dialog";
 export { HeaderMenu, HeaderMenuItem } from "./HeaderMenu";
 export { Icon } from "./Icon";
 export {
@@ -33,6 +35,7 @@ export {
   PENCIL,
   PHONE,
   PIN,
+  PLAY,
   PLUG,
   PLUS,
   PROCESSES,
@@ -52,6 +55,9 @@ export {
   TUNNEL,
   WAVES,
 } from "./icons";
+export { MenuAction } from "./MenuAction";
 export { DrawerContext, HistoryContext, MenuButton } from "./MenuButton";
+export { Group, Page, Row, Segments, TabPanel, Tabs } from "./Page";
 export { Resizer } from "./Resizer";
 export { SelectPicker } from "./SelectPicker";
+export { Switch } from "./Switch";

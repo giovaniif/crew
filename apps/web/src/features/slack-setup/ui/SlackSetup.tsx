@@ -4,12 +4,11 @@ import { PERMISSIONS } from "@/entities/engine";
 import { hostSlack, setupSteps, tokensNeeded } from "@/entities/slack";
 import type { Actions, SlackAppOp, State } from "@/entities/yard";
 import type { Agent, SlackAgentApp } from "@/shared/api";
-import { Icon, SLACK_MARK } from "@/shared/ui";
+import { ConfirmButton, Dialog, Group, Icon, Row, SLACK_MARK, Switch } from "@/shared/ui";
 import { APPS } from "../config/apps";
 import { SlackAccess } from "./SlackAccess";
+import { Steps } from "./Steps";
 import { TokenField } from "./TokenField";
-
-const CLOSE = "M6 6l12 12M18 6L6 18";
 
 export function slackConnection(s: SlackAgentApp | undefined): string | null {
   if (s?.step !== "ready") return null;
@@ -27,7 +26,6 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paste, setPaste] = useState(false);
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const [watchBusy, setWatchBusy] = useState(false);
   const [watchFilter, setWatchFilter] = useState(agent.watchFilter ?? "");
   const saveWatchFilter = async () => {
@@ -62,6 +60,8 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
   const settings = s ? `${APPS}/${s.appId}/general` : APPS;
 
   let title = `Add ${agent.name} to Slack`;
+  let detail: string | undefined;
+  let footer: ReactNode;
   let body: ReactNode;
   if (!s && (addWorkspace || workspaces.length === 0)) {
     body = (
@@ -71,7 +71,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           configuration token
           {onlyOne ? ", the only token it takes:" : ":"}
         </p>
-        <a className="btn login-open" href={APPS} target="_blank" rel="noopener noreferrer">
+        <a className="btn" href={APPS} target="_blank" rel="noopener noreferrer">
           Get config token
         </a>
         <ol className="login-steps">
@@ -80,7 +80,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           <li>Copy the Refresh Token (it starts with xoxe-) and paste it below.</li>
         </ol>
         <TokenField label="Configuration refresh token" placeholder="xoxe-…" busy={busy} button="Create Slack app" onSubmit={(t) => void grant(t)} />
-        <p className="muted small">Crew keeps this token on this machine and renews it, so your next mates in this workspace need one click.</p>
+        <p className="form-hint">Crew keeps this token on this machine and renews it, so your next mates in this workspace need one click.</p>
       </>
     );
   } else if (!s) {
@@ -121,14 +121,14 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
       s.authorizeUrl && !paste ? (
         <>
           <p>Your Slack app is ready. Approve it in Slack{http ? `: then ${agent.name} is in Slack.` : ". Then one token is left, here."}</p>
-          <a className="btn-primary login-open" href={s.authorizeUrl} target="_blank" rel="noopener noreferrer">
+          <a className="btn-primary" href={s.authorizeUrl} target="_blank" rel="noopener noreferrer">
             Approve in Slack
           </a>
-          <p className="muted small">
+          <p className="form-hint">
             The link works once, for 30 minutes. Sign in to Slack as yourself there. If your workspace needs an admin to approve new apps, {agent.name} joins
             once they do.
           </p>
-          <div className="row slack-alt">
+          <div className="row">
             <button type="button" className="btn-text" disabled={busy} onClick={() => void run("slack.app.authorize", { origin })}>
               New link
             </button>
@@ -141,7 +141,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
         <>
           <p>Your Slack app is ready. Install it in your workspace:</p>
           {pasted}
-          {!s.canRedirect && <p className="muted small">Slack sends you back to Crew on its own once Crew has an https address.</p>}
+          {!s.canRedirect && <p className="form-hint">Slack sends you back to Crew on its own once Crew has an https address.</p>}
         </>
       );
   } else if (s.step === "appToken") {
@@ -151,7 +151,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           Installed. Last, {agent.name} keeps its own connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's
           Basic Information page:
         </p>
-        <a className="btn login-open" href={settings} target="_blank" rel="noopener noreferrer">
+        <a className="btn" href={settings} target="_blank" rel="noopener noreferrer">
           Open Basic Information
         </a>
         <ol className="login-steps">
@@ -163,120 +163,95 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
       </>
     );
   } else {
-    title = `${agent.name} is in Slack`;
-    const connection = slackConnection(s);
+    title = `${agent.name} in Slack`;
+    detail = [`@${handle}`, s.teamName, slackConnection(s)].filter(Boolean).join(" · ");
+    const ownPermission = !!agent.watchOwnPermission && agent.permission !== "plan";
+    footer = (
+      <>
+        <ConfirmButton confirm="Delete its Slack app" disabled={busy} onConfirm={() => void run("slack.app.remove", {})}>
+          Remove from Slack
+        </ConfirmButton>
+        <span className="spacer" />
+        <button type="button" className="btn-primary" onClick={onClose}>
+          Done
+        </button>
+      </>
+    );
     body = (
       <>
-        <p>
-          Installed by {s.ownerName || "you"}
-          {s.teamName ? ` in ${s.teamName}` : ""}. Mention @{handle} in any channel it is in, or message it directly; it answers in the thread. Add it to a
-          channel with /invite @{handle}.
-        </p>
-        <p className={`slack-connection small ${s.state === "connected" ? "is-live" : ""}`}>
-          <span className="slack-dot" aria-hidden="true" />
-          {connection}
+        <p className="muted">
+          Mention @{handle} in a channel or message it directly. Add it to a channel with /invite @{handle}. It can @mention anyone it is talking with.
         </p>
         {s.syncError && (
           <>
-            <p className="small automation-reason" role="status">
+            <p className="page-error" role="status">
               Slack still shows {agent.name}'s old name or picture: {s.syncError}
             </p>
             <TokenField label="New configuration refresh token" placeholder="xoxe-…" busy={busy} button="Update Slack" onSubmit={(t) => void grant(t)} />
           </>
         )}
-        <SlackAccess key={`${agent.id}:${s.appId}`} agent={agent} app={s} actions={actions} />
-        <label className="slack-watch small">
-          <input type="checkbox" checked={!agent.watchOff} disabled={watchBusy} onChange={(e) => void saveWatch({ watchOff: !e.target.checked })} />
-          <span>Watch the channels it is in</span>
-        </label>
-        {!agent.watchOff && agent.permission !== "plan" && (
-          <label className="slack-watch small">
-            <input
-              type="checkbox"
-              checked={!!agent.watchOwnPermission}
-              disabled={watchBusy}
-              onChange={(e) => void saveWatch({ watchOwnPermission: e.target.checked })}
-            />
-            <span>Use its own permissions there ({level})</span>
-          </label>
-        )}
-        <p className="muted small">
-          {agent.watchOff
-            ? `${agent.name} only hears @mentions, direct messages and replies in its threads. New messages in its channels don't reach it.`
-            : agent.watchOwnPermission && agent.permission !== "plan"
-              ? `New messages and alerts in every channel ${agent.name} is in reach it as a batch, and it works on them with ${level}. Anyone who can post there, alerts included, can influence what it does. Add @${handle} to a channel to watch it.`
-              : `New messages and alerts in every channel ${agent.name} is in reach it as a batch to triage read-only, and it asks you before acting. Add @${handle} to a channel to watch it.`}{" "}
-          It can @mention anyone it is talking with.
-        </p>
-        <form
-          className="slack-watch-filter"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void saveWatchFilter();
-          }}
-        >
-          <label className="small">
-            Only watch messages containing
-            <input className="field" value={watchFilter} onChange={(e) => setWatchFilter(e.target.value)} maxLength={200} />
-          </label>
-          <button type="submit" className="btn btn-small" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>
-            Save filter
-          </button>
-          <p className="muted small">Leave blank to watch all messages. The filter ignores letter case.</p>
-        </form>
-        <div className="row slack-alt">
-          {confirmRemove ? (
-            <>
-              <span className="muted small">Its Slack app is deleted.</span>
-              <button type="button" className="btn danger" disabled={busy} onClick={() => void run("slack.app.remove", {})}>
-                Remove from Slack
-              </button>
-              <button type="button" className="btn-text" onClick={() => setConfirmRemove(false)}>
-                Keep it
-              </button>
-            </>
-          ) : (
-            <button type="button" className="btn-text danger" onClick={() => setConfirmRemove(true)}>
-              Remove from Slack
-            </button>
+        <Group title="Channels it is in">
+          <Row
+            title="Watch new messages"
+            detail={agent.watchOff ? "It only hears @mentions, direct messages and its threads" : "New messages and alerts reach it in batches"}
+          >
+            <Switch label="Watch the channels it is in" on={!agent.watchOff} disabled={watchBusy} onChange={(on) => void saveWatch({ watchOff: !on })} />
+          </Row>
+          {!agent.watchOff && agent.permission !== "plan" && (
+            <Row
+              title={`Act on them with ${level}`}
+              detail={ownPermission ? "Anyone who can post there, alerts included, can influence what it does" : "It reads them and asks you before acting"}
+            >
+              <Switch
+                label={`Use its own permissions there (${level})`}
+                on={!!agent.watchOwnPermission}
+                disabled={watchBusy}
+                onChange={(on) => void saveWatch({ watchOwnPermission: on })}
+              />
+            </Row>
           )}
-          <span className="spacer" />
-          <button type="button" className="btn-primary" onClick={onClose}>
-            Done
-          </button>
-        </div>
+          {!agent.watchOff && (
+            <Row
+              title="Only messages containing"
+              below={
+                <form
+                  className="field-row"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void saveWatchFilter();
+                  }}
+                >
+                  <input
+                    className="field"
+                    aria-label="Only watch messages containing"
+                    placeholder="Any message"
+                    value={watchFilter}
+                    onChange={(e) => setWatchFilter(e.target.value)}
+                    maxLength={200}
+                  />
+                  <button type="submit" className="btn" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>
+                    Save filter
+                  </button>
+                </form>
+              }
+            />
+          )}
+        </Group>
+        <SlackAccess key={`${agent.id}:${s.appId}`} agent={agent} app={s} actions={actions} />
       </>
     );
   }
   const steps = setupSteps(view, s);
   const at = !s ? 0 : s.step === "install" ? 1 : s.step === "appToken" ? 2 : steps.length;
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal slack-modal" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="modal-head">
-          <Icon d={SLACK_MARK} size={16} />
-          <h2>{title}</h2>
-          <span className="spacer" />
-          <button type="button" className="btn-icon" aria-label="Close" onClick={onClose}>
-            <Icon d={CLOSE} size={14} />
-          </button>
-        </header>
-        {at < steps.length && (
-          <ol className="slack-progress" aria-label="Steps">
-            {steps.map((label, i) => (
-              <li key={label} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>
-                {label}
-              </li>
-            ))}
-          </ol>
-        )}
-        {body}
-        {error && (
-          <p className="small automation-reason" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </div>
+    <Dialog wide={at === steps.length} title={title} detail={detail} icon={<Icon d={SLACK_MARK} size={16} />} footer={footer} onClose={onClose}>
+      {at < steps.length && <Steps steps={steps} at={at} />}
+      {body}
+      {error && (
+        <p className="page-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Dialog>
   );
 }

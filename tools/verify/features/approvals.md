@@ -213,9 +213,9 @@ so recipes before it that answered `sid_cmd` change nothing.
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[cmd] TEST-page command"}' --wait '{"op":"created"}' --save page_cmd=sessionId
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[question] TEST-page question"}' --wait '{"op":"created"}' --save page_question=sessionId
-yv drive approvals --viewport desktop --steps '[{"expect":{"css":".approval-entry","hasText":"TEST-page command"}},{"expect":{"css":".approval-entry","hasText":"TEST-page question"}},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"expect":{"css":".approval-entry","hasText":"Allow this command?"}},{"expect":{"css":".approval-entry","hasText":"Waiting"}},{"expect":"css:.nav-approvals .nav-count"},{"shot":"approvals"},{"click":"css:.approval-entry:has-text(\"TEST-page command\") .btn-primary"},{"expect":{"css":".approval-entry","hasText":"TEST-page command"},"count":0},{"expect":{"css":".approval-entry","hasText":"TEST-page question"}}]'
+yv drive approvals --viewport desktop --steps '[{"expect":{"css":".page-row","hasText":"TEST-page command"}},{"expect":{"css":".page-row","hasText":"TEST-page question"}},{"expect":{"css":".page-row","hasText":"2 questions"}},{"expect":{"css":".page-row","hasText":"Allow this command?"}},{"expect":{"css":".page-row","hasText":"Waiting"}},{"expect":"css:.nav-approvals .nav-count"},{"shot":"approvals"},{"click":"css:.page-row:has-text(\"TEST-page command\") .btn-primary"},{"expect":{"css":".page-row","hasText":"TEST-page command"},"count":0},{"expect":{"css":".page-row","hasText":"TEST-page question"}}]'
 yv state --expect '{"sessions":[{"id":"{{page_cmd}}","status":"idle"},{"id":"{{page_question}}","status":"needs_approval"}]}'
-yv drive approvals --viewport mobile --steps '[{"expect":{"css":".approval-entry","hasText":"TEST-page question"}},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"shot":"approvals"}]'
+yv drive approvals --viewport mobile --steps '[{"expect":{"css":".page-row","hasText":"TEST-page question"}},{"expect":{"css":".page-row","hasText":"2 questions"}},{"shot":"approvals"}]'
 ```
 
 ## Gotchas

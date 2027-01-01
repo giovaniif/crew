@@ -4,7 +4,7 @@ import { callableAgents, mentionablePeople, pageKey, setSlackChannelMuted, slack
 import { type Actions, type State, slackMe } from "@/entities/yard";
 import type { SessionMeta, SlackPerson } from "@/shared/api";
 import { useWidth } from "@/shared/lib";
-import { Icon, MenuButton, Resizer } from "@/shared/ui";
+import { Icon, MenuButton, Page, Resizer } from "@/shared/ui";
 import { MessageList } from "./MessageList";
 import { SlackComposer } from "./SlackComposer";
 import { ConversationFace } from "./SlackFace";
@@ -93,28 +93,22 @@ export function SlackConversationPage({
   if (!conversation) {
     const importing = !!state.slackSync?.running;
     return (
-      <div className="hosts slack-page">
-        <header className="bar">
-          <MenuButton />
-          <h1>Slack</h1>
-        </header>
-        <div className="scroll">
-          <p className="muted slack-empty">
-            {importing
-              ? "Your Slack is still importing. This conversation shows once it is loaded."
-              : state.slackInbox.length
-                ? "This conversation is not in your Slack inbox."
-                : "Connect your Slack under Connectors to see your direct messages here."}
-          </p>
-        </div>
-      </div>
+      <Page title="Slack">
+        <p className="muted slack-empty">
+          {importing
+            ? "Your Slack is still importing. This conversation shows once it is loaded."
+            : state.slackInbox.length
+              ? "This conversation is not in your Slack inbox."
+              : "Connect your Slack under Connectors to see your direct messages here."}
+        </p>
+      </Page>
     );
   }
   const kind = { im: "Direct message", mpim: "Group direct message", channel: "Channel", group: "Private channel" }[conversation.kind];
   const favorite = !!conversation.favorite;
   return (
     <div
-      className={`hosts slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`}
+      className={`page slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`}
       style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}
     >
       {selected && (

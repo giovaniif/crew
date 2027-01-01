@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export function TokenField({
   label,
@@ -14,19 +14,20 @@ export function TokenField({
   onSubmit(token: string): void;
 }) {
   const [token, setToken] = useState("");
-  const id = `slack-${label.replace(/\W+/g, "-").toLowerCase()}`;
+  const id = useId();
   return (
     <form
-      className="slack-token"
+      className="form-field"
       onSubmit={(e) => {
         e.preventDefault();
         if (token.trim()) onSubmit(token.trim());
       }}
     >
       <label htmlFor={id}>{label}</label>
-      <div className="login-code">
+      <div className="field-row">
         <input
           id={id}
+          className="field"
           type="password"
           autoComplete="off"
           spellCheck={false}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Actions, State } from "@/entities/yard";
 import { opensItself } from "@/shared/lib";
-import { MenuButton } from "@/shared/ui";
+import { Page } from "@/shared/ui";
 
 const SENT_BACK_WITHIN_MS = 5000;
 
@@ -42,21 +42,18 @@ export function PreviewPage({ state, actions, port, path }: { state: State; acti
           : `Opening port ${port}…`;
   const why = closed ? "You closed it in Crew." : asks ? `No session is running it. This sends a request for ${path} to that port on the Crew server.` : error;
   return (
-    <div className="hosts">
-      <header className="bar">
-        <MenuButton />
-      </header>
-      <div className="focused-empty" role="status">
+    <Page title={`Port ${port}`}>
+      <div className="page-blank" role="status">
         <strong>{heading}</strong>
         {state.connected && !framed && why && (
           <>
-            <span className="muted preview-why">{why}</span>
+            <span className="muted">{why}</span>
             <button type="button" className="btn" onClick={() => setTries(tries + 1)}>
               {closed ? "Open it again" : asks ? "Open it" : "Try again"}
             </button>
           </>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

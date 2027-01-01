@@ -80,6 +80,7 @@ export interface State {
   installs: Record<string, { lines: string[]; running: boolean; ok?: boolean }>;
   error: string | null;
   errorCount: number;
+  errorFor: string | null;
   notice: string | null;
 }
 
@@ -126,6 +127,7 @@ export const initial: State = {
   installs: {},
   error: null,
   errorCount: 0,
+  errorFor: null,
   notice: null,
 };
 

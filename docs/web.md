@@ -11,7 +11,7 @@ The same Crew as a web page, in one container: yardd, the UI, the compiled Claud
 3. Set `YARD_ALLOW_ORIGIN` to the URL you will open, without the port: `https://yard.example.com`. The WebSocket refuses every other browser origin, so the page shows "disconnected" until this matches. Several URLs can be listed, comma separated.
 4. Set `PROJECTS` to the folder on the server that holds your projects, such as `/home/me/code`. It is mounted at the same path in the container, and the folder picker opens on it. Files there must be writable by uid 1000, the container's user.
 5. Optional: `YARD_HOST_NAME` (the name the UI shows for the machine, default `crew`), `GH_TOKEN` (for the PR pane and `git` over HTTPS) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, instead of logging in from the app).
-6. Deploy and open the URL. The new-session page says when an engine isn't logged in; click **Log in** (or type `/login` in a session). Codex shows a link and a code to enter there; Claude Code shows a sign-in link whose page gives back a code to paste. The logins are saved in the home volume. The Hosts page shows each engine's state too.
+6. Deploy and open the URL. The new-session page says when an engine isn't logged in; click **Log in** (or type `/login` in a session). Codex shows a link and a code to enter there; Claude Code shows a sign-in link whose page gives back a code to paste. The logins are saved in the home volume. **Settings → Accounts** shows each engine's state too.
 7. Click **Connect GitHub** on **Connectors** (also on the new-session page), enter the code it shows on github.com, and cloning, pushing and pull requests work. Commits use your GitHub name and no-reply address unless git already has others. With `GH_TOKEN` set, that token is used instead and git gets no author from Crew: set one in the terminal with `git config --global user.name "…"` and `git config --global user.email "…"`.
 8. To let agents use a site you are signed in to, open **Computer**, take control and sign in there. See [The computer](#the-computer).
 
@@ -68,14 +68,14 @@ YARD_ALLOW_ORIGIN=http://localhost:47717 docker compose up -d
 
 ## The same server in the desktop app
 
-The compose file publishes container port 47717 on the server's `127.0.0.1`, which is where the desktop app looks for Crew on an SSH host. Add the server on the app's Hosts page (for example `me@server`) and it connects to this container: the app and the web page show the same sessions. With an https address in `YARD_ALLOW_ORIGIN` that your Mac can open, the app then talks to that address directly; you can also add the server by the address alone. Without that port the app finds nothing on the server and offers to install a second, separate Crew there. If you added the web version before this port existed, add `127.0.0.1:47717:47717` under `ports:` and redeploy.
+The compose file publishes container port 47717 on the server's `127.0.0.1`, which is where the desktop app looks for Crew on an SSH host. Add the server in the app under **Settings → Hosts → Add host** (for example `me@server`) and it connects to this container: the app and the web page show the same sessions. With an https address in `YARD_ALLOW_ORIGIN` that your Mac can open, the app then talks to that address directly; you can also add the server by the address alone. Without that port the app finds nothing on the server and offers to install a second, separate Crew there. If you added the web version before this port existed, add `127.0.0.1:47717:47717` under `ports:` and redeploy.
 
 Update the container by redeploying it; the app's **Update Crew** button refuses, since it only manages the Crew it installed.
 
 ## iPhone app
 
 The iOS app connects to this same private HTTPS origin and uses the existing
-WebSocket Origin check. Open **Hosts → Crew for iPhone** for setup. It offers
+WebSocket Origin check. Open **Settings → iPhone** for setup. It offers
 Install with TestFlight for the public beta; `YARD_TESTFLIGHT_URL` replaces that
 link (`none` removes it). The phone must have network access to the origin (a public address behind a
 sign-in page, which the app shows, or a private one, for example through Tailscale); the desktop's SSH forward cannot be used from the phone.

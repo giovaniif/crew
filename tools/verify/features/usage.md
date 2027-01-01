@@ -1,6 +1,6 @@
 # Plan usage and the model picker's sections
 
-Plan usage is a bar along the bottom of the window (Option A of the Claude Design review, 2026-11-27): one chip per account with its fullest window and the limit resets it holds (↻ n; the reset that expires first anywhere gets an amber dot). A chip opens its account's card: every window with its reset time, then each kind of reset with **Use**, an inline confirm (what drops to 0, which one is spent) and "Reset used · limits refilled". Subscriptions is the full page for usage, reset times and source hosts. Limits are shared across hosts and keep the existing report freshness rules. Models and accounts use separate composer controls.
+Plan usage is a bar along the bottom of the window (Option A of the Claude Design review, 2026-11-27): one chip per account with its fullest window and the limit resets it holds (↻ n; the reset that expires first anywhere gets an amber dot). A chip opens its account's card: every window with its reset time, then each kind of reset with **Use**, an inline confirm (what drops to 0, which one is spent) and "Reset used · limits refilled". The Accounts tab in Settings is the full page for usage, reset times and source hosts. Limits are shared across hosts and keep the existing report freshness rules. Model, account and effort share one dropdown in the composer.
 
 The fakes hold resets like the owner's accounts on 2026-11-27: Claude Default one free full reset and two Fable resets (a spent monthly one counts as "1 used"), Codex two "Full reset" credits; spending one empties the windows it refills. Recipes that spend one run last.
 
@@ -70,24 +70,24 @@ Models have no plan meters; usage reports reset times in the account's card:
 one per Codex window, the fake's second limit (TEST-Spark's week) included.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.model-popover [role=progressbar]","count":0},{"press":"Escape"},{"click":"role:button:Codex · Default usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.model-popover [role=progressbar]","count":0},{"press":"Escape"},{"press":"Escape"},{"click":"role:button:Codex · Default usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.run-panel [role=progressbar]","count":0},{"press":"Escape"},{"click":"role:button:Codex · Default usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.run-panel [role=progressbar]","count":0},{"press":"Escape"},{"press":"Escape"},{"click":"role:button:Codex · Default usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
 ```
 
 ### picker-other-engine-collapsed
 
-In a Codex session the Claude models are folded into one row; clicking it opens them and Escape closes the picker.
+In a Codex session the Claude models are one tab away; opening it lists them, says a pick starts a new session and Escape closes the picker.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-fold","hasText":"Claude"}},{"expect":{"css":".picker-fold","hasText":"switching hands off"}},{"expect":{"role":"button","name":"Haiku 5.5","exact":true},"visible":false},{"click":{"css":".picker-fold"}},{"expect":{"role":"button","name":"Haiku 5.5","exact":true}},{"press":"Escape"},{"expect":{"css":".popover"},"visible":false}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"role":"tab","name":"Codex","within":"role:tablist:Engine"}},{"expect":"role:menuitemradio:Haiku 5.5","count":0},{"click":"role:tab:Claude"},{"expect":"role:menuitemradio:Haiku 5.5"},{"expect":"role:dialog:Model, account and effort","text":"Starts a new session"},{"press":"Escape"},{"expect":"role:dialog:Model, account and effort","count":0}]'
 ```
 
 ### picker-current-model-marked
 
-The current model is marked; effort is its own chip, whose menu marks the current one.
+The current model and the current effort are marked in the same dropdown.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item.active","hasText":"Fake Fast"}},{"press":"Escape"},{"expect":"role:button:Effort Low"},{"click":"role:button:Effort Low"},{"expect":{"css":".effort-menu [aria-checked=\"true\"]","hasText":"Low"}},{"press":"Escape"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".run-models [aria-checked=true]"},"text":"Fake Fast"},{"expect":{"css":"[aria-label=\"Effort\"] [aria-pressed=true]"},"text":"Low"},{"expect":"css:.model-trigger","text":"Low"},{"press":"Escape"}]'
 ```
 
 ### meters-zero-after-reset
@@ -130,10 +130,11 @@ yv drive 'new' --viewport mobile --steps '[{"expect":"role:button:Claude · Defa
 ### picker-names-the-account
 
 Viewports: desktop
-The account chip shows which login is picked separately from the model; choosing another updates that chip.
+The model button names the account once there is more than one; choosing another
+in the dropdown updates it and keeps the model.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"click":"css:.account-trigger"},{"expect":{"role":"menuitemradio","name":"Claude · Default"}},{"click":{"role":"menuitemradio","name":"Claude · TEST-Work"}},{"expect":"role:button:Account: Claude, TEST-Work"},{"click":"role:button:Model Opus 5.5"},{"expect":"css:.picker-accounts","count":0},{"press":"Escape"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Claude · Default"}},{"expect":"role:button:Account: Claude, Default"},{"shot":"account-identity"}]'
+yv drive 'new' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"expect":{"role":"menu","name":"Claude accounts"},"text":"Default"},{"click":"role:menuitemradio:TEST-Work"},{"expect":"css:.model-trigger","text":"TEST-Work"},{"expect":"role:button:Model Opus 5.5"},{"click":{"role":"menuitemradio","name":"Default"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"Default"},{"shot":"account-identity"}]'
 yv api '{"op":"account.remove","id":"{{work_acct}}"}' --wait '{"op":"accounts"}'
 ```
 
@@ -144,7 +145,7 @@ The note under the meters names Gemini. Grok reports a credit allowance and
 OpenCode Go reports subscription limits.
 
 ```sh
-yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"expect":"css:.subscription-note","text":"Gemini doesn\u0027t report subscription limits."},{"shot":"subscriptions-note"}]'
+yv drive 'subscriptions' --steps '[{"expect":{"css":"[role=tab][aria-selected=true]"},"text":"Accounts"},{"expect":"css:.page-note","text":"Gemini doesn\u0027t report subscription limits."},{"shot":"subscriptions-note"}]'
 ```
 
 ### every-window-reset-at-a-glance
@@ -155,27 +156,25 @@ card row ends with its reset time (a time today, else a date; the full
 "Resets <time> · in …" on hover), the chip's tooltip lists every window with
 its reset. Codex's card has its 5-hour, its week, its second limit (the
 fake's TEST-Spark week) and its free "Full reset" credits with when to use
-them; Grok's has its weekly credits. Subscriptions gives every reset as a
+them; Grok's has its weekly credits. Settings, Accounts gives every reset as a
 time and a countdown, and names the engines that report nothing.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"expect":"css:.usage-chip[title*=\u00275-hour: 47%\u0027]"},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"expect":"role:dialog:Codex · Default","text":"Week · TEST-Spark"},{"expect":"css:.usage-reset","count":3},{"expect":"css:.usage-card-reset","text":"Full reset ×2"},{"expect":"css:.usage-card-reset","text":"use by"},{"shot":"usage-resets"},{"press":"Escape"},{"click":"role:button:Grok · Default usage"},{"expect":"role:dialog:Grok · Default","text":"23%"},{"expect":"css:.usage-reset","count":1},{"press":"Escape"},{"goto":"subscriptions"},{"expect":"role:region:Claude · Default","text":"· in 1 h"},{"expect":"role:region:Claude · Default","text":"1 full reset · 2 Fable resets available"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Grok · Default","text":"23% used"},{"expect":{"css":".subscription-row","hasText":"Grok · Default"},"text":"Resets "},{"shot":"subscriptions-resets"}]'
+yv drive 'new' --viewport desktop --steps '[{"expect":"css:.usage-chip[title*=\u00275-hour: 47%\u0027]"},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"expect":"role:dialog:Codex · Default","text":"Week · TEST-Spark"},{"expect":"css:.usage-reset","count":3},{"expect":"css:.usage-card-reset","text":"Full reset ×2"},{"expect":"css:.usage-card-reset","text":"use by"},{"shot":"usage-resets"},{"press":"Escape"},{"click":"role:button:Grok · Default usage"},{"expect":"role:dialog:Grok · Default","text":"23%"},{"expect":"css:.usage-reset","count":1},{"press":"Escape"},{"goto":"subscriptions"},{"expect":"role:group:Claude Code Default","text":"· in 1 h"},{"expect":"role:group:Claude Code Default","text":"1 full reset · 2 Fable resets available"},{"expect":"role:group:Codex Default","text":"2 full resets available"},{"expect":"role:group:Grok Default","text":"23% used"},{"expect":"role:group:Grok Default","text":"Resets "},{"shot":"subscriptions-resets"}]'
 yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"Week · TEST-Spark"},{"expect":"css:.usage-card-reset","text":"Full reset ×2"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"usage-resets"}]'
-yv drive 'subscriptions' --viewport mobile --steps '[{"expect":"role:region:Claude · Default","text":"· in 1 h"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Grok · Default","text":"23% used"},{"expect":{"css":".subscription-row","hasText":"Grok · Default"},"text":"Resets "},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"subscriptions-resets"}]'
+yv drive 'subscriptions' --viewport mobile --steps '[{"expect":"role:group:Claude Code Default","text":"· in 1 h"},{"expect":"role:group:Codex Default","text":"2 full resets available"},{"expect":"role:group:Grok Default","text":"23% used"},{"expect":"role:group:Grok Default","text":"Resets "},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"subscriptions-resets"}]'
 ```
 
 ### sign-in-from-usage-while-on-hosts
 
 Viewports: both
-Sign in on a signed-out account's card opens Subscriptions,
-also when Hosts is already open on another tab. Before the fix, the URL
-changed to `tab=engines` but the page stayed on Sessions, so Sign in looked
-dead.
+Sign in on a signed-out account's card opens Accounts, also when Settings is
+already open on another tab.
 
 ```sh
 yv api '{"op":"account.add","engine":"claude","name":"TEST-Away"}' --wait '{"op":"accounts","accounts":[{"name":"TEST-Away"}]}' --save away_acct='accounts[name=TEST-Away].id'
-yv drive hosts --viewport desktop --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"expect":"role:button:Claude · TEST-Away usage","text":"Sign in"},{"click":"role:button:Claude · TEST-Away usage"},{"expect":"role:dialog:Claude · TEST-Away","text":"Sign in to see usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
-yv drive hosts --viewport mobile --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"click":"role:button:Claude · TEST-Away usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"expect":"css:.host-inspector-heading","inViewport":true},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
+yv drive hosts --viewport desktop --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Hosts"},{"expect":"role:button:Claude · TEST-Away usage","text":"Sign in"},{"click":"role:button:Claude · TEST-Away usage"},{"expect":"role:dialog:Claude · TEST-Away","text":"Sign in to see usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Accounts"},{"expect":"role:group:Claude Code TEST-Away","text":"Needs sign-in"},{"shot":"signed-out-account"}]'
+yv drive hosts --viewport mobile --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Hosts"},{"click":"role:button:Claude · TEST-Away usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Accounts"},{"expect":"role:group:Claude Code TEST-Away","text":"Needs sign-in"},{"shot":"signed-out-account"}]'
 yv api '{"op":"account.remove","id":"{{away_acct}}"}' --wait '{"op":"accounts"}'
 ```
 

@@ -1,14 +1,13 @@
 export type Route =
   | { page: "new"; parent?: string }
-  | { page: "hosts"; host?: string; tab?: "sessions" | "engines" | "system" }
+  | { page: "hosts"; host?: string }
   | { page: "subscriptions" }
-  | { page: "sessions" }
   | { page: "archivedSessions" }
   | { page: "agents" }
   | { page: "agent"; id: string }
   | { page: "agentSessions"; id: string }
   | { page: "agentEdit"; id: string }
-  | { page: "settings"; section?: "connectors" | "voice" }
+  | { page: "settings"; section?: "voice" | "phone" }
   | { page: "computer" }
   | { page: "preview"; port: number; path: string }
   | { page: "session"; id: string }
@@ -37,16 +36,10 @@ export function routeHash(route: Route): string {
       return `#/agents/${encodeURIComponent(route.id)}/sessions`;
     case "agentEdit":
       return `#/agents/${encodeURIComponent(route.id)}/edit`;
-    case "hosts": {
-      const query = new URLSearchParams();
-      if (route.host) query.set("host", route.host);
-      if (route.tab) query.set("tab", route.tab);
-      return `#/hosts${query.size ? `?${query}` : ""}`;
-    }
+    case "hosts":
+      return `#/hosts${route.host ? `?host=${encodeURIComponent(route.host)}` : ""}`;
     case "subscriptions":
       return "#/subscriptions";
-    case "sessions":
-      return "#/sessions";
     case "archivedSessions":
       return "#/sessions/archived";
     case "settings":
@@ -112,21 +105,20 @@ export function parseHash(hash: string): Route {
   if (hash.startsWith("#/hosts?")) {
     const query = new URLSearchParams(hash.slice("#/hosts?".length));
     const host = query.get("host");
-    const tab = query.get("tab");
-    return { page: "hosts", ...(host ? { host } : {}), ...(tab === "sessions" || tab === "engines" || tab === "system" ? { tab } : {}) };
+    if (query.get("tab") === "engines") return { page: "subscriptions" };
+    return { page: "hosts", ...(host ? { host } : {}) };
   }
   if (hash === "#/approvals") return { page: "approvals" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
-  if (hash === "#/sessions") return { page: "sessions" };
   if (hash === "#/sessions/archived") return { page: "archivedSessions" };
   if (hash === "#/agents" || hash === "#/assistant") return { page: "agents" };
   if (hash === "#/automations") return { page: "automations" };
   if (hash === "#/settings") return { page: "settings" };
-  if (hash === "#/settings/connectors") return { page: "settings", section: "connectors" };
   if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
+  if (hash === "#/settings/phone") return { page: "settings", section: "phone" };
   if (hash === "#/computer") return { page: "computer" };
   const preview = /^#\/preview\/(\d{4,5})(\/.*)?$/.exec(hash);
   if (preview) return { page: "preview", port: Number(preview[1]), path: preview[2] ?? "/" };
-  if (hash === "#/connectors") return { page: "connectors" };
+  if (hash === "#/connectors" || hash === "#/settings/connectors") return { page: "connectors" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
 }

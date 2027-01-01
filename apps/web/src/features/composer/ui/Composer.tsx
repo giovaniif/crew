@@ -566,9 +566,6 @@ export function Composer(props: {
               )}
               {compact && setupOpen && (
                 <AnchoredPopover anchor={setup} label={props.setupTitle ?? "Session setup"} variant="session-setup-popover" onClose={() => setSetupOpen(false)}>
-                  <div className="popover-heading">
-                    <strong>{props.setupTitle ?? "Session setup"}</strong>
-                  </div>
                   <div className="setup-options">{props.children}</div>
                 </AnchoredPopover>
               )}

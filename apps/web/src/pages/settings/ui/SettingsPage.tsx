@@ -1,168 +1,55 @@
-import { useState } from "react";
-import { type Choice, type DefaultTarget, loadChoice, loadDefaults, loadHost, pickerEngines, saveDefaults, validChoice } from "@/entities/engine";
-import { setHostShown, useHiddenHosts } from "@/entities/host";
-import { type Actions, hostName, modelsOn, type State } from "@/entities/yard";
-import { useNotifySetting } from "@/features/notifications";
-import { EffortPicker, HostPicker, ModelPicker } from "@/features/session-setup";
-import { Cloud, MenuButton } from "@/shared/ui";
+import { useEffect, useState } from "react";
+import type { Actions, State } from "@/entities/yard";
+import type { Route } from "@/shared/config";
+import { Icon, Page, PLUS, TabPanel, Tabs } from "@/shared/ui";
+import { AccountSettings } from "./AccountSettings";
+import { AddHost } from "./AddHost";
+import { GeneralSettings } from "./GeneralSettings";
+import { HostSettings } from "./HostSettings";
+import { PhoneSettings } from "./PhoneSettings";
 import { VoiceSettings } from "./VoiceSettings";
 
-function Switch({ label, on, onChange }: { label: string; on: boolean; onChange(): void }) {
-  return (
-    <button type="button" className="switch" role="switch" aria-checked={on} aria-label={label} onClick={onChange}>
-      <span className="switch-knob" />
-    </button>
-  );
+const SECTIONS = [
+  { value: "general", label: "General", route: { page: "settings" } },
+  { value: "accounts", label: "Accounts", route: { page: "subscriptions" } },
+  { value: "hosts", label: "Hosts", route: { page: "hosts" } },
+  { value: "voice", label: "Voice", route: { page: "settings", section: "voice" } },
+  { value: "phone", label: "iPhone", route: { page: "settings", section: "phone" } },
+] as const satisfies readonly { value: string; label: string; route: Route }[];
+
+type Section = (typeof SECTIONS)[number]["value"];
+
+function sectionOf(route: Route): Section {
+  if (route.page === "subscriptions") return "accounts";
+  if (route.page === "hosts") return "hosts";
+  return (route.page === "settings" && route.section) || "general";
 }
 
-function DefaultPreferences({ target, state, actions }: { target: DefaultTarget; state: State; actions: Actions }) {
-  const [saved, setSaved] = useState(() => loadDefaults(target));
-  const [host, setHost] = useState(() => saved?.host ?? loadHost());
-  const knownHost = host === "local" || !state.connected || state.hosts.some((h) => h.id === host);
-  const selectedHost = knownHost ? host : "local";
-  const models = modelsOn(state, selectedHost);
-  const [chosen, setChosen] = useState<Choice>(() => saved?.choice ?? loadChoice(models, selectedHost));
-  const choice = validChoice(models, chosen);
-  const available = !!models[choice.engine]?.some((m) => m.id === choice.model);
-  const [notice, setNotice] = useState("");
-  const changeHost = (next: string) => {
-    setHost(next);
-    setNotice("");
-    setChosen(loadChoice(modelsOn(state, next), next));
-  };
-  const save = () => {
-    const next = { host: selectedHost, choice };
-    if (!saveDefaults(target, next)) {
-      setNotice("Could not save defaults in this browser.");
-      return;
-    }
-    setSaved(next);
-    setNotice("Defaults saved.");
-  };
-  const reset = () => {
-    if (!saveDefaults(target, null)) {
-      setNotice("Could not reset defaults in this browser.");
-      return;
-    }
-    setSaved(null);
-    const nextHost = loadHost();
-    setHost(nextHost);
-    setChosen(loadChoice(modelsOn(state, nextHost), nextHost));
-    setNotice("Defaults reset. Last-used selections will be used.");
-  };
+export function SettingsPage({ state, actions }: { state: State; actions: Actions }) {
+  const section = sectionOf(state.route);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => setAdding(false), [section]);
   return (
-    <section className="host-card composer-large" aria-labelledby={`defaults-${target}`}>
-      <div className="settings-text">
-        <h2 id={`defaults-${target}`}>New session defaults</h2>
-        <span className="muted small">Choose a host, model and effort for new sessions in this browser.</span>
-      </div>
-      <div className="row preference-pickers" role="group" aria-label="New session defaults">
-        <HostPicker state={state} value={selectedHost} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} allowOffline />
-        {available && (
-          <ModelPicker
-            models={models}
-            value={choice}
-            engines={pickerEngines(models)}
-            onChange={(c) => {
-              setChosen(c);
-              setNotice("");
-            }}
-          />
-        )}
-        {available && (
-          <EffortPicker
-            models={models}
-            value={choice}
-            onChange={(effort) => {
-              setChosen({ ...choice, effort });
-              setNotice("");
-            }}
-          />
-        )}
-        {!available && <span className="muted small">Connect this host to choose a model.</span>}
-      </div>
-      <div className="row">
-        <button type="button" className="btn-primary" disabled={!available} onClick={save}>
-          Save defaults
-        </button>
-        {saved && (
-          <button type="button" className="btn-text" onClick={reset}>
-            Use last used
+    <Page
+      title="Settings"
+      action={
+        section === "hosts" && (
+          <button type="button" className="btn" onClick={() => setAdding(true)}>
+            <Icon d={PLUS} size={13} />
+            Add host
           </button>
-        )}
-        {notice && (
-          <span className="muted small" role="status">
-            {notice}
-          </span>
-        )}
-      </div>
-    </section>
-  );
-}
-
-export function SettingsPage({ section, state, actions }: { section?: "voice"; state: State; actions: Actions }) {
-  const notify = useNotifySetting();
-  const hidden = useHiddenHosts();
-  const hosts = ["local", ...state.hosts.map((h) => h.id)];
-  if (section === "voice")
-    return (
-      <div className="hosts settings">
-        <header className="bar">
-          <MenuButton />
-          <h1>Voice</h1>
-        </header>
-        <div className="scroll">
-          <div className="hosts-inner">
-            <VoiceSettings state={state} actions={actions} />
-          </div>
-        </div>
-      </div>
-    );
-  return (
-    <div className="hosts settings">
-      <header className="bar">
-        <MenuButton />
-        <h1>General</h1>
-      </header>
-      <div className="scroll">
-        <div className="hosts-inner">
-          <DefaultPreferences target="sessions" state={state} actions={actions} />
-          <section className="host-card" aria-labelledby="settings-notifications">
-            <div className="settings-row">
-              <span className="settings-text">
-                <h2 id="settings-notifications">Notifications</h2>
-                <span className="muted small">When you’re away, get alerts for approvals, failures and turns that took at least a minute.</span>
-              </span>
-              <Switch label="Notifications" on={notify.on} onChange={() => void notify.toggle()} />
-            </div>
-            {notify.hint && (
-              <div className="notify-hint" role="status">
-                {notify.hint}
-              </div>
-            )}
-          </section>
-          <section className="host-card" aria-labelledby="settings-bottom-bar">
-            <div className="settings-text">
-              <h2 id="settings-bottom-bar">Bottom bar</h2>
-              <span className="muted small">Choose which hosts contribute status, CPU, memory and plan usage.</span>
-            </div>
-            <div className="settings-list">
-              {hosts.map((id) => {
-                const name = hostName(state, id);
-                return (
-                  <div key={id} className="settings-row settings-host">
-                    <span className="settings-host-name">
-                      <span className="host-name">{name}</span>
-                      {id !== "local" && <Cloud size={12} />}
-                    </span>
-                    <Switch label={`Show ${name} in bottom bar`} on={!hidden.includes(id)} onChange={() => setHostShown(id, hidden.includes(id))} />
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
+        )
+      }
+    >
+      <Tabs label="Settings" value={section} tabs={SECTIONS} onChange={(value) => actions.go(SECTIONS.find((s) => s.value === value)!.route)} />
+      <TabPanel tab={section}>
+        {section === "general" && <GeneralSettings state={state} actions={actions} />}
+        {section === "accounts" && <AccountSettings state={state} actions={actions} />}
+        {section === "hosts" && <HostSettings state={state} actions={actions} />}
+        {section === "voice" && <VoiceSettings state={state} actions={actions} />}
+        {section === "phone" && <PhoneSettings state={state} />}
+      </TabPanel>
+      {section === "hosts" && adding && <AddHost state={state} actions={actions} onDone={() => setAdding(false)} />}
+    </Page>
   );
 }

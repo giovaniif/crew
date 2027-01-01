@@ -26,13 +26,14 @@ yv iso down --name map-launch-defaults-remote
 ### independent-defaults
 
 Viewports: both
-Save a model/host default, reload Settings and New session: both show it.
-There is no Switchy defaults row any more.
+General starts on Last used, with no pickers to read. Always the same shows a
+host and a model; each choice is kept as it is made, with no Save button, and
+both Settings and New session show it after a reload. There is no Switchy row.
 
 ```sh
 M_DESKTOP='[{"expect":"role:button:Model Fake Deep"}]'
 M_MOBILE='[{"click":"role:button:Session setup"},{"expect":"role:button:Model Fake Deep"},{"press":"Escape"}]'
-A='[{"eval":"localStorage.removeItem(\"yard.defaults.sessions\"); true"},{"reload":true},{"click":"css:section[aria-labelledby=\"defaults-sessions\"] .chip"},{"expect":"css:.chip-popover","inViewport":true},{"click":{"css":".chip-popover .menu-item","hasText":"TEST-default-host"}},{"click":"css:section[aria-labelledby=\"defaults-sessions\"] button[aria-label^=\"Model \"]"},{"click":{"css":".picker-fold","hasText":"Codex"}},{"click":"role:button:Fake Deep"},{"press":"Escape"},{"click":{"css":"section[aria-labelledby=\"defaults-sessions\"] .btn-primary","hasText":"Save defaults"}},{"expect":"css:section[aria-labelledby=\"defaults-sessions\"] [role=status]","text":"Defaults saved."},{"reload":true},{"expect":"css:section[aria-labelledby=\"defaults-sessions\"] .chip","text":"TEST-default-host"},{"expect":"css:section[aria-labelledby=\"defaults-sessions\"] button[aria-label^=\"Model \"]","text":"Fake Deep"},{"expect":"css:section[aria-labelledby=\"defaults-switchy\"]","count":0},{"shot":"saved-defaults"},{"goto":"new"}]'
+A='[{"eval":"localStorage.removeItem(\"yard.defaults.sessions\"); true"},{"reload":true},{"expect":"role:group:New sessions start with"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"count":0},{"click":"role:button:Always the same"},{"click":{"css":".chip","within":"role:region:New sessions"}},{"expect":"css:.chip-popover","inViewport":true},{"click":{"css":".chip-popover .menu-item","hasText":"TEST-default-host"}},{"click":{"css":".model-trigger","within":"role:region:New sessions"}},{"click":"role:tab:Codex"},{"click":"role:menuitemradio:Fake Deep"},{"press":"Escape"},{"reload":true},{"expect":{"css":".chip","within":"role:region:New sessions"},"text":"TEST-default-host"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"text":"Fake Deep"},{"expect":{"css":"[aria-pressed=true]","within":"role:group:New sessions start with"},"text":"Always the same"},{"expect":"text:Switchy","count":0},{"shot":"saved-defaults"},{"goto":"new"}]'
 B='[{"expect":"role:button:TEST-default-host"},{"reload":true}]'
 C='[{"expect":"role:button:TEST-default-host"},{"shot":"session-defaults"}]'
 yv drive settings --viewport desktop --steps "$(jq -nc --argjson a "$A" --argjson b "$B" --argjson c "$C" --argjson m "$M_DESKTOP" '$a + $m + $b + $m + $c')"
@@ -42,13 +43,12 @@ yv drive settings --viewport mobile --steps "$(jq -nc --argjson a "$A" --argjson
 ### effort-menu-stays-on-screen
 
 Viewports: both
-The effort menu opens fully on screen in the defaults row. (On a 390 px
-phone the effort chip comes last in the row, and its menu hung from the chip's
-left edge to x ≈ 393-398, past the screen's right edge, cutting off the menu's
-right side.)
+The model dropdown opens fully on screen from the defaults row, effort
+included. (The effort used to have a chip and a menu of its own, which hung
+from the chip's left edge past a 390 px phone's right edge.)
 
 ```sh
-yv drive settings --steps '[{"click":"css:section[aria-labelledby=\"defaults-sessions\"] button[aria-label^=\"Effort \"]"},{"expect":"css:.effort-menu"},{"shot":"sessions-effort-menu"},{"eval":"(() => { const r = document.querySelector(\".effort-menu\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()","equals":true}]'
+yv drive settings --steps '[{"click":"role:button:Always the same"},{"click":{"css":".model-trigger","within":"role:region:New sessions"}},{"expect":"role:dialog:Model, account and effort","inViewport":true},{"expect":"role:group:Effort","inViewport":true},{"shot":"sessions-effort"},{"eval":"(() => { const r = document.querySelector(\".run-panel\").getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth; })()","equals":true},{"press":"Escape"},{"click":"role:button:Last used"}]'
 ```
 
 ### reset-defaults
@@ -57,7 +57,7 @@ Viewports: both
 Explicit defaults can be cleared.
 
 ```sh
-yv drive settings --steps '[{"eval":"localStorage.setItem(\"yard.defaults.sessions\",JSON.stringify({host:\"local\",choice:{engine:\"codex\",model:\"fake-fast\",effort:\"low\"}})); true"},{"reload":true},{"click":{"css":"section[aria-labelledby=defaults-sessions] button","hasText":"Use last used"}},{"eval":"localStorage.getItem(\"yard.defaults.sessions\")","equals":null},{"shot":"reset-defaults"}]'
+yv drive settings --steps '[{"eval":"localStorage.setItem(\"yard.defaults.sessions\",JSON.stringify({host:\"local\",choice:{engine:\"codex\",model:\"fake-fast\",effort:\"low\"}})); true"},{"reload":true},{"click":"role:button:Last used"},{"eval":"localStorage.getItem(\"yard.defaults.sessions\")","equals":null},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"count":0},{"shot":"reset-defaults"}]'
 ```
 
 ### removed-default-host-keeps-the-model
@@ -69,9 +69,9 @@ but still starts on the saved default model and effort, as Settings shows.
 ```sh
 yv api '{"op":"host.add","name":"TEST-removed-default","kind":"ssh","destination":"test@gone.invalid"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-removed-default"}]}' --save removed_host='hosts[name=TEST-removed-default].id'
 yv api '{"op":"host.remove","hostId":"{{removed_host}}"}'
-PICKS='[{"expect":"role:button:Model Fake Deep"},{"expect":"role:button:Effort Xhigh"}]'
+PICKS='[{"expect":"role:button:Model Fake Deep"},{"expect":"css:.model-trigger","text":"Xhigh"}]'
 PRE='[{"eval":"localStorage.setItem(\"yard.defaults.sessions\",JSON.stringify({host:\"{{removed_host}}\",choice:{engine:\"codex\",model:\"fake-deep\",effort:\"xhigh\"}})); true"},{"reload":true},{"expect":{"css":".new-chips button","hasText":"iso-host"}}]'
-POST='[{"shot":"new-session"},{"goto":"settings"},{"expect":"css:section[aria-labelledby=\"defaults-sessions\"] .chip","text":"iso-host"},{"expect":"css:section[aria-labelledby=\"defaults-sessions\"] button[aria-label^=\"Model \"]","text":"Fake Deep"},{"shot":"settings"}]'
+POST='[{"shot":"new-session"},{"goto":"settings"},{"expect":{"css":".chip","within":"role:region:New sessions"},"text":"iso-host"},{"expect":{"css":".model-trigger","within":"role:region:New sessions"},"text":"Fake Deep"},{"shot":"settings"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson pre "$PRE" --argjson picks "$PICKS" --argjson post "$POST" '$pre + $picks + $post')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson pre "$PRE" --argjson picks "$PICKS" --argjson post "$POST" '$pre + [{"click":"role:button:Session setup"}] + $picks + [{"press":"Escape"}] + $post')"
 ```
@@ -89,10 +89,10 @@ yv drive new --steps '[{"eval":"localStorage.setItem(\"yard.host\",\"{{offline_d
 
 ## Gotchas
 
-- Since #290 every picker menu (host, model, effort) is portaled to `<body>`
-  through `AnchoredPopover`, so it is never inside the Settings
-  `section[aria-labelledby=…]` whose chip opened it. Select an open menu by
-  its own class (`.chip-popover`, `.effort-menu`, `.picker-fold`); only one is
+- Since #290 every picker menu (host, model) is portaled to `<body>`
+  through `AnchoredPopover`, so it is never inside the `New sessions` region
+  whose chip opened it. Select an open menu by its own name or class
+  (`role:dialog:Model, account and effort`, `.chip-popover`); only one is
   open at a time. Scoping it to the section made three recipes time out at both
   viewports until this was fixed.
 - On a phone, New session keeps model and effort in the `Session setup` chip

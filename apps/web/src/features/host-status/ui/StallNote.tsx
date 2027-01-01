@@ -7,7 +7,7 @@ export function StallNote({ state, actions, sessionId, host }: { state: State; a
   return (
     <div className="note stall-note" role="status">
       {text}
-      <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "hosts", host, tab: "system" })}>
+      <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "hosts", host })}>
         See Hosts
       </button>
     </div>

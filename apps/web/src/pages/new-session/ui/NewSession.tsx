@@ -5,7 +5,6 @@ import {
   accountChoices,
   accountName,
   type Choice,
-  choiceOnEngine,
   DEFAULT_ACCOUNT,
   ENGINES,
   isAgentHome,
@@ -15,7 +14,6 @@ import {
   loadHost,
   modelName,
   PERMISSIONS,
-  pickerEngines,
   readRecent,
   rememberSession,
   STANDARD_SPEED,
@@ -27,7 +25,7 @@ import { type Actions, accountsOn, branchKey, homeOn, hostName, hostOnline, mode
 import { Composer, type ComposerDraft } from "@/features/composer";
 import { EngineNotice, LoginDialog } from "@/features/engine-login";
 import { GitHubNotice } from "@/features/github-login";
-import { AccountPicker, BranchPicker, EffortPicker, FolderPicker, HostPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
+import { BranchPicker, FolderPicker, HostPicker, PermissionPicker, RunPicker } from "@/features/session-setup";
 import type { UsageAccount } from "@/features/usage-meters";
 import { type Agent, type Attachment, type Engine, hostOf, type Permission, type SessionMeta } from "@/shared/api";
 
@@ -71,11 +69,12 @@ export function NewSession({
   const picks = Object.fromEntries(ENGINES.map((e) => [e, pickOf(e)])) as Record<Engine, string>;
   const selectedAccount = picks[choice.engine];
   useEffect(() => onUsageAccount({ host: target, engine: choice.engine, account: selectedAccount }), [onUsageAccount, target, choice.engine, selectedAccount]);
-  const pickAccount = (engine: Engine, id: string) => {
-    localStorage.setItem(pickKey(engine), id);
-    setPicked({ ...picked, [pickKey(engine)]: id });
-    const next = engine === choice.engine ? null : choiceOnEngine(models, engine, choice.effort);
-    if (next) choose(next);
+  const chooseRun = (next: Choice, account: string) => {
+    if (account !== picks[next.engine]) {
+      localStorage.setItem(pickKey(next.engine), account);
+      setPicked({ ...picked, [pickKey(next.engine)]: account });
+    }
+    choose(next);
   };
   const [permission, setPermission] = useState<Permission>(() => {
     const saved = localStorage.getItem("yard.permission");
@@ -208,23 +207,16 @@ export function NewSession({
           )}
           busy={pending || !online || !choice.model || !cwd || gone}
         >
-          <ModelPicker
-            models={models}
-            value={choice}
-            engines={pickerEngines(models, choice.engine)}
-            onChange={choose}
-            speed={{ value: speed, onChange: setSpeed }}
-            accounts={picks}
-          />
-          <AccountPicker
+          <RunPicker
             state={state}
             host={target}
-            engine={choice.engine}
-            account={picks[choice.engine]}
-            onPick={pickAccount}
-            onManage={() => actions.go({ page: "hosts", host: target, tab: "engines" })}
+            value={choice}
+            account={selectedAccount}
+            accounts={picks}
+            speed={{ value: speed, onChange: setSpeed }}
+            onChange={chooseRun}
+            onManage={() => actions.go({ page: "subscriptions" })}
           />
-          <EffortPicker models={models} value={choice} onChange={(effort) => choose({ ...choice, effort })} />
           <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
         </Composer>
         <div className="new-chips">

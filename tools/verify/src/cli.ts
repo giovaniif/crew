@@ -20,7 +20,7 @@ const HELP = `tools/verify/yv <command> [args]   (every command prints one JSON 
 
   shot <route> [--viewport mobile|desktop|both] [--iso n] [--out dir] [--name label]
   drive <route> --steps '<json>' [--viewport ...] [--iso n] [--video] [--show-scrollbars]
-        routes: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title text> | session:{{var}} | slack:<conversation name>
+        routes: new | hosts | subscriptions | approvals | settings | connectors | agents | automations | session:<id or title text> | session:{{var}} | slack:<conversation name>
         steps: goto click hover tap fill select type press drag wait expect upload shot aria eval reload
 
   map status [area]

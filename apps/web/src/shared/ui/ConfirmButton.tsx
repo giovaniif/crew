@@ -1,31 +1,40 @@
-import { useEffect, useState } from "react";
-import { Icon } from "./Icon";
+import { useArmed } from "./useArmed";
 
-const ARMED_FOR_MS = 3000;
-
-export function ConfirmButton({ text, label, title, icon, onConfirm }: { text: string; label: string; title: string; icon?: string; onConfirm(): void }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), ARMED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [armed]);
+export function ConfirmButton({
+  children,
+  confirm,
+  label,
+  confirmLabel,
+  title,
+  disabled,
+  onArmed,
+  onConfirm,
+}: {
+  children: string;
+  confirm: string;
+  label?: string;
+  confirmLabel?: string;
+  title?: string;
+  disabled?: boolean;
+  onArmed?(armed: boolean): void;
+  onConfirm(): void;
+}) {
+  const [armed, setArmed] = useArmed(onArmed);
   return (
     <button
       type="button"
-      className={icon ? "picker-item menu-item danger" : "btn-text account-remove"}
-      role={icon && "menuitem"}
-      aria-label={armed ? `${label}, click again to confirm` : label}
+      className={`btn-text ${armed ? "danger" : ""}`}
+      aria-label={armed ? (confirmLabel ?? (label && `${confirm}: ${label}`)) : label}
       title={title}
+      disabled={disabled}
+      onBlur={() => setArmed(false)}
       onClick={(event) => {
-        const secondOfDoubleClick = event.detail >= 2;
-        if (armed && secondOfDoubleClick) return;
+        if (armed && event.detail >= 2) return;
         setArmed(!armed);
         if (armed) onConfirm();
       }}
     >
-      {icon && <Icon d={icon} size={14} />}
-      {armed ? `Click again to ${text.charAt(0).toLowerCase() + text.slice(1)}` : text}
+      {armed ? confirm : children}
     </button>
   );
 }

@@ -3,7 +3,7 @@ import { LANGUAGES, loadReading, type Quality, qualitiesFor, type ReadingChoice,
 import { type Actions, hostName, hostOnline, type State, type VoiceChange } from "@/entities/yard";
 import { HostPicker } from "@/features/session-setup";
 import type { VoiceInfo } from "@/shared/api";
-import { SelectPicker } from "@/shared/ui";
+import { Group, Row, SelectPicker } from "@/shared/ui";
 
 function size(mb: number): string {
   return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`;
@@ -113,126 +113,136 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
 
   const canListen = knowsSettings && !missing.length;
   const choose = (q: Quality) => {
-    if (q.model.file === inUse) return;
     void load(host, q.model.installed ? { model: q.model.file } : { download: q.model.file });
   };
 
+  const note = !voice
+    ? problem
+      ? ""
+      : `Asking ${hostName(state, host)}…`
+    : !knowsSettings
+      ? `${hostName(state, host)} runs an older Crew. Update it to choose its voice settings.`
+      : "";
+
   return (
     <>
-      <section className="host-card voice-settings" aria-labelledby="settings-voice">
-        <div className="settings-row">
-          <span className="settings-text">
-            <h2 id="settings-voice">Speaking to Crew</h2>
-            <span className="muted small">
-              {canListen ? `${hostName(state, host)} turns your speech into text itself; no recording leaves it.` : "Dictate messages and use voice mode."}
-            </span>
-          </span>
-          {state.hosts.length > 0 && <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />}
-        </div>
-        {problem && (
-          <span className="muted small" role="status">
-            {problem}
-          </span>
-        )}
-        {!voice && !problem && <span className="muted small">Asking {hostName(state, host)}…</span>}
-        {voice && !knowsSettings && <span className="muted small">{hostName(state, host)} runs an older Crew: update it to choose its voice settings.</span>}
-        {missing.length > 0 && (
-          <p className="voice-off small">
-            {hostName(state, host)} can’t turn speech into text yet. Until it can, Crew uses this browser’s own speech recognition where there is one.
-            <span className="muted">To set it up, run scripts/install-whisper.sh there. Missing: {missing.join(" and ")}.</span>
-          </p>
+      <Group
+        title="Speaking to Crew"
+        hint={canListen ? `${hostName(state, host)} turns your speech into text itself. No recording leaves it.` : "Dictate messages and use voice mode."}
+      >
+        {state.hosts.length > 0 && (
+          <Row title="Runs on">
+            <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
+          </Row>
         )}
         {knowsSettings && (
-          <div className="settings-row settings-host">
-            <span className="settings-text">
-              <strong>Language</strong>
-              <span className="muted small">{voice.fixed.language ? "YARD_VOICE_LANGUAGE sets the language on this host." : "The language you speak"}</span>
-            </span>
+          <Row title="Language" detail={voice.fixed.language ? "YARD_VOICE_LANGUAGE sets the language on this host." : undefined}>
             {voice.fixed.language ? (
               <span>{languages.find((l) => l.value === language)?.label}</span>
             ) : (
               <SelectPicker label="Spoken language" value={language} options={languages} onChange={changeLanguage} />
             )}
-          </div>
+          </Row>
         )}
-        {canListen && (
-          <>
-            <div className="voice-quality" role="group" aria-label="Transcription quality">
-              {qualities.map((q) => {
-                const here = fetching?.file === q.model.file;
-                const failed = voice.downloadError?.file === q.model.file;
-                return (
+        {missing.length > 0 && (
+          <p className="page-row muted">
+            {hostName(state, host)} can’t turn speech into text yet, so Crew uses this browser’s own speech recognition where there is one. To set it up, run
+            scripts/install-whisper.sh there. Missing: {missing.join(" and ")}.
+          </p>
+        )}
+        {(note || problem) && (
+          <p className={problem ? "page-row bad" : "page-row muted"} role="status">
+            {problem || note}
+          </p>
+        )}
+      </Group>
+      {canListen && qualities.length > 0 && (
+        <Group
+          title="Transcription quality"
+          footer={
+            voice.fixed.model
+              ? "YARD_WHISPER_MODEL sets the model on this host."
+              : other
+                ? `Using ${other}, another model on this host. Choosing one above replaces it.`
+                : undefined
+          }
+        >
+          {qualities.map((q) => {
+            const here = fetching?.file === q.model.file;
+            const failed = voice.downloadError?.file === q.model.file ? voice.downloadError.error : "";
+            const on = q.model.file === inUse;
+            return (
+              <Row
+                key={q.id}
+                label={q.name}
+                title={q.name}
+                detail={on || q.model.installed ? q.hint : `${q.hint} · ${size(q.model.sizeMb)} download`}
+                below={
+                  failed && (
+                    <span className="bad small" role="alert">
+                      Download failed: {failed}
+                    </span>
+                  )
+                }
+              >
+                {here ? (
+                  <Progress name={q.name} percent={pct} />
+                ) : on ? (
+                  <span className="page-status-ok">In use</span>
+                ) : (
                   <button
                     type="button"
-                    key={q.id}
-                    className="voice-quality-option"
-                    aria-pressed={q.model.file === inUse}
-                    aria-label={q.name}
-                    disabled={!!voice.fixed.model || (!!fetching && !here)}
-                    onClick={() => !here && choose(q)}
+                    className="btn"
+                    disabled={!!voice.fixed.model || !!fetching}
+                    aria-label={`${q.model.installed ? "Use" : "Download"} ${q.name}`}
+                    onClick={() => choose(q)}
                   >
-                    <strong>{q.name}</strong>
-                    <span className="muted small">{q.hint}</span>
-                    <span className={`small ${failed ? "bad" : "muted"}`} role={failed ? "alert" : undefined}>
-                      {here
-                        ? pct === null
-                          ? "Downloading…"
-                          : `Downloading… ${pct}%`
-                        : failed
-                          ? "Download failed. Click to try again"
-                          : q.model.file === inUse
-                            ? "In use"
-                            : q.model.installed
-                              ? "Ready"
-                              : `${size(q.model.sizeMb)} download`}
-                    </span>
-                    {here && (
-                      <span
-                        className="voice-progress-bar"
-                        role="progressbar"
-                        aria-label={`Downloading ${q.name}`}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={pct ?? undefined}
-                        style={{ width: `${pct ?? 0}%` }}
-                      />
-                    )}
+                    {q.model.installed ? "Use" : "Download"}
                   </button>
-                );
-              })}
-            </div>
-            {voice.downloadError && <span className="muted small">{voice.downloadError.error}</span>}
-            {voice.fixed.model ? (
-              <span className="muted small">YARD_WHISPER_MODEL sets the model on this host.</span>
-            ) : (
-              other && <span className="muted small">Using {other}, another model on this host. Choosing one above replaces it.</span>
-            )}
-          </>
-        )}
-      </section>
-      <section className="host-card voice-settings" aria-labelledby="settings-reading">
-        <div className="settings-row">
-          <span className="settings-text">
-            <h2 id="settings-reading">Crew reading to you</h2>
-            <span className="muted small">
-              {speaking.length
-                ? "The voice that reads answers in voice mode, in this browser."
-                : "This browser has no voices for this language; it reads with its default."}
-            </span>
-          </span>
+                )}
+              </Row>
+            );
+          })}
+        </Group>
+      )}
+      <Group title="Crew reading to you">
+        <Row
+          title="Voice"
+          detail={
+            speaking.length ? "Reads answers in voice mode, in this browser." : "This browser has no voices for this language, so it reads with its default."
+          }
+          below={
+            unsaved && (
+              <span className="bad small" role="status">
+                Could not save the reading voice in this browser.
+              </span>
+            )
+          }
+        >
           <SelectPicker
             label="Reading voice"
             value={reading.voice && speaking.some((v) => v.voiceURI === reading.voice) ? reading.voice : ""}
             options={voiceOptions}
             onChange={(uri) => changeReading({ ...(reading.lang ? { lang: reading.lang } : {}), ...(uri ? { voice: uri } : {}) })}
           />
-        </div>
-        {unsaved && (
-          <span className="muted small" role="status">
-            Could not save the reading voice in this browser.
-          </span>
-        )}
-      </section>
+        </Row>
+      </Group>
     </>
+  );
+}
+
+function Progress({ name, percent }: { name: string; percent: number | null }) {
+  return (
+    <span
+      className="voice-progress"
+      role="progressbar"
+      aria-label={`Downloading ${name}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent ?? undefined}
+    >
+      <span className="voice-progress-bar" style={{ width: `${percent ?? 0}%` }} />
+      <span className="muted small">{percent === null ? "Starting…" : `${percent}%`}</span>
+    </span>
   );
 }

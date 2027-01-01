@@ -312,7 +312,7 @@ function reduceServer(state: State, msg: any): State {
           if (hidden && ch.state === "adding") delete mcpChange[key];
           else mcpChange[key] = { state: "failed", error: msg.message };
         }
-        return hidden ? { ...state, mcpChange, error: msg.message, errorCount: state.errorCount + 1 } : { ...state, mcpChange };
+        return hidden ? { ...state, mcpChange, error: msg.message, errorCount: state.errorCount + 1, errorFor: msg.for ?? null } : { ...state, mcpChange };
       }
       if (typeof msg.for === "string" && msg.for.startsWith("mcp.")) {
         const host = msg.hostId ?? "local";
@@ -328,7 +328,7 @@ function reduceServer(state: State, msg: any): State {
       }
       const threads = msg.for === "session.approve" ? releaseApprovals(state.threads) : state.threads;
       const error = hostErrorText(state, msg.hostId, msg.message);
-      return { ...state, threads, error, errorCount: state.errorCount + 1 };
+      return { ...state, threads, error, errorCount: state.errorCount + 1, errorFor: msg.for ?? null };
     }
     case "git.branches": {
       const reply = msg as BranchList;
