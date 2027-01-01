@@ -1,0 +1,125 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "d4de886a7bd29ff89c536ebdbfc6fb47f3fe0895",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/model/reducer.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/model/useYard.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/styles/styles.css"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/ui/RoutePage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/model/actions.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/model/state.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/computer/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/computer/lib/computerFor.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/computer/lib/computerFor.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/lib/computerPlace.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/lib/computerPlace.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/ui/ComputerSetup.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/computer/ui/ComputerView.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/computer/ui/ComputerPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/api/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/api/protocol.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/api/socket.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/WorkPane.tsx"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "5376f8a3e61877975e036072e4f7ffa9784741fc",
+    "short": "5376f8a",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2027-01-01T19:48:12.279Z"
+  },
+  "dir": ".verify/evidence/computer-hosts-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2503,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/computer-hosts-base/before-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { location.hash = \"#/computer\"; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [
+        "Failed when connecting: Connection closed (code: 1011, reason: The computer needs `chromium`, which is not installed on this machine)"
+      ],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2394,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/computer-hosts-base/before-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { location.hash = \"#/computer\"; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [
+        "Failed when connecting: Connection closed (code: 1011, reason: The computer needs `chromium`, which is not installed on this machine)"
+      ],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

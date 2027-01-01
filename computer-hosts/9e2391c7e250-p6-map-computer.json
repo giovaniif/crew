@@ -1,0 +1,37 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "computer",
+      "at": "2027-01-01T19:56:40.492Z",
+      "counts": {
+        "pass": 4
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "control-lost-says-so",
+          "status": "pass",
+          "ms": 10108
+        },
+        {
+          "label": "text-reaches-the-computer",
+          "status": "pass",
+          "ms": 9053
+        },
+        {
+          "label": "no-computer-has-a-next-step",
+          "status": "pass",
+          "ms": 6113
+        },
+        {
+          "label": "a-mac-alone-asks-for-a-server",
+          "status": "pass",
+          "ms": 7339
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

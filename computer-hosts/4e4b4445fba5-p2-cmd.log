@@ -1,0 +1,50 @@
+$ CARGO_BUILD_JOBS=4 cargo test -p yardd --test computer_hosts
+# exit 101 after 38754 ms at 5376f8a3e61877975e036072e4f7ffa9784741fc
+
+
+running 3 tests
+test a_connected_hosts_computer_shows_through_the_hub ... FAILED
+test a_server_that_wants_a_password_gets_one_command_to_run ... FAILED
+test one_click_sets_up_a_server_that_needs_no_password ... FAILED
+
+failures:
+
+---- a_connected_hosts_computer_shows_through_the_hub stdout ----
+
+thread 'a_connected_hosts_computer_shows_through_the_hub' (2913263) panicked at apps/daemon/tests/computer_hosts.rs:88:5:
+assertion `left == right` failed
+  left: Object {"missing": Array []}
+ right: Object {"missing": Array [], "system": String("linux")}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-2913260-computer-hub-2 for inspection
+kept /tmp/yardd-test-2913260-computer-far-1 for inspection
+
+---- a_server_that_wants_a_password_gets_one_command_to_run stdout ----
+
+thread 'a_server_that_wants_a_password_gets_one_command_to_run' (2913264) panicked at apps/daemon/tests/common/mod.rs:386:27:
+timed out after 20s waiting for the end of the setup; last messages:
+{"accounts":[],"agents":[],"automations":[],"home":"/tmp/yardd-test-2913260-computer-password-0/home","host":null,"hostName":"giovani","hosts":[],"light":true,"mobile":{"configured":false,"devices":[],"live":[],"origins":[],"push":false,"testFlightUrl":"https://testflight.apple.com/join/BygX29JY"},"
+{"for":"computer.install","message":"unknown op `computer.install`","op":"error"}
+kept /tmp/yardd-test-2913260-computer-password-0 for inspection
+
+---- one_click_sets_up_a_server_that_needs_no_password stdout ----
+
+thread 'one_click_sets_up_a_server_that_needs_no_password' (2913523) panicked at apps/daemon/tests/common/mod.rs:386:27:
+timed out after 20s waiting for the end of the setup; last messages:
+{"accounts":[],"agents":[],"automations":[],"home":"/tmp/yardd-test-2913260-computer-setup-3/home","host":null,"hostName":"giovani","hosts":[],"light":true,"mobile":{"configured":false,"devices":[],"live":[],"origins":[],"push":false,"testFlightUrl":"https://testflight.apple.com/join/BygX29JY"},"mod
+{"for":"computer.install","message":"unknown op `computer.install`","op":"error"}
+kept /tmp/yardd-test-2913260-computer-setup-3 for inspection
+
+
+failures:
+    a_connected_hosts_computer_shows_through_the_hub
+    a_server_that_wants_a_password_gets_one_command_to_run
+    one_click_sets_up_a_server_that_needs_no_password
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.58s
+
+
+   Compiling yardd v0.40.0 (/home/giovani/.yard/wt/better-than-claude-code/yard-how-the-fuck-do-we-d703/apps/daemon)
+    Finished `test` profile [unoptimized] target(s) in 18.11s
+     Running tests/computer_hosts.rs (target/debug/build/yardd/5c7c57f69d568817/out/computer_hosts-5c7c57f69d568817)
+error: test failed, to rerun pass `-p yardd --test computer_hosts`
