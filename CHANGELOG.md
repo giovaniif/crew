@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.40.1 (2027-01-01)
+
+- **Computer works from your Mac.** When a connected Linux host has a computer, **Computer** in the sidebar shows it, and you can take control from there. Before, the Mac app only looked at the Mac itself and listed programs to install. With several hosts, pick one at the top. Sessions on a host get their **Computer** tab in the Mac app too.
+- **Set up a host's computer in one click.** A Linux host without one offers **Set up**, which installs the desktop and a browser (Debian and Ubuntu, about 1.2 GB). If the host asks for a password, the page gives you one command to run there. Update Crew on the host first: **Settings → Hosts → … → Update Crew**.
+- With no Linux host, the page says it needs one and takes you to add a server.
+- The sidebar's **New session** button no longer has a white background.
+
 ## 0.40.0 (2026-12-31)
 
 - **One dropdown for model, account and effort.** It replaces the three beside the message box, and is the same in a conversation, a new session, a mate, an automation, a handover and Settings. Picking another engine or account in a conversation offers a hand-off.
