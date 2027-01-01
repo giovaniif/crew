@@ -582,9 +582,9 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let _ = direct.send(reply.to_string());
         }
         "rtk.savings" => {
-            let (out, reference) = (direct.clone(), msg["ref"].clone());
+            let (app, out, reference) = (app.clone(), direct.clone(), msg["ref"].clone());
             tokio::spawn(async move {
-                let mut reply = crate::engines::rtk_savings().await;
+                let mut reply = crate::engines::rtk_savings(|engine, account| app.accounts.check(engine, account).is_ok()).await;
                 reply["op"] = json!("rtk.savings");
                 reply["ref"] = reference;
                 let _ = out.send(reply.to_string());

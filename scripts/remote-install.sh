@@ -120,7 +120,7 @@ else
   mkdir -p "$HOME/.yard"
   (
     cd "$HOME"
-    YARD_PORT="$port" YARD_ROOT="$dest" YARD_SIDECAR="$dest/bin/yard-claude" PATH="$login_path" RTK_TELEMETRY_DISABLED=1 \
+    YARD_PORT="$port" YARD_ROOT="$dest" YARD_SIDECAR="$dest/bin/yard-claude" PATH="$login_path" RTK_TELEMETRY_DISABLED=1 CREW_RTK="${CREW_RTK:-}" \
       nohup "$dest/bin/yardd" >>"$HOME/.yard/yardd.log" 2>&1 </dev/null &
     echo $! > "$pidfile"
   )
@@ -154,7 +154,7 @@ install_rtk() {
     tar -xzf "$tmp/rtk.tar.gz" -C "$HOME/.local/bin" rtk
 }
 
-if [ "${CREW_RTK:-}" != off ] && ! PATH="$login_path" command -v rtk >/dev/null; then
+if [ "${CREW_RTK:-}" != off ] && ! PATH="$login_path" rtk gain --help >/dev/null 2>&1; then
   install_rtk || echo "warning: could not install rtk; Crew works without it"
 fi
 

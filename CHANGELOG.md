@@ -5,7 +5,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - **Settings → Savings** shows how many tokens rtk saved, in total and per subscription.
-- **rtk comes with Crew.** The Docker image, Crew's host installer and **This PC** on Windows install [rtk](https://github.com/rtk-ai/rtk), and Crew sets up Codex, Antigravity, Gemini CLI and OpenCode to use it, extra accounts included, so command output takes fewer tokens. Claude Code is not set up yet, and rtk does not support Grok. `CREW_RTK=off` leaves it out. See [docs/web.md](docs/web.md#rtk).
+- **rtk comes with Crew.** The Docker image, Crew's host installer and **This PC** on Windows install [rtk](https://github.com/rtk-ai/rtk), and Crew sets up Codex, Antigravity, Gemini CLI and OpenCode to use it, extra accounts included, so command output takes fewer tokens. Claude Code is not set up yet, and rtk does not support Grok. `CREW_RTK=off` stops Crew setting it up. See [docs/web.md](docs/web.md#rtk).
 
 ## 0.40.1 (2027-01-01)
 

@@ -115,18 +115,24 @@ async fn gain(db: Option<&Path>) -> Option<Vec<u8>> {
     out.status.success().then_some(out.stdout)
 }
 
-pub async fn savings() -> Value {
+pub async fn savings(listed: impl Fn(&str, &str) -> bool) -> Value {
     let Some(shared) = gain(None).await else { return json!({ "installed": false, "rows": [] }) };
     let mut rows = Vec::new();
-    for (engine, account, db) in kept(&records()) {
-        rows.extend(gain(Some(&db)).await.and_then(|report| row(&engine, &account, &report)));
+    let accounts: Vec<_> = kept(&records()).into_iter().filter(|(engine, account, _)| account == SHARED || listed(engine, account)).collect();
+    let reports = futures_util::future::join_all(accounts.iter().map(|(_, _, db)| gain(Some(db)))).await;
+    for ((engine, account, _), report) in accounts.iter().zip(reports) {
+        rows.extend(report.and_then(|report| row(engine, account, &report)));
     }
     rows.extend(row("", SHARED, &shared));
     json!({ "installed": true, "rows": rows })
 }
 
+fn installed(bin: &str) -> bool {
+    std::env::var_os("PATH").is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(bin).is_file()))
+}
+
 pub async fn ready(engine: &str, account: Option<&Path>) {
-    if off() {
+    if off() || (engine == "opencode" && !installed("opencode")) {
         return;
     }
     let key = (engine.to_string(), account.map(Path::to_path_buf));

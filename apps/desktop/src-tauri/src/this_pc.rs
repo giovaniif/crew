@@ -194,9 +194,17 @@ fn answers(port: u16, within: Duration) -> Option<String> {
     }
 }
 
+fn rtk_opt_out() -> &'static str {
+    if std::env::var("CREW_RTK").is_ok_and(|v| v == "off") {
+        "export CREW_RTK=off\n"
+    } else {
+        ""
+    }
+}
+
 fn install(app: &AppHandle, linux: &str, port: u16, progress: &Channel<String>) -> Result<(), String> {
     let version = app.package_info().version.to_string();
-    let rtk = if std::env::var("CREW_RTK").is_ok_and(|v| v == "off") { "export CREW_RTK=off\n" } else { "" };
+    let rtk = rtk_opt_out();
     let from = |place: &str| run_script(linux, &format!("export CREW_RELEASE_URL='{place}'\n{rtk}{INSTALL}"), port, progress);
     let done = match std::env::var("CREW_RELEASE_URL").ok().filter(|u| !u.is_empty() && !u.contains('\'')) {
         Some(chosen) => from(&chosen),
@@ -213,7 +221,7 @@ fn run_here(app: &AppHandle, port: u16, progress: &Channel<String>) -> Result<()
     let linux = distribution().ok_or("Linux (WSL) is not installed on this PC yet.")?;
     keep_awake(app, &linux)?;
     let _ = progress.send(format!("Starting Crew in {linux}"));
-    let mut started = run_script(&linux, START, port, progress)?;
+    let mut started = run_script(&linux, &format!("{}{START}", rtk_opt_out()), port, progress)?;
     let version = app.package_info().version.to_string();
     if started == 0 {
         let running = answers(port, STARTS_WITHIN);
