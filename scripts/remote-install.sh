@@ -136,6 +136,27 @@ elif [ -n "$running_before" ]; then
   echo "The old yardd ran its engines itself, so turns that were running stopped; from now on they carry on through updates"
 fi
 
+install_rtk() {
+  local arch sum
+  case "$asset" in
+    *x64*) arch=x86_64 sum=73a40ba6c7a1c4d2dc92f59976dfb043203e52d714d20efc906297a254a7a838 ;;
+    *) arch=aarch64 sum=0e36be83aaffe3e7d035547b5c7bd496c27c9b1d0956353ed47fcae39f9f3f08 ;;
+  esac
+  fetch "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-oss-$arch-unknown-linux-musl.tar.gz" "$tmp/rtk.tar.gz" &&
+    echo "$sum  $tmp/rtk.tar.gz" | sha256sum -c - >/dev/null 2>&1 &&
+    mkdir -p "$HOME/.local/bin" &&
+    tar -xzf "$tmp/rtk.tar.gz" -C "$HOME/.local/bin" rtk
+}
+
+if [ "${CREW_RTK:-}" != off ] && PATH="$login_path" command -v claude >/dev/null; then
+  if PATH="$login_path" command -v rtk >/dev/null || install_rtk; then
+    RTK_TELEMETRY_DISABLED=1 PATH="$login_path" rtk init -g --agent claude --auto-patch </dev/null >/dev/null 2>&1 \
+      || echo "warning: rtk is installed but Claude Code was not set up to use it"
+  else
+    echo "warning: could not install rtk; Crew works without it"
+  fi
+fi
+
 for engine in claude codex opencode grok gemini; do
   bin="$(PATH="$login_path" command -v "$engine" || true)"
   if [ -z "$bin" ]; then
