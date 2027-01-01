@@ -1,10 +1,10 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REPO, run } from "./common";
 import { AGENT_MARK, humanReplies, latestVerdict } from "./gh";
-import { commentBody, decide, exportTree, ownReview, reviewerCommand, reviewerEnv, safeBody } from "./review-prs";
+import { ask, commentBody, decide, exportTree, ownReview, post, reviewerCommand, reviewerEnv, safeBody } from "./review-prs";
 
 const SHA = "a".repeat(40);
 const OWNER = "owner";
@@ -30,6 +30,16 @@ const temp = () => {
   dirs.push(d);
   return d;
 };
+const PATH = process.env.PATH;
+const fake = (name: string, script: string) => {
+  const dir = temp();
+  writeFileSync(join(dir, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  process.env.PATH = `${dir}:${PATH}`;
+  return dir;
+};
+afterEach(() => {
+  process.env.PATH = PATH;
+});
 afterAll(() => {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 });
@@ -60,8 +70,14 @@ describe("which pull requests are reviewed", () => {
     expect(ownReview(comments, OWNER)).toBeNull();
     expect(act(pr({ comments }))).toBe("review");
   });
-  test("a push edits the comment already there", () => {
-    expect(ownReview([comment(OWNER, commentBody("fine", SHA), 42)], OWNER)).toEqual({ id: 42, sha: SHA });
+  test("the first review is a new comment, and a push edits that one", () => {
+    const calls = join(fake("gh", `echo "$*" >> "$(dirname "$0")/calls"; cat > /dev/null; echo '{"html_url":"u"}'`), "calls");
+    post(pr(), OWNER, "body");
+    post(pr({ comments: [comment(OWNER, commentBody("fine", SHA), 42)], headRefOid: "b".repeat(40) }), OWNER, "body");
+    expect(readFileSync(calls, "utf8").trim().split("\n")).toEqual([
+      `api repos/${REPO}/issues/7/comments --input -`,
+      `api -X PATCH repos/${REPO}/issues/comments/42 --input -`,
+    ]);
   });
 });
 
@@ -99,6 +115,22 @@ describe("the reviewer", () => {
     const cmd = reviewerCommand({ model: "m", effort: "high" });
     expect(cmd[cmd.indexOf("--tools") + 1]).toBe("Read,Grep,Glob");
     for (const flag of ["--restricted", "--safe-mode", "--strict-mcp-config"]) expect(cmd).toContain(flag);
+  });
+  test("runs inside the copy, with those flags and a clean environment", () => {
+    const dir = temp();
+    const bin = fake(
+      "claude",
+      `here="$(dirname "$0")"; pwd > "$here/cwd"; echo "$*" > "$here/args"; env > "$here/env"; cat > /dev/null; echo '{"result":"fine"}'`,
+    );
+    process.env.YARD_TEST_TOKEN = "hidden";
+    const cfg = { model: "m", effort: "high", minutes: 1 };
+    const { text } = ask(dir, cfg);
+    delete process.env.YARD_TEST_TOKEN;
+    const saw = (name: string) => readFileSync(join(bin, name), "utf8").trim();
+    expect(text).toBe("fine");
+    expect(saw("cwd")).toBe(dir);
+    expect(saw("args")).toBe(reviewerCommand(cfg).slice(1).join(" "));
+    expect(saw("env")).not.toMatch(/hidden|CLAUDE_CONFIG_DIR|YARD_/);
   });
   test("gets no token from the environment", () => {
     expect(reviewerEnv({ HOME: "/h", PATH: "/b", GH_TOKEN: "t", YARD_TOOLS_TOKEN: "t", CLAUDE_CONFIG_DIR: "/c" })).toEqual({ HOME: "/h", PATH: "/b" });

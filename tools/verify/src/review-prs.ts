@@ -58,7 +58,7 @@ export function safeBody(text: string): string {
   return text
     .split(CODE)
     .map((part, i) => {
-      if (i % 2) return part.replace(/<!--/g, "&lt;!--");
+      if (i % 2) return part.replace(/<(?=!)/g, "&lt;");
       return part
         .replace(/<(?=[a-z/!?])/gi, "&lt;")
         .replace(/!\[/g, "[")
@@ -132,13 +132,14 @@ export function exportTree(rev: string, dir: string, cwd = ROOT) {
 
 function cubicNotes(n: number): string {
   const t = threads(n);
-  return t.nodes
+  const notes = t.nodes
     .filter((x: any) => CUBIC_LOGIN.test(x.comments[0]?.author ?? ""))
     .map((x: any) => {
       const head = `## ${x.path}:${x.line ?? "outdated"} (${x.resolved ? "resolved" : "open"})`;
-      return [head, ...x.comments.map((c: any) => `${c.author}: ${String(c.body).replace(/<!--[\s\S]*?-->/g, "")}`)].join("\n\n");
-    })
-    .join("\n\n");
+      return [head, ...x.comments.map((c: any) => `${c.author}: ${c.body}`)].join("\n\n");
+    });
+  if (!t.complete) notes.unshift(`Only the first ${t.nodes.length} of ${t.total} threads are here. Say so in the review.`);
+  return notes.join("\n\n");
 }
 
 function prepare(pr: any, dir: string) {
@@ -186,7 +187,7 @@ export function reviewerEnv(env: Record<string, string | undefined>): Record<str
   return Object.fromEntries(keep.filter((k) => env[k] !== undefined).map((k) => [k, env[k] as string]));
 }
 
-function ask(dir: string, cfg: any): { text: string; seconds: number } {
+export function ask(dir: string, cfg: any): { text: string; seconds: number } {
   const started = Date.now();
   const p = Bun.spawnSync(reviewerCommand(cfg), {
     cwd: dir,
@@ -206,7 +207,7 @@ function ask(dir: string, cfg: any): { text: string; seconds: number } {
   return { text: answer.result, seconds: Math.round((Date.now() - started) / 1000) };
 }
 
-function post(pr: any, owner: string, body: string): string {
+export function post(pr: any, owner: string, body: string): string {
   const mine = ownReview(pr.comments ?? [], owner);
   const input = JSON.stringify({ body });
   const args = mine
@@ -235,7 +236,7 @@ export async function reviewPrs(a: Args): Promise<Result> {
   const dry = !!a.flags["dry-run"];
   const posting = !a.flags["no-post"];
   const state = readJson<Record<string, Seen>>(STATE_FILE(), {});
-  const open: any[] = ghJson(["pr", "list", "--repo", REPO, "--state", "open", "--limit", "100", "--json", "number,title,author,isDraft"]);
+  const open: any[] = ghJson(["pr", "list", "--repo", REPO, "--state", "open", "--limit", "1000", "--json", "number,title,author,isDraft"]);
   const wanted = open.filter((p) => (only ? p.number === only : true) && !notOurs(p, owner)).sort((x, y) => x.number - y.number);
   const next: Record<string, Seen> = Object.fromEntries(Object.entries(state).filter(([n]) => open.some((p) => p.number === Number(n))));
   const save = () => {

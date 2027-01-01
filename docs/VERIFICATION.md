@@ -19,7 +19,7 @@ Set up 2026-11-15.
 | CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
 | Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
 | Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It comments, approves the owner's low-risk PRs that have no open finding, and reads this file from `main` only |
-| Agent review | `tools/verify/yv review-prs`, `tools/verify/src/review-prs.ts` | every open PR that is not the owner's gets one advice comment after cubic finishes, updated after each push. See [Reviews of contributors' PRs](#reviews-of-contributors-prs) |
+| Agent review | `tools/verify/yv review-prs`, `tools/verify/src/review-prs.ts` | each contributor's open PR (not drafts, bots or releases) gets one advice comment after cubic finishes, updated after each push. On once `install.sh --enable-review-prs` has run. See [Reviews of contributors' PRs](#reviews-of-contributors-prs) |
 
 ## State on 2026-11-15
 
@@ -72,8 +72,10 @@ real model.
 
 ## Reviews of contributors' PRs
 
-`crew-review-prs.timer` runs `tools/verify/yv review-prs` on the server every 2
-minutes. Looking costs no tokens. It picks open PRs that are not the owner's, a
+`tools/verify/loops/install.sh --enable-review-prs` turns this on, once per
+server. `crew-review-prs.timer` then runs `tools/verify/yv review-prs` 2 minutes
+after the previous run ended, failed runs included. Looking costs no tokens, and
+several PRs are reviewed one after the other. It picks open PRs that are not the owner's, a
 bot's, a draft or a release, and reviews each head commit once: when cubic's
 check has finished, or after 20 minutes without it. The review says what is
 wrong and which of cubic's findings hold. It is one comment, edited after a
