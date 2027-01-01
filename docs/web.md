@@ -58,6 +58,12 @@ Keep the dev servers away from your sign-in:
 
 A page that calls another port from the browser (`fetch("http://localhost:3000")`) still looks on your computer. Send those calls through the dev server's own proxy, such as Vite's `server.proxy`.
 
+## rtk
+
+The image and the host installer include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked) and set Claude Code up to use it, so command output takes fewer tokens. It adds a hook to `~/.claude/settings.json` and a line to `~/.claude/CLAUDE.md`. Codex and other engines, and extra Claude accounts, are not set up. Commands show as `rtk git status`, and your own Claude permission rules have to match that form.
+
+To leave it out, set `CREW_RTK=off`. To remove it after it was set up, also run `rtk init -g --uninstall`.
+
 ## With Docker Compose
 
 ```bash

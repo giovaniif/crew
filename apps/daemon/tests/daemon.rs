@@ -1522,7 +1522,7 @@ async fn install_sets_up_yardd_on_an_ssh_host() {
 
     let remote_port = free_port();
     let release_url = format!("file://{}", release.display());
-    let d = sb.start_with(&[("YARD_SSH", fake_ssh.to_str().unwrap()), ("YARD_RELEASE_URL", &release_url), ("CREW_NO_SYSTEMD", "1")]);
+    let d = sb.start_with(&[("YARD_SSH", fake_ssh.to_str().unwrap()), ("YARD_RELEASE_URL", &release_url), ("CREW_NO_SYSTEMD", "1"), ("CREW_RTK", "off")]);
     let mut c = d.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "ssh", "destination": "me@box", "remotePort": remote_port })).await;
     let hosts = c.wait_for("the host", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| !h.is_empty())).await;
