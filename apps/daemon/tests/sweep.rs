@@ -138,8 +138,8 @@ async fn an_archived_worktree_with_nothing_of_its_own_is_removed() {
     }
     assert!(!Path::new(&spent_wt).exists(), "an archived worktree on its base is removed\n{}", d.log_text());
     assert!(!Path::new(&pushed_wt).exists(), "so is one whose commits are on another branch");
-    assert_eq!(git(&repo, &["branch", "--list", &spent_branch], &home), "", "its branch goes too");
     let note = c.wait_event(&spent, "note", 0).await;
+    assert_eq!(git(&repo, &["branch", "--list", &spent_branch], &home), "", "its branch goes too");
     assert_eq!(note["text"], format!("Worktree and branch {spent_branch} removed: its sessions are archived and its commits are on another branch."));
 
     tokio::time::sleep(Duration::from_secs(3)).await;
