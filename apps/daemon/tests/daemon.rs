@@ -810,6 +810,28 @@ async fn worktree_branches_and_a_session_from_a_base() {
 }
 
 #[tokio::test]
+async fn a_new_session_in_a_checkout_behind_its_origin_starts_from_the_newest_commit() {
+    let sb = Sandbox::new("fresh-base");
+    let origin = make_repo(&sb, "origin");
+    let home = sb.home();
+    let clone = format!("{origin}-clone");
+    git(&origin, &["clone", "-q", ".", &clone], &home);
+    let old = git(&clone, &["rev-parse", "HEAD"], &home);
+    git(&origin, &["commit", "-q", "--allow-empty", "-m", "published later"], &home);
+    let new = git(&origin, &["rev-parse", "HEAD"], &home);
+    let d = sb.start();
+    let mut c = d.client().await;
+
+    for options in [json!({ "worktree": true }), json!({ "worktree": true, "base": "main" })] {
+        let sid = c.create(&clone, "start fresh", options).await;
+        let meta = c.wait_for("the worktree session", |m| m["op"] == "session" && m["session"]["id"] == sid).await["session"].clone();
+        assert_eq!(git(meta["cwd"].as_str().unwrap(), &["rev-parse", "HEAD"], &home), new);
+        c.wait_turn_done(&sid, 0).await;
+    }
+    assert_eq!(git(&clone, &["rev-parse", "HEAD"], &home), old, "the checkout itself stays put");
+}
+
+#[tokio::test]
 async fn branches_of_a_missing_folder_say_it_is_missing() {
     let sb = Sandbox::new("branches-missing");
     let plain = sb.folder("plain");

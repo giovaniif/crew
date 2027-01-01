@@ -21,6 +21,8 @@ const SETUP_ERROR_LINES: usize = 20;
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(60);
 
+const QUICK_FETCH_TIMEOUT: Duration = Duration::from_secs(10);
+
 pub struct NewWorktree {
     pub cwd: String,
     pub branch: String,
@@ -346,22 +348,7 @@ pub async fn fresh_base(folder: &str, base: &str) -> Result<Option<String>> {
     }
     let (_, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
     let top = top.trim().to_string();
-    let fetch = Command::new("git")
-        .arg("-C")
-        .arg(&top)
-        .args(["fetch", "--quiet", "origin"])
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output();
-    match tokio::time::timeout(FETCH_TIMEOUT, fetch).await {
-        Ok(Ok(out)) if !out.status.success() => {
-            eprintln!("yardd: git fetch in {top}: {}", String::from_utf8_lossy(&out.stderr).trim());
-        }
-        Ok(Err(e)) => eprintln!("yardd: git fetch in {top}: {e}"),
-        Err(_) => eprintln!("yardd: git fetch in {top} timed out"),
-        _ => {}
-    }
+    fetch_origin(&top, None, FETCH_TIMEOUT).await;
     let base = base.trim();
     if !base.is_empty() {
         if !base.starts_with("origin/") && ref_exists(&top, &format!("origin/{base}")).await {
@@ -370,6 +357,50 @@ pub async fn fresh_base(folder: &str, base: &str) -> Result<Option<String>> {
         return Ok(Some(base.to_string()));
     }
     Ok(local_base(&top).await)
+}
+
+async fn fetch_origin(top: &str, branch: Option<&str>, limit: Duration) {
+    let fetch = Command::new("git")
+        .arg("-C")
+        .arg(top)
+        .args(["fetch", "--quiet", "origin"])
+        .args(branch.map(|b| format!("refs/heads/{b}")))
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    match tokio::time::timeout(limit, fetch).await {
+        Ok(Ok(out)) if !out.status.success() => {
+            eprintln!("yardd: git fetch in {top}: {}", String::from_utf8_lossy(&out.stderr).trim());
+        }
+        Ok(Err(e)) => eprintln!("yardd: git fetch in {top}: {e}"),
+        Err(_) => eprintln!("yardd: git fetch in {top} timed out"),
+        _ => {}
+    }
+}
+
+pub async fn newest_base(folder: &str, base: Option<&str>) -> Result<Option<String>> {
+    let asked = base.map(str::trim).filter(|b| !b.is_empty()).map(str::to_string);
+    let (is_repo, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
+    if !is_repo {
+        return Ok(asked);
+    }
+    let top = top.trim();
+    let name = match &asked {
+        Some(b) => b.clone(),
+        None => match git(top, &["symbolic-ref", "--quiet", "--short", "HEAD"]).await? {
+            (true, head) => head.trim().to_string(),
+            _ => return Ok(None),
+        },
+    };
+    let branch = name.strip_prefix("origin/").unwrap_or(&name);
+    let published = format!("origin/{branch}");
+    if !ref_exists(top, &published).await {
+        return Ok(asked);
+    }
+    fetch_origin(top, Some(branch), QUICK_FETCH_TIMEOUT).await;
+    let (only_behind, _) = git(top, &["merge-base", "--is-ancestor", &format!("refs/heads/{branch}"), &published]).await?;
+    Ok(if only_behind { Some(published) } else { asked })
 }
 
 pub async fn local_base(folder: &str) -> Option<String> {
@@ -406,6 +437,54 @@ mod tests {
             .status
             .success();
         assert!(ok, "git {args:?}");
+    }
+
+    fn commit(dir: &std::path::Path, file: &str) -> String {
+        std::fs::write(dir.join(file), file).unwrap();
+        run(dir, &["add", "."]);
+        run(dir, &["commit", "-q", "-m", file]);
+        head(dir)
+    }
+
+    fn head(dir: &std::path::Path) -> String {
+        let out = std::process::Command::new("git").arg("-C").arg(dir).args(["rev-parse", "HEAD"]).output().unwrap();
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    }
+
+    async fn base_commit(dir: &std::path::Path, base: Option<&str>) -> String {
+        let folder = dir.to_str().unwrap();
+        let start = newest_base(folder, base).await.unwrap().unwrap_or_else(|| "HEAD".into());
+        resolve_base(folder, &start).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_new_session_starts_from_the_newest_published_commit_and_keeps_local_work() {
+        let dir = std::env::temp_dir().join(format!("yardd-newest-base-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (origin, clone) = (dir.join("origin"), dir.join("clone"));
+        std::fs::create_dir_all(&origin).unwrap();
+        run(&origin, &["init", "-q", "-b", "main"]);
+        let old = commit(&origin, "old.txt");
+        run(&dir, &["clone", "-q", "origin", "clone"]);
+        let new = commit(&origin, "new.txt");
+
+        assert_eq!(base_commit(&clone, None).await, new, "the current branch is only behind");
+        assert_eq!(base_commit(&clone, Some("main")).await, new);
+        assert_eq!(base_commit(&clone, Some("origin/main")).await, new);
+        assert_eq!(base_commit(&clone, Some(&old)).await, old, "a chosen commit is taken as it is");
+        assert_eq!(head(&clone), old, "the checkout itself does not move");
+
+        let mine = commit(&clone, "mine.txt");
+        assert_eq!(base_commit(&clone, None).await, mine, "unpublished commits are kept");
+        run(&clone, &["checkout", "-q", "-b", "local-only", &old]);
+        assert_eq!(base_commit(&clone, None).await, old, "an unpublished branch is taken as it is");
+        run(&clone, &["checkout", "-q", "--detach", &old]);
+        assert_eq!(base_commit(&clone, None).await, old, "a detached checkout is taken as it is");
+
+        run(&clone, &["checkout", "-q", "-B", "main", &old]);
+        std::fs::rename(&origin, dir.join("gone")).unwrap();
+        assert_eq!(base_commit(&clone, None).await, new, "without a connection the last known commit is used");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]
