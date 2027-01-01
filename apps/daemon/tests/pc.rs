@@ -46,8 +46,16 @@ async fn a_session_reaches_a_tool_on_the_pc_through_the_open_page() {
     assert_eq!(server["env"]["YARD_CONNECTOR_URL"], format!("http://127.0.0.1:{}/pc-proxy?tool=figma", daemon.port));
     let key = server["env"]["YARD_CONNECTOR_KEY"].as_str().unwrap().to_string();
 
+    let hello = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 6, "method": "initialize", "params": {} }));
+    let call = pc.wait_for("the handshake", |m| m["op"] == "pc.call").await;
+    let welcome = json!({ "jsonrpc": "2.0", "id": 6, "result": { "protocolVersion": "2025-06-18" } });
+    pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "session": "abc", "messages": [welcome] })).await;
+    assert!(hello.await.unwrap().contains("2025-06-18"));
+
+    let from = pc.mark();
     let answered = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/list" }));
-    let call = pc.wait_for("the call", |m| m["op"] == "pc.call").await;
+    let call = pc.wait_after(from, "the call", |m| m["op"] == "pc.call").await;
+    assert_eq!((&call["session"], &call["version"]), (&json!("abc"), &json!("2025-06-18")));
     assert_eq!((&call["tool"], &call["body"]["method"]), (&json!("figma"), &json!("tools/list")));
     let reply = json!({ "jsonrpc": "2.0", "id": 7, "result": { "tools": [{ "name": "get_design" }] } });
     pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "messages": [reply] })).await;

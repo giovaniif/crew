@@ -5,6 +5,8 @@ use tauri::Url;
 
 const ANSWER_MAX: usize = 10 * 1024 * 1024;
 
+pub const MOST: usize = 16;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tool {
     pub name: String,
@@ -45,7 +47,7 @@ pub fn messages(stream: bool, body: &[u8]) -> Vec<Value> {
             Err(_) => Vec::new(),
         };
     }
-    let text = String::from_utf8_lossy(body).replace('\r', "");
+    let text = String::from_utf8_lossy(body).replace("\r\n", "\n").replace('\r', "\n");
     let events = text.split_inclusive("\n\n").filter(|e| e.ends_with("\n\n"));
     events
         .filter_map(|event| {

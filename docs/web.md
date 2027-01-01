@@ -62,7 +62,7 @@ A page that calls another port from the browser (`fetch("http://localhost:3000")
 
 The image and the host installer include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked) and set Claude Code up to use it, so command output takes fewer tokens. It adds a hook to `~/.claude/settings.json` and a line to `~/.claude/CLAUDE.md`. Codex and other engines, and extra Claude accounts, are not set up. Commands show as `rtk git status`, and your own Claude permission rules have to match that form.
 
-To leave it out, set `CREW_RTK=off`. To remove it after it was set up, also run `rtk init -g --uninstall`.
+Set `CREW_RTK=off` so it is not set up. The Docker image still carries the binary, unused; the host installer does not download it. To remove it after it was set up, also run `rtk init -g --uninstall`.
 
 ## With Docker Compose
 

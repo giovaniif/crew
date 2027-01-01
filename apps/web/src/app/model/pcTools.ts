@@ -1,3 +1,5 @@
+import type { PcCall, PcOffer, PcReply } from "@/shared/api";
+
 export type PcBridge = { hear(msg: any): boolean; close(): void };
 
 export function pcBridge(send: (msg: object) => void, w: any = window): PcBridge {
@@ -6,16 +8,16 @@ export function pcBridge(send: (msg: object) => void, w: any = window): PcBridge
   const tell = (event: string, payload: unknown) => Promise.resolve(emit(event, payload)).catch(() => {});
   const offer = () => {
     const tools = w.__CREW_PC_TOOLS__;
-    if (Array.isArray(tools)) send({ op: "pc.offer", tools });
+    if (Array.isArray(tools)) send({ op: "pc.offer", tools } satisfies PcOffer);
   };
-  const reply = (e: CustomEvent) => send({ ...e.detail, op: "pc.reply" });
+  const reply = (e: CustomEvent) => send({ ...e.detail, op: "pc.reply" } satisfies PcReply);
   w.addEventListener("crew:pc-tools", offer);
   w.addEventListener("crew:pc-reply", reply);
   tell("crew:pc-ready", null);
   return {
     hear(msg) {
       if (msg?.op !== "pc.call") return false;
-      tell("crew:pc-call", msg);
+      tell("crew:pc-call", msg as PcCall);
       return true;
     },
     close() {

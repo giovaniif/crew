@@ -43,6 +43,7 @@ pub fn offer(app: &AppHandle) {
 }
 
 pub fn listen(app: &AppHandle) {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let http = reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).build().unwrap_or_default();
     let handle = app.clone();
     app.listen_any(CALL, move |event| {
@@ -105,6 +106,10 @@ pub async fn list_tools(window: WebviewWindow) -> Result<Value, String> {
 pub async fn add_tool(window: WebviewWindow, name: String, address: String) -> Result<Value, String> {
     asked_by_the_tools_window(&window)?;
     let added = pc_tools::tool(&name, &address)?;
+    let kept = tools(window.app_handle()).iter().filter(|t| t.name != added.name).count();
+    if kept >= pc_tools::MOST {
+        return Err(format!("The list holds up to {} tools.", pc_tools::MOST));
+    }
     change(window.app_handle(), |all| {
         all.retain(|t| t.name != added.name);
         all.push(added);

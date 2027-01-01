@@ -1086,3 +1086,7 @@ export interface Agent {
   createdAt: number;
   updatedAt: number;
 }
+
+export type PcCall = { op: "pc.call"; id: number; tool: string; body: unknown; session: string | null; version: string | null };
+export type PcOffer = { op: "pc.offer"; tools: string[] };
+export type PcReply = { op: "pc.reply"; id: number; status?: number; session?: string | null; messages?: unknown[]; error?: string };

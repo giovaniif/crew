@@ -60,6 +60,7 @@ impl Pc {
         let mut inner = self.inner.lock().unwrap();
         if tools.is_empty() {
             inner.windows.remove(&link.id);
+            inner.waiting.retain(|_, (window, _)| *window != link.id);
         } else {
             inner.windows.insert(link.id, Window { tools, out });
         }
@@ -138,7 +139,7 @@ mod tests {
         let (out, _in) = unbounded_channel();
         pc.offer(&link, vec!["figma".into()], out);
         let (_, mut answered) = pc.send("figma", |id| id.to_string()).unwrap();
-        drop(link);
+        pc.offer(&link, Vec::new(), unbounded_channel().0);
         assert!(matches!(answered.try_recv(), Err(oneshot::error::TryRecvError::Closed)));
     }
 }

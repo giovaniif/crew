@@ -22,6 +22,7 @@ window-vibrancy = "0.8"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 reqwest = { version = "0.13", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [dev-dependencies]
 reqwest = { version = "0.13", default-features = false }

@@ -90,6 +90,7 @@ ExecStart=$dest/bin/yardd
 Environment=YARD_PORT=$port
 Environment=YARD_ROOT=$dest
 Environment=YARD_SIDECAR=$dest/bin/yard-claude
+Environment=RTK_TELEMETRY_DISABLED=1
 Environment=PATH=$login_path
 Restart=on-failure
 RestartSec=3
@@ -114,7 +115,7 @@ else
   mkdir -p "$HOME/.yard"
   (
     cd "$HOME"
-    YARD_PORT="$port" YARD_ROOT="$dest" YARD_SIDECAR="$dest/bin/yard-claude" PATH="$login_path" \
+    YARD_PORT="$port" YARD_ROOT="$dest" YARD_SIDECAR="$dest/bin/yard-claude" PATH="$login_path" RTK_TELEMETRY_DISABLED=1 \
       nohup "$dest/bin/yardd" >>"$HOME/.yard/yardd.log" 2>&1 </dev/null &
     echo $! > "$pidfile"
   )

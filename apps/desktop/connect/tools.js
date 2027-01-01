@@ -28,7 +28,12 @@ function show(tools) {
   );
 }
 
+function busy(on) {
+  for (const button of document.querySelectorAll("button")) button.disabled = on;
+}
+
 async function attempt(command, args) {
+  busy(true);
   try {
     show(await invoke(command, args));
     say("");
@@ -36,6 +41,8 @@ async function attempt(command, args) {
   } catch (error) {
     say(String(error));
     return false;
+  } finally {
+    busy(false);
   }
 }
 
