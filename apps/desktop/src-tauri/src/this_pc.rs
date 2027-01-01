@@ -196,8 +196,7 @@ fn answers(port: u16, within: Duration) -> Option<String> {
 
 fn install(app: &AppHandle, linux: &str, port: u16, progress: &Channel<String>) -> Result<(), String> {
     let version = app.package_info().version.to_string();
-    let rtk = if std::env::var("CREW_RTK").is_ok_and(|v| v == "off") { "export CREW_RTK=off\n" } else { "" };
-    let from = |place: &str| run_script(linux, &format!("export CREW_RELEASE_URL='{place}'\n{rtk}{INSTALL}"), port, progress);
+    let from = |place: &str| run_script(linux, &format!("export CREW_RELEASE_URL='{place}'\n{INSTALL}"), port, progress);
     let done = match std::env::var("CREW_RELEASE_URL").ok().filter(|u| !u.is_empty() && !u.contains('\'')) {
         Some(chosen) => from(&chosen),
         None => from(&format!("{RELEASES}/download/v{version}")).or_else(|_| from(&format!("{RELEASES}/latest/download"))),
