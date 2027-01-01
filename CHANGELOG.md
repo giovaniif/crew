@@ -2,28 +2,28 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
-## Unreleased
+## 0.40.0 (2026-12-31)
 
-- **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, the **Tunnels** tab beside Terminal lists it and `localhost` links in the conversation open it, hot reload included. The address lets in only browsers that come through your Crew page, so whatever protects that page protects them too. Each tunnel has **Open** or **Close**. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
-- **Crew for Windows.** `Crew-Setup.exe` runs Crew on your PC, inside WSL, or connects to your Crew server: it asks the first time, and **Where Crew Runs…**, under the Crew icon by the clock, changes it. New versions download by themselves and install when you close the app. See [docs/windows.md](docs/windows.md).
-- **New folder…** in the folder picker creates a folder on the chosen host and picks it. Typing a name or path that does not exist offers to create it.
-- **iPhone: hosts behind a sign-in page.** The app shows the page, keeps you signed in, and asks again when the sign-in ends. A public host no longer needs Tailscale on the phone.
-- **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
-- The Docker image has Codex 0.180.0, which offers GPT-6.3 Astra and GPT-6.2 Sol.
 - **One dropdown for model, account and effort.** It replaces the three beside the message box, and is the same in a conversation, a new session, a mate, an automation, a handover and Settings. Picking another engine or account in a conversation offers a hand-off.
 - **Settings, redesigned.** One page with five tabs: General, Accounts, Hosts, Voice and iPhone. **Accounts** has every login of every engine with its plan usage, instead of one list per host plus a Subscriptions page. **Hosts** shows a card per machine, and what is wrong only when something is. The Sessions page is gone: the sidebar and search have your sessions.
 - **Connectors, Automations and mates, redesigned** as plain rows: what it is, whether it works, and one action. A mate's settings, its connectors and its Slack use the same rows, and dialogs, menus and switches look alike everywhere. On a phone, menus and dialogs come up from the bottom.
-- The bottom bar shows only the accounts you are signed in to. **Accounts** keeps a signed-out login, with its **Sign in** button, and Connectors tells you when an account you added needs one.
+- **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
+- **Agents have a computer:** a Linux desktop with a browser, files and a terminal. Watch it live on **Computer** in the sidebar or beside a conversation, take control (Cmd+V or Ctrl+V pastes from your own device) to sign in to a site, and give it back: your sessions work signed in without ever seeing your password. Turn on **Computer** in a mate's or automation's connectors to give it to them. Needs a Linux host; the Docker image has everything.
+- **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, the **Tunnels** tab beside Terminal lists it and `localhost` links in the conversation open it, hot reload included. The address lets in only browsers that come through your Crew page, so whatever protects that page protects them too. Each tunnel has **Open** or **Close**. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
+- **Crew for Windows.** `Crew-Setup.exe` runs Crew on your PC, inside WSL, or connects to your Crew server: it asks the first time, and **Where Crew Runs…**, under the Crew icon by the clock, changes it. New versions download by themselves and install when you close the app. See [docs/windows.md](docs/windows.md).
+- **Connect GitHub** from Connectors or the new-session page: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
 - GitHub is a row on Connectors, with **Disconnect** and **Change account** in its **…** menu.
-- Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.
+- **Sign out** of Claude and Codex in **Settings → Accounts**, the default login included. Signing in opens right there.
+- **Turn off a plugin's connector.** A connector that comes with a Claude Code plugin, including one your claude.ai account syncs, now has **Turn off** where the others have Remove. It turns off the whole plugin on that account, and asks first. On iPhone, swipe the account's row or press and hold it.
+- The bottom bar and Connectors leave out engines you are not signed in to. An account you added stays there, with a button to sign in, and **Settings → Accounts** lists every login.
+- **New folder…** in the folder picker creates a folder on the chosen host and picks it. Typing a name or path that does not exist offers to create it.
+- Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
 - On a tablet the workspace slides over the conversation instead of replacing it. On a phone, session titles stay readable and nothing runs off the screen.
 - Menus, dialogs, the sidebar and the workspace open and close with a short animation, or none when your system asks for reduced motion.
-- Agents have a computer: a Linux desktop with a browser, files and a terminal. Watch it live on **Computer** in the sidebar or beside a conversation, take control (Cmd+V or Ctrl+V pastes from your own device) to sign in to a site, and give it back: your sessions work signed in without ever seeing your password. Tick **Computer** in a mate's or automation's connectors to give it to them. Needs a Linux host; the Docker image has everything.
-- **Connect GitHub** from Connectors or the new-session page: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
-- **Sign out** of Claude and Codex in **Settings → Accounts**, the default login included. Signing in opens right there.
-- Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
-- **Turn off a plugin's connector.** A connector that comes with a Claude Code plugin, including one your claude.ai account syncs, now has **Turn off** where the others have Remove. It turns off the whole plugin on that account, and asks first. On iPhone, swipe the account’s row or press and hold it.
+- Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.
+- The Docker image has Codex 0.180.0, which offers GPT-6.3 Astra and GPT-6.2 Sol.
 - **iPhone: a mate's tasks.** Open tasks are listed above the message box, each with **Stop**; tap one to see its steps. A result shows the request it answers, and **Reply** sends a follow-up to that task. Approvals, questions and connector requests from every task show in the mate's chat, and the Mates list says what each mate is working on.
+- **iPhone: hosts behind a sign-in page.** The app shows the page, keeps you signed in, and asks again when the sign-in ends. A public host no longer needs Tailscale on the phone.
 
 ## 0.39.0 (2026-12-30)
 
