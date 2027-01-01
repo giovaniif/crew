@@ -364,7 +364,7 @@ async fn fetch_origin(top: &str, branch: Option<&str>, limit: Duration) {
         .arg("-C")
         .arg(top)
         .args(["fetch", "--quiet", "origin"])
-        .args(branch.map(|b| format!("refs/heads/{b}")))
+        .args(branch.map(|b| format!("+refs/heads/{b}:refs/remotes/origin/{b}")))
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null())
         .kill_on_drop(true)
@@ -474,6 +474,10 @@ mod tests {
         assert_eq!(base_commit(&clone, Some(&old)).await, old, "a chosen commit is taken as it is");
         assert_eq!(head(&clone), old, "the checkout itself does not move");
 
+        run(&clone, &["config", "remote.origin.fetch", "+refs/heads/other:refs/remotes/origin/other"]);
+        let newer = commit(&origin, "newer.txt");
+        assert_eq!(base_commit(&clone, None).await, newer, "a clone that follows other branches still gets this one");
+
         let mine = commit(&clone, "mine.txt");
         assert_eq!(base_commit(&clone, None).await, mine, "unpublished commits are kept");
         run(&clone, &["checkout", "-q", "-b", "local-only", &old]);
@@ -483,7 +487,7 @@ mod tests {
 
         run(&clone, &["checkout", "-q", "-B", "main", &old]);
         std::fs::rename(&origin, dir.join("gone")).unwrap();
-        assert_eq!(base_commit(&clone, None).await, new, "without a connection the last known commit is used");
+        assert_eq!(base_commit(&clone, None).await, newer, "without a connection the last known commit is used");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
