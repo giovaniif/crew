@@ -182,7 +182,7 @@ fn write(conn: &mut Connection, batch: Vec<Op>, flushed: &mut Vec<mpsc::Sender<(
                 )?;
             }
             Op::EngineRef(sid, engine_ref) => {
-                txn.execute("UPDATE sessions SET engine_ref = ?2 WHERE id = ?1", params![sid, engine_ref])?;
+                txn.execute("UPDATE sessions SET engine_ref = NULLIF(?2, '') WHERE id = ?1", params![sid, engine_ref])?;
             }
             Op::Event(sid, event, transient) => {
                 txn.execute("INSERT INTO events (session_id, event, transient) VALUES (?1, ?2, ?3)", params![sid, event.to_string(), transient as i64])?;

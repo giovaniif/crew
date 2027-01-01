@@ -179,6 +179,51 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     Ok(())
 }
 
+pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
+    let field = |key: &str| msg[key].as_str().with_context(|| format!("missing `{key}`"));
+    let (sid, engine, model, effort) = (field("sessionId")?, field("engine")?, field("model")?, field("effort")?);
+    if !crate::engines::is_engine(engine) {
+        bail!("unknown engine {engine}");
+    }
+    let account = msg["account"].as_str().filter(|s| !s.is_empty()).unwrap_or(crate::shared::account::DEFAULT);
+    let source = app.meta(sid).context("no such session")?;
+    if source.agent.is_some() || source.automation.is_some() || source.task.is_some() || source.kind.is_some() {
+        bail!("this session keeps its engine: use Handover instead");
+    }
+    if source.engine == engine && source.account == account {
+        app.update_meta(sid, |m| {
+            m.model = model.to_string();
+            m.effort = effort.to_string();
+        });
+        return Ok(());
+    }
+    if matches!(source.status.as_str(), "running" | "needs_approval" | "queued") || !source.background.is_empty() {
+        bail!("stop the running turn before switching");
+    }
+    app.accounts.check(engine, account)?;
+
+    let events = app.history(sid)["events"].as_array().cloned().unwrap_or_default();
+    let carried = if events.iter().any(|e| e["type"] == "user_message") {
+        let changes = crate::workspace::git::changes(&source.cwd).await.ok();
+        Some(build_brief(&source.engine, &events, changes.as_ref()))
+    } else {
+        None
+    };
+    app.cancel_claude_resume(sid, false);
+    crate::agents::drop_engine(app, sid, &source.engine).await;
+    app.forget_engine_ref(sid);
+    app.update_meta(sid, |m| {
+        m.engine = engine.to_string();
+        m.account = account.to_string();
+        m.model = model.to_string();
+        m.effort = effort.to_string();
+        m.service_tier = None;
+        m.carried = carried;
+    });
+    app.emit(sid, json!({ "type": "note", "text": format!("Switched to {}.", engine_name(engine)) }));
+    Ok(())
+}
+
 pub fn build_brief(source_engine: &str, events: &[Value], changes: Option<&Value>) -> String {
     brief_for(source_engine, events, changes, false)
 }

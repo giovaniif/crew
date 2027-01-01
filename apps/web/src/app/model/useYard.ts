@@ -394,6 +394,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         if (session) rememberSession({ ...session, model, effort });
         post({ op: "session.setModel", sessionId, model, effort });
       },
+      switchRun: (sessionId, engine, model, effort, account) => post({ op: "session.switch", sessionId, engine, model, effort, account }),
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),

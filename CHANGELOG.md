@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Change engine or account without leaving the session.** Pick a model from another engine or subscription and the same conversation carries on there. The new one gets a summary of the work so far with your next message.
+
 ## 0.40.0 (2026-12-31)
 
 - **One dropdown for model, account and effort.** It replaces the three beside the message box, and is the same in a conversation, a new session, a mate, an automation, a handover and Settings. Picking another engine or account in a conversation offers a hand-off.

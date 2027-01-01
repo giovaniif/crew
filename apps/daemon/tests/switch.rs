@@ -1,0 +1,45 @@
+mod common;
+
+use common::*;
+use serde_json::{json, Value};
+
+fn inputs(sb: &Sandbox) -> Vec<String> {
+    std::fs::read_to_string(sb.fake_state().join("turn-inputs.jsonl")).unwrap_or_default().lines().map(str::to_string).collect()
+}
+
+#[tokio::test]
+async fn a_session_changes_engine_and_keeps_its_conversation() {
+    let sb = Sandbox::new("switch");
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
+    let opencode = json!({ "engine": "opencode", "model": "opencode/fake-free", "effort": "default" });
+    let sid = c.create(&sb.folder("repo"), "remember TEST-blue", opencode).await;
+    c.wait_turn_done(&sid, 0).await;
+    c.wait_status(&sid, "idle").await;
+
+    let from = c.mark();
+    c.send(json!({ "op": "session.switch", "sessionId": sid, "engine": "codex", "model": "fake-fast", "effort": "low" })).await;
+    let moved = c.wait_after(from, "the switched session", |m| m["op"] == "session" && m["session"]["engine"] == "codex").await;
+    assert_eq!(moved["session"]["id"], sid.as_str());
+
+    let next = c.next_seq(&sid);
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "which colour?" })).await;
+    assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
+    c.wait_status(&sid, "idle").await;
+    let first = inputs(&sb).last().unwrap().clone();
+    assert!(first.contains("TEST-blue") && first.contains("which colour?"), "{first}");
+
+    let next = c.next_seq(&sid);
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "and again?" })).await;
+    c.wait_turn_done(&sid, next).await;
+    let second: Value = serde_json::from_str(inputs(&sb).last().unwrap()).unwrap();
+    assert!(!second.to_string().contains("TEST-blue"), "{second}");
+
+    c.wait_status(&sid, "idle").await;
+    let next = c.next_seq(&sid);
+    c.send(json!({ "op": "session.switch", "sessionId": sid, "engine": "codex", "model": "fake-fast", "effort": "high" })).await;
+    c.wait_for("the effort", |m| m["op"] == "session" && m["session"]["effort"] == "high").await;
+    assert_eq!(c.next_seq(&sid), next, "the same engine and account is not a switch");
+}

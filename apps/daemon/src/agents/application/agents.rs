@@ -1581,7 +1581,7 @@ fn gets_new_tools(app: &Arc<App>, sid: &str, engine: &str) -> bool {
     app.sessions.lock().unwrap().get(sid).is_some_and(|s| matches!(s.backend, crate::app::Backend::Pending))
 }
 
-async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
+pub async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
     match engine {
         "codex" => crate::engines::codex::forget(app, sid).await,
         "claude" => crate::engines::claude::kill(app, sid),

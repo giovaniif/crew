@@ -61,12 +61,12 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 ### opencode-hands-off-from-its-picker
 
 Expect on desktop: inside an OpenCode session the other engines are tabs that
-say a pick starts a new session, and picking a Codex model asks first.
+switch the same session, and picking a Codex model moves it there.
 
 Viewports: desktop
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:OpenCode"},{"click":{"role":"menuitemradio","name":"Fake Free"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:.model-trigger"},{"click":"role:tab:Grok"},{"expect":"css:.run-models [role=menuitemradio]","count":2},{"expect":"role:dialog:Model, account and effort","text":"Starts a new session"},{"click":"role:tab:Codex"},{"expect":"css:.run-models [role=menuitemradio]","count":2},{"click":"role:menuitemradio:Fake Fast"},{"expect":"role:group:Confirm hand-off","text":"Continue on Fake Fast?"},{"shot":"hand-off"}]'
+yv drive new --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:OpenCode"},{"click":{"role":"menuitemradio","name":"Fake Free"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:.model-trigger"},{"click":"role:tab:Grok"},{"expect":"css:.run-models [role=menuitemradio]","count":2},{"click":"role:tab:Codex"},{"expect":"css:.run-models [role=menuitemradio]","count":2},{"click":"role:menuitemradio:Fake Fast"},{"expect":{"css":".thread"},"text":"Switched to Codex."},{"shot":"switched"}]'
 ```
 
 ### queued-message-steers-opencode-and-returns-on-stop

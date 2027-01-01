@@ -388,6 +388,9 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     if msg["op"].as_str().is_some_and(|op| op.starts_with("pr.")) {
         return crate::workspace::pr::handle(app, direct, msg).await;
     }
+    if msg["op"] == "session.switch" {
+        return crate::sessions::handoff::switch(app, msg).await;
+    }
     if msg["op"] == "session.handoff" {
         return crate::sessions::handoff::handle(app, direct, msg).await;
     }

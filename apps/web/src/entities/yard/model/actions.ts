@@ -97,6 +97,7 @@ export interface Actions {
   attachmentUrl(sessionId: string, attachment: Attachment): Promise<string>;
   readFile(sessionId: string, path: string): Promise<FileRead>;
   setModel(sessionId: string, model: string, effort: string): void;
+  switchRun(sessionId: string, engine: Engine, model: string, effort: string, account: string): void;
   setServiceTier(sessionId: string, serviceTier: string): void;
   setPermission(sessionId: string, permission: Permission): void;
   handoff(sessionId: string, engine: Engine, model: string, effort: string, account?: string): void;

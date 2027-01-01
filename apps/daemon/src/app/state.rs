@@ -386,6 +386,7 @@ impl App {
             priority_pressure: None,
             slack_access: None,
             fresh_context: None,
+            carried: None,
             notes_changed: false,
             chat_style: false,
             knows_tasks: false,
@@ -731,6 +732,14 @@ impl App {
                 self.store.engine_ref(sid, engine_ref);
             }
         }
+    }
+
+    pub fn forget_engine_ref(&self, sid: &str) {
+        let mut map = self.sessions.lock().unwrap();
+        let Some(s) = map.get_mut(sid) else { return };
+        s.engine_ref = None;
+        s.backend = Backend::Pending;
+        self.store.engine_ref(sid, "");
     }
 
     pub fn resumable(&self, sid: &str) -> Option<String> {
