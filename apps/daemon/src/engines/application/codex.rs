@@ -44,9 +44,12 @@ const ID_BLOCK: u64 = 1000;
 impl Client {
     async fn start(app: Arc<App>, account: String) -> Result<Arc<Client>> {
         let mut cmd = Command::new("codex");
-        if let Some(home) = app.accounts.config_dir("codex", &account)? {
+        let home = app.accounts.config_dir("codex", &account)?;
+        crate::engines::infra::rtk::ready("codex", home.as_deref()).await;
+        if let Some(home) = home {
             cmd.env(crate::engines::domain::accounts::env_var("codex"), home);
         }
+        crate::engines::infra::rtk::record(&mut cmd, "codex", &account);
         cmd.arg("app-server");
         cmd.args(["-c", "features.default_mode_request_user_input=true"]);
         let spec = Spec::from_command(&cmd, json!({ "kind": "codex", "account": account }));

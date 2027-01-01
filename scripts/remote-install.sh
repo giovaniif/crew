@@ -75,6 +75,10 @@ login_path="$("$user_shell" -ilc 'printf "\n__PATH__%s\n" "$PATH"' </dev/null 2>
 [ -n "$login_path" ] || login_path="$PATH"
 login_path="$HOME/.local/bin:$login_path"
 
+if [ -z "${CREW_RTK:-}" ] && grep -qx 'Environment=CREW_RTK=off' "$HOME/.config/systemd/user/yardd.service" 2>/dev/null; then
+  CREW_RTK=off
+fi
+
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${CREW_NO_SYSTEMD:-}" ] && systemctl --user show-environment >/dev/null 2>&1; then
   unit="$HOME/.config/systemd/user/yardd.service"
@@ -90,6 +94,8 @@ ExecStart=$dest/bin/yardd
 Environment=YARD_PORT=$port
 Environment=YARD_ROOT=$dest
 Environment=YARD_SIDECAR=$dest/bin/yard-claude
+Environment=RTK_TELEMETRY_DISABLED=1
+Environment=CREW_RTK=${CREW_RTK:-}
 Environment=PATH=$login_path
 Restart=on-failure
 RestartSec=3
@@ -114,7 +120,7 @@ else
   mkdir -p "$HOME/.yard"
   (
     cd "$HOME"
-    YARD_PORT="$port" YARD_ROOT="$dest" YARD_SIDECAR="$dest/bin/yard-claude" PATH="$login_path" \
+    YARD_PORT="$port" YARD_ROOT="$dest" YARD_SIDECAR="$dest/bin/yard-claude" PATH="$login_path" RTK_TELEMETRY_DISABLED=1 \
       nohup "$dest/bin/yardd" >>"$HOME/.yard/yardd.log" 2>&1 </dev/null &
     echo $! > "$pidfile"
   )
@@ -134,6 +140,22 @@ if [ "$live_before" = keeper ]; then
   echo "Running turns and terminals carried on through the update"
 elif [ -n "$running_before" ]; then
   echo "The old yardd ran its engines itself, so turns that were running stopped; from now on they carry on through updates"
+fi
+
+install_rtk() {
+  local arch sum
+  case "$asset" in
+    *x64*) arch=x86_64 sum=73a40ba6c7a1c4d2dc92f59976dfb043203e52d714d20efc906297a254a7a838 ;;
+    *) arch=aarch64 sum=0e36be83aaffe3e7d035547b5c7bd496c27c9b1d0956353ed47fcae39f9f3f08 ;;
+  esac
+  fetch "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-oss-$arch-unknown-linux-musl.tar.gz" "$tmp/rtk.tar.gz" &&
+    echo "$sum  $tmp/rtk.tar.gz" | sha256sum -c - >/dev/null 2>&1 &&
+    mkdir -p "$HOME/.local/bin" &&
+    tar -xzf "$tmp/rtk.tar.gz" -C "$HOME/.local/bin" rtk
+}
+
+if [ "${CREW_RTK:-}" != off ] && ! PATH="$login_path" command -v rtk >/dev/null; then
+  install_rtk || echo "warning: could not install rtk; Crew works without it"
 fi
 
 for engine in claude codex opencode grok gemini; do

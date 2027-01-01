@@ -58,6 +58,24 @@ Keep the dev servers away from your sign-in:
 
 A page that calls another port from the browser (`fetch("http://localhost:3000")`) still looks on your computer. Send those calls through the dev server's own proxy, such as Vite's `server.proxy`.
 
+## rtk
+
+The image and the host installer include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked), so command output takes fewer tokens. The first time Crew starts an engine, it runs `rtk init` for that engine and account:
+
+| Engine | What rtk adds |
+|---|---|
+| Claude Code | nothing yet: rtk's hook rewrites commands before permission checks, so an `ask` rule such as `git push` would stop matching |
+| Codex | a note in `AGENTS.md` asking the model to use `rtk`, and a hook that Codex runs only after you trust it (`codex`, then `/hooks`) |
+| Antigravity | a plugin with a hook and rules |
+| Gemini CLI, OpenCode | their hook or plugin |
+| Grok | nothing: rtk does not support it |
+
+Commands show as `rtk git status`, so your own permission rules and allowlists have to match that form.
+
+**Settings → Savings** shows what it saved, per subscription. Crew gives each account its own record (`RTK_DB_PATH`, under the data folder).
+
+Set `CREW_RTK=off` to stop Crew setting it up. To remove what was added, run `rtk init -g --uninstall` with the engine's flag.
+
 ## With Docker Compose
 
 ```bash

@@ -7,7 +7,7 @@ export type Route =
   | { page: "agent"; id: string }
   | { page: "agentSessions"; id: string }
   | { page: "agentEdit"; id: string }
-  | { page: "settings"; section?: "voice" | "phone" }
+  | { page: "settings"; section?: "voice" | "phone" | "savings" }
   | { page: "computer" }
   | { page: "preview"; port: number; path: string }
   | { page: "session"; id: string }
@@ -116,6 +116,7 @@ export function parseHash(hash: string): Route {
   if (hash === "#/settings") return { page: "settings" };
   if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
   if (hash === "#/settings/phone") return { page: "settings", section: "phone" };
+  if (hash === "#/settings/savings") return { page: "settings", section: "savings" };
   if (hash === "#/computer") return { page: "computer" };
   const preview = /^#\/preview\/(\d{4,5})(\/.*)?$/.exec(hash);
   if (preview) return { page: "preview", port: Number(preview[1]), path: preview[2] ?? "/" };

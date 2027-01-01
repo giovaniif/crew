@@ -1,0 +1,184 @@
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Path, PathBuf},
+    process::Stdio,
+    sync::LazyLock,
+    time::Duration,
+};
+
+use tokio::{process::Command, sync::Mutex};
+
+use serde_json::{json, Value};
+
+use crate::engines::domain::accounts::env_var;
+
+const SETUP_WAIT: Duration = Duration::from_secs(20);
+
+static DONE: LazyLock<Mutex<HashSet<(String, Option<PathBuf>)>>> = LazyLock::new(Default::default);
+
+fn setup(engine: &str, account: Option<&Path>) -> Option<Command> {
+    let how: &[&str] = match engine {
+        "codex" => &["--codex"],
+        "opencode" => &["--opencode"],
+        "gemini" => &["--gemini", "--auto-patch"],
+        "antigravity" => &["--agent", "antigravity", "--auto-patch"],
+        _ => return None,
+    };
+    let mut cmd = Command::new("rtk");
+    cmd.args(["init", "-g"]).args(how).env("RTK_TELEMETRY_DISABLED", "1");
+    if engine == "opencode" {
+        cmd.env(env_var("claude"), records().join("opencode-setup"));
+    }
+    match (engine, account) {
+        ("gemini", Some(dir)) => {
+            cmd.env("HOME", dir);
+        }
+        ("codex", Some(dir)) => {
+            cmd.env(env_var(engine), dir);
+        }
+        _ => {}
+    }
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+    Some(cmd)
+}
+
+fn share_plugin(from: &Path, to: &Path) -> std::io::Result<()> {
+    if !from.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            share_plugin(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+const DB_VAR: &str = "RTK_DB_PATH";
+const SHARED: &str = "default";
+
+fn records() -> PathBuf {
+    crate::platform::paths::data_dir().join("rtk")
+}
+
+fn off() -> bool {
+    std::env::var("CREW_RTK").is_ok_and(|v| v == "off")
+}
+
+pub fn record(cmd: &mut Command, engine: &str, account: &str) {
+    if !off() && setup(engine, None).is_some() {
+        cmd.env(DB_VAR, records().join(engine).join(format!("{account}.db")));
+    }
+}
+
+fn kept(root: &Path) -> Vec<(String, String, PathBuf)> {
+    let list = |dir: &Path| fs::read_dir(dir).into_iter().flatten().filter_map(Result::ok).map(|e| e.path()).collect::<Vec<_>>();
+    let name = |p: &Path| p.file_stem().map(|s| s.to_string_lossy().into_owned());
+    let mut all: Vec<_> = list(root)
+        .iter()
+        .flat_map(|engine| list(engine))
+        .filter(|db| db.extension().is_some_and(|x| x == "db"))
+        .filter_map(|db| Some((name(db.parent()?)?, name(&db)?, db.clone())))
+        .collect();
+    all.sort();
+    all
+}
+
+fn row(engine: &str, account: &str, report: &[u8]) -> Option<Value> {
+    let report: Value = serde_json::from_slice(report).ok()?;
+    let n = |field: &str| report["summary"][field].as_u64();
+    let commands = n("total_commands").filter(|c| *c > 0)?;
+    Some(json!({
+        "engine": engine,
+        "account": account,
+        "commands": commands,
+        "input": n("total_input")?,
+        "output": n("total_output")?,
+        "saved": n("total_saved")?,
+    }))
+}
+
+async fn gain(db: Option<&Path>) -> Option<Vec<u8>> {
+    let mut cmd = Command::new("rtk");
+    cmd.args(["gain", "-f", "json"]).env("RTK_TELEMETRY_DISABLED", "1").env_remove(DB_VAR);
+    if let Some(db) = db {
+        cmd.env(DB_VAR, db);
+    }
+    cmd.stdin(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+    let out = tokio::time::timeout(SETUP_WAIT, cmd.output()).await.ok()?.ok()?;
+    out.status.success().then_some(out.stdout)
+}
+
+pub async fn savings() -> Value {
+    let Some(shared) = gain(None).await else { return json!({ "installed": false, "rows": [] }) };
+    let mut rows = Vec::new();
+    for (engine, account, db) in kept(&records()) {
+        rows.extend(gain(Some(&db)).await.and_then(|report| row(&engine, &account, &report)));
+    }
+    rows.extend(row("", SHARED, &shared));
+    json!({ "installed": true, "rows": rows })
+}
+
+pub async fn ready(engine: &str, account: Option<&Path>) {
+    if off() {
+        return;
+    }
+    let key = (engine.to_string(), account.map(Path::to_path_buf));
+    let mut done = DONE.lock().await;
+    if done.contains(&key) {
+        return;
+    }
+    let Some(mut cmd) = setup(engine, account) else { return };
+    let ran = tokio::time::timeout(SETUP_WAIT, cmd.status()).await;
+    if !matches!(ran, Ok(Ok(status)) if status.success()) {
+        return;
+    }
+    if let (Some(dir), Some(home), "antigravity") = (account, std::env::var_os("HOME"), engine) {
+        let plugin = Path::new("config").join("plugins").join("rtk");
+        if let Err(e) = share_plugin(&Path::new(&home).join(".gemini").join(&plugin), &dir.join(&plugin)) {
+            eprintln!("rtk for this Antigravity account: {e}");
+            return;
+        }
+    }
+    done.insert(key);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plan(engine: &str, account: Option<&Path>) -> (Vec<String>, Vec<(String, String)>) {
+        let cmd = setup(engine, account).unwrap();
+        let cmd = cmd.as_std();
+        let text = |s: &std::ffi::OsStr| s.to_string_lossy().into_owned();
+        let env = cmd.get_envs().filter(|(k, _)| *k != "RTK_TELEMETRY_DISABLED").filter_map(|(k, v)| Some((text(k), text(v?)))).collect();
+        (cmd.get_args().map(text).collect(), env)
+    }
+
+    #[test]
+    fn a_report_becomes_a_row_and_an_empty_one_does_not() {
+        let report = br#"{"summary":{"total_commands":2,"total_input":900,"total_output":100,"total_saved":800}}"#;
+        assert_eq!(row("codex", "default", report).unwrap()["saved"], 800);
+        assert!(row("codex", "default", br#"{"summary":{"total_commands":0}}"#).is_none());
+        assert!(row("codex", "default", b"nonsense").is_none());
+    }
+
+    #[test]
+    fn each_engine_is_set_up_in_the_folder_of_its_account() {
+        let dir = Path::new("/a");
+        assert!(setup("claude", Some(dir)).is_none());
+        assert_eq!(plan("codex", Some(dir)), (vec!["init".into(), "-g".into(), "--codex".into()], vec![("CODEX_HOME".into(), "/a".into())]));
+        assert_eq!(plan("gemini", Some(dir)).1, [("HOME".into(), "/a".into())]);
+        assert!(plan("antigravity", None).1.is_empty());
+        let (args, env) = plan("opencode", None);
+        assert!(!args.contains(&"--auto-patch".to_string()));
+        assert!(env.iter().any(|(k, v)| k == "CLAUDE_CONFIG_DIR" && v.ends_with("opencode-setup")), "{env:?}");
+        assert!(setup("grok", None).is_none());
+    }
+}

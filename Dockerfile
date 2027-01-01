@@ -58,6 +58,16 @@ RUN install -d /etc/chromium/policies/managed \
 RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_VERSION}" "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
     && npm cache clean --force
 
+RUN case "$(dpkg --print-architecture)" in \
+       amd64) arch=x86_64 sum=73a40ba6c7a1c4d2dc92f59976dfb043203e52d714d20efc906297a254a7a838 ;; \
+       arm64) arch=aarch64 sum=0e36be83aaffe3e7d035547b5c7bd496c27c9b1d0956353ed47fcae39f9f3f08 ;; \
+       *) exit 1 ;; \
+    esac \
+    && curl -fsSL "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-oss-${arch}-unknown-linux-musl.tar.gz" -o /tmp/rtk.tar.gz \
+    && echo "$sum  /tmp/rtk.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/rtk.tar.gz -C /usr/local/bin rtk \
+    && rm /tmp/rtk.tar.gz
+
 RUN usermod -l yard -d /home/yard -m node \
     && groupmod -n yard node \
     && install -d -o yard -g yard /workspace
@@ -77,7 +87,8 @@ ENV YARD_BIND=0.0.0.0 \
     SHELL=/bin/bash \
     HOME=/home/yard \
     LANG=C.UTF-8 \
-    DISABLE_AUTOUPDATER=1
+    DISABLE_AUTOUPDATER=1 \
+    RTK_TELEMETRY_DISABLED=1
 
 USER yard
 WORKDIR /workspace

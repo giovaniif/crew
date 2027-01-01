@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Settings → Savings** shows how many tokens rtk saved, in total and per subscription.
+- **rtk comes with Crew.** The Docker image, Crew's host installer and **This PC** on Windows install [rtk](https://github.com/rtk-ai/rtk), and Crew sets up Codex, Antigravity, Gemini CLI and OpenCode to use it, extra accounts included, so command output takes fewer tokens. Claude Code is not set up yet, and rtk does not support Grok. `CREW_RTK=off` leaves it out. See [docs/web.md](docs/web.md#rtk).
+
 ## 0.40.0 (2026-12-31)
 
 - **One dropdown for model, account and effort.** It replaces the three beside the message box, and is the same in a conversation, a new session, a mate, an automation, a handover and Settings. Picking another engine or account in a conversation offers a hand-off.

@@ -7,12 +7,14 @@ import { AddHost } from "./AddHost";
 import { GeneralSettings } from "./GeneralSettings";
 import { HostSettings } from "./HostSettings";
 import { PhoneSettings } from "./PhoneSettings";
+import { SavingsSettings } from "./SavingsSettings";
 import { VoiceSettings } from "./VoiceSettings";
 
 const SECTIONS = [
   { value: "general", label: "General", route: { page: "settings" } },
   { value: "accounts", label: "Accounts", route: { page: "subscriptions" } },
   { value: "hosts", label: "Hosts", route: { page: "hosts" } },
+  { value: "savings", label: "Savings", route: { page: "settings", section: "savings" } },
   { value: "voice", label: "Voice", route: { page: "settings", section: "voice" } },
   { value: "phone", label: "iPhone", route: { page: "settings", section: "phone" } },
 ] as const satisfies readonly { value: string; label: string; route: Route }[];
@@ -46,6 +48,7 @@ export function SettingsPage({ state, actions }: { state: State; actions: Action
         {section === "general" && <GeneralSettings state={state} actions={actions} />}
         {section === "accounts" && <AccountSettings state={state} actions={actions} />}
         {section === "hosts" && <HostSettings state={state} actions={actions} />}
+        {section === "savings" && <SavingsSettings state={state} actions={actions} />}
         {section === "voice" && <VoiceSettings state={state} actions={actions} />}
         {section === "phone" && <PhoneSettings state={state} />}
       </TabPanel>
