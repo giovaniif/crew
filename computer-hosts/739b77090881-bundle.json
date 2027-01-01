@@ -1,0 +1,302 @@
+{
+  "v": 1,
+  "claim": "On a Mac, Computer lists missing X11 programs even when a connected Linux host has a working computer, and offers no way to set one up",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-how-the-fuck-do-we-d703",
+  "base": "d4de886a7bd29ff89c536ebdbfc6fb47f3fe0895",
+  "head": "7b599ca4d3a340dae37e3fa03cab333ddafe16a9",
+  "changed": [
+    {
+      "status": "M",
+      "path": "Dockerfile"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/modules.json"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/computer/application/computer.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/computer/application/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/application/setup.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/computer/infra/desktop.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/computer/infra/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/computer/infra/programs.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/computer/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/application/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/domain/address.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/infra/wire.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/platform/web_origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/transport/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/computer_github.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/tests/computer_hosts.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/useYard.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/styles/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/RoutePage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/actions.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/state.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/computer/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/computer/lib/computerFor.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/computer/lib/computerFor.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/lib/computerPlace.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/lib/computerPlace.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/computer/ui/ComputerSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/computer/ui/ComputerView.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/computer/ui/ComputerPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/socket.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/ui/WorkPane.tsx"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/web.md"
+    },
+    {
+      "status": "A",
+      "path": "scripts/install-computer.sh"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/computer.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2027-01-01T19:47:50.272Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "5376f8a3e61877975e036072e4f7ffa9784741fc",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "c5b9e3b63a8a2d7e72dc2693aaef2b021a38d40a686335f003c3820ffed57004"
+        },
+        {
+          "path": "p1-before-mobile.png",
+          "sha256": "538c35395612bb8e00266ba2f909b2c196f49a1867bc6388b4189bb7832550d8"
+        },
+        {
+          "path": "p1-before-desktop.png",
+          "sha256": "62c979e7d0f65218a3871f12f6fb93cfd727e26ca3c07208d03228c057acaa9f"
+        }
+      ],
+      "addedAt": "2027-01-01T19:48:20.852Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "5376f8a3e61877975e036072e4f7ffa9784741fc",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "4e4b4445fba5ff5937c4c738831562e39ceb01b48cc47337cdbf4a1462668371"
+        }
+      ],
+      "addedAt": "2027-01-01T19:48:20.904Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd --test computer_hosts",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "7b599ca4d3a340dae37e3fa03cab333ddafe16a9",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "8c8bdcd201d50f23b258878753f8de447a125743c9cc7bd4e6e98fe4bb4b063c"
+        },
+        {
+          "path": "p3-2-after-mobile.png",
+          "sha256": "c41ffe0c62202d9e298a044779065a3e77a980ad55170ec02d915f3591465659"
+        },
+        {
+          "path": "p3-2-after-desktop.png",
+          "sha256": "5e27750be61da90822acf5d00c049c3f396ed0811eac454c237dd05b5e98d657"
+        }
+      ],
+      "addedAt": "2027-01-01T20:38:57.420Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "7b599ca4d3a340dae37e3fa03cab333ddafe16a9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "99388f1df748a5cc80fde026f52a3e4bf75e7fcaec08e2b3c78d5eded154c6d5"
+        }
+      ],
+      "addedAt": "2027-01-01T20:38:57.467Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd apps/web && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "7b599ca4d3a340dae37e3fa03cab333ddafe16a9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "038a1d0e1cb575fc84a5852ba13a793ff949fd16f4c6e7bcb3d692e59a267c8c"
+        }
+      ],
+      "addedAt": "2027-01-01T20:45:24.995Z",
+      "cmd": "tools/verify/yv design-check --base d4de886a7bd2",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "7b599ca4d3a340dae37e3fa03cab333ddafe16a9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-map-computer.json",
+          "sha256": "992af3813a8ade21a306a6dcf5637ed491a8ebb1c6ffda0f4f2d3ad39f9affff"
+        }
+      ],
+      "addedAt": "2027-01-01T20:45:25.118Z",
+      "cmd": "tools/verify/yv map run computer",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "computer/control-lost-says-so",
+        "computer/text-reaches-the-computer",
+        "computer/no-computer-has-a-next-step",
+        "computer/a-mac-alone-asks-for-a-server"
+      ]
+    }
+  ]
+}
