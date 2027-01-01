@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { State } from "@/entities/yard";
+import { hostName, type State } from "@/entities/yard";
 import { screenUrl } from "@/shared/api";
 import { isPaste, keysyms, MODIFIERS } from "@/shared/lib";
 import { offText } from "../lib/offText";
 
-export function ComputerView({ state, title }: { state: State; title?: ReactNode }) {
+export function ComputerView({ state, host, title }: { state: State; host: string; title?: ReactNode }) {
   const [control, setControl] = useState(false);
   const [phase, setPhase] = useState<"connecting" | "on" | "off">("connecting");
   const [reason, setReason] = useState("");
@@ -14,7 +14,6 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
   const screen = useRef<HTMLDivElement>(null);
   const link = useRef<any>(null);
   const pasted = useRef<HTMLTextAreaElement>(null);
-  const missing = state.engines.local?.computer?.missing ?? [];
   const inControl = control && phase === "on";
 
   useEffect(() => {
@@ -27,7 +26,7 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
     let socket: WebSocket | null = null;
     const show = (RFB: any) => {
       if (left) return;
-      socket = new WebSocket(screenUrl(control));
+      socket = new WebSocket(screenUrl(host, control));
       socket.addEventListener("close", (e) => !left && setReason(e.reason));
       rfb = new RFB(box, socket, { shared: true });
       link.current = rfb;
@@ -61,7 +60,7 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
       rfb?.disconnect();
       socket?.close();
     };
-  }, [control, attempt]);
+  }, [host, control, attempt]);
 
   const type = (words: string) => {
     for (const key of keysyms(words)) link.current?.sendKey(key, null);
@@ -99,7 +98,7 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
         <span className="muted small computer-about">
           {inControl
             ? "You're in control. Agents can't see or use it until you give it back."
-            : "Your agents' computer. Take control to sign in to a site for them."}
+            : `Your agents' computer${host === "local" ? "" : ` on ${hostName(state, host)}`}. Take control to sign in to a site for them.`}
         </span>
         <span className="spacer" />
         {phase === "on" && (
@@ -111,7 +110,6 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
       {phase === "off" && (
         <div className="computer-problem">
           <p>{offText(reason, hadControl)}</p>
-          {missing.length > 0 && <p className="muted small">Missing on the machine that runs Crew: {missing.join(", ")}. The Docker image has them all.</p>}
           <button type="button" className="btn" onClick={retry}>
             Try again
           </button>

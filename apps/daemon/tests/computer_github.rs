@@ -182,7 +182,7 @@ async fn the_computer_answers_our_page_and_a_sessions_key_only() {
     let (mut ws, _) = dial("screen", ours).await.expect("our page");
     use futures_util::StreamExt;
     match ws.next().await {
-        Some(Ok(Message::Close(Some(frame)))) => assert!(frame.reason.contains("not installed"), "{}", frame.reason),
+        Some(Ok(Message::Close(Some(frame)))) => assert!(frame.reason.contains("not set up"), "{}", frame.reason),
         other => panic!("{other:?}"),
     }
 }

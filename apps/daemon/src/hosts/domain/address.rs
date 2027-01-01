@@ -30,9 +30,23 @@ pub fn packed(url: &str) -> String {
     format!("{url}{}pack=1", if url.contains('?') { '&' } else { '?' })
 }
 
+pub fn computer_screen(url: &str, control: bool) -> Result<String> {
+    let Some(root) = url.split('?').next().and_then(|u| u.strip_suffix("/ws")) else {
+        bail!("this host's address leads to no computer");
+    };
+    Ok(format!("{root}/computer/screen?control={control}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_computer_is_beside_the_socket() {
+        assert_eq!(computer_screen("wss://box:8443/ws", true).unwrap(), "wss://box:8443/computer/screen?control=true");
+        assert_eq!(computer_screen("ws://127.0.0.1:5000/ws?x=1", false).unwrap(), "ws://127.0.0.1:5000/computer/screen?control=false");
+        assert!(computer_screen("ws://127.0.0.1:5000", false).is_err());
+    }
 
     #[test]
     fn an_https_address_opens_its_socket() {

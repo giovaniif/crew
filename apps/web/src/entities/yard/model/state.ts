@@ -37,6 +37,12 @@ export interface Thread {
   kept?: number;
 }
 
+export interface InstallProgress {
+  lines: string[];
+  running: boolean;
+  ok?: boolean;
+}
+
 export interface State {
   mobile: MobileStatus;
   hostMobile: Record<string, MobileStatus>;
@@ -77,7 +83,8 @@ export interface State {
   mcp: Record<string, McpStatus & { loading?: boolean }>;
   mcpAuth: Record<string, McpAuthState>;
   mcpChange: Record<string, { state: "adding" | "removing" | "done" | "failed"; error?: string }>;
-  installs: Record<string, { lines: string[]; running: boolean; ok?: boolean }>;
+  installs: Record<string, InstallProgress>;
+  computerInstalls: Record<string, InstallProgress>;
   error: string | null;
   errorCount: number;
   errorFor: string | null;
@@ -125,6 +132,7 @@ export const initial: State = {
   mcpAuth: {},
   mcpChange: {},
   installs: {},
+  computerInstalls: {},
   error: null,
   errorCount: 0,
   errorFor: null,

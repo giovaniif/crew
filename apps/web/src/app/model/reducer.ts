@@ -2,13 +2,26 @@ import { relocated } from "@/entities/agent";
 import { mergePages } from "@/entities/host";
 import { applyEvent } from "@/entities/session";
 import { applyMessage, mateOfSlackRoute, mergePage, pageKey } from "@/entities/slack";
-import { branchKey, EMPTY_MODELS, hostErrorText, hostOnline, loginKey, mcpAuthKey, mcpKey, type State, slackSource, type Thread } from "@/entities/yard";
+import {
+  branchKey,
+  EMPTY_MODELS,
+  hostErrorText,
+  hostOnline,
+  type InstallProgress,
+  loginKey,
+  mcpAuthKey,
+  mcpKey,
+  type State,
+  slackSource,
+  type Thread,
+} from "@/entities/yard";
 import {
   type Agent,
   type AgentEvent,
   type Automation,
   type BranchList,
   type ClaudeSessionList,
+  type ComputerInstallMsg,
   type DirList,
   type EngineStates,
   type HostEntry,
@@ -48,6 +61,13 @@ function settleSlack(prev: State, next: State): State {
   const sync = side?.sync ?? null;
   if (from === next.slackFrom && inbox === next.slackInbox && sync === next.slackSync) return next;
   return { ...next, slackFrom: from, slackInbox: inbox, slackSync: sync, slackPages: from !== next.slackFrom || !inbox.length ? {} : next.slackPages };
+}
+
+function installStep(prev: InstallProgress | undefined, msg: { line?: string; done?: boolean; ok?: boolean }): InstallProgress {
+  const base = prev?.running ? prev : { lines: [], running: true };
+  return msg.done
+    ? { ...(prev ?? base), running: false, ok: !!msg.ok }
+    : { ...base, running: true, ok: undefined, lines: [...base.lines, msg.line ?? ""].slice(-200) };
 }
 
 export function reduce(state: State, action: Action): State {
@@ -336,12 +356,12 @@ function reduceServer(state: State, msg: any): State {
     }
     case "host.install": {
       const m = msg as HostInstallMsg;
-      const prev = state.installs[m.hostId];
-      const base = prev?.running ? prev : { lines: [], running: true };
-      const next = m.done
-        ? { ...(prev ?? base), running: false, ok: !!m.ok }
-        : { ...base, running: true, ok: undefined, lines: [...base.lines, m.line ?? ""].slice(-200) };
-      return { ...state, installs: { ...state.installs, [m.hostId]: next } };
+      return { ...state, installs: { ...state.installs, [m.hostId]: installStep(state.installs[m.hostId], m) } };
+    }
+    case "computer.install": {
+      const m = msg as ComputerInstallMsg;
+      const host = m.hostId ?? "local";
+      return { ...state, computerInstalls: { ...state.computerInstalls, [host]: installStep(state.computerInstalls[host], m) } };
     }
     case "automations":
       return { ...state, automations: { ...state.automations, [msg.hostId ?? "local"]: msg.automations as Automation[] } };

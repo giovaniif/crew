@@ -3,4 +3,5 @@ mod domain;
 mod infra;
 
 pub use application::computer::{allowed, cdp, launches, screen, tools};
-pub use infra::desktop::{status, Computer};
+pub use application::setup::{begin_install, install, status};
+pub use infra::desktop::Computer;

@@ -627,6 +627,14 @@ export interface HostInstallMsg {
   ok?: boolean;
 }
 
+export interface ComputerInstallMsg {
+  op: "computer.install";
+  hostId?: string;
+  line?: string;
+  done?: boolean;
+  ok?: boolean;
+}
+
 export interface EngineState {
   installed: boolean;
   loggedIn: boolean | null;
@@ -638,7 +646,7 @@ export interface EngineState {
 export type EngineStates = Partial<Record<Engine, EngineState>> & {
   accounts?: Record<string, EngineState>;
   github?: EngineState;
-  computer?: { missing: string[] };
+  computer?: { missing: string[]; system?: string };
 };
 
 export interface Previews {
