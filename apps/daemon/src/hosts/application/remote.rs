@@ -19,7 +19,7 @@ use crate::hosts::domain::remote::{
 use crate::hosts::infra::remote::{
     free_port, refusal, remember, way_for, Backoff, Conn, Direct, Entry, HostAgents, HostConfig, Pending, Pipe, Way, DEFAULT_REMOTE_PORT, NOT_CONNECTED,
 };
-use crate::hosts::infra::wire::{Heard, Wire, TIMED_OUT};
+use crate::hosts::infra::wire::{open_screen, Heard, Screen, Wire, TIMED_OUT};
 use crate::notifications::push::About;
 use crate::shared::host_ref::SEP;
 
@@ -245,6 +245,15 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
 
 async fn connect(way: &Way) -> Result<Wire> {
     Wire::open(&way.url, way.yard.as_deref(), way.proxy.as_ref(), crate::sessions::attachments::WS_MAX_MESSAGE).await
+}
+
+pub async fn screen(app: &App, host: &str, control: bool) -> Result<impl Screen> {
+    let (conn, name, _) = app.remotes.lookup(host).context("no such host")?;
+    let conn = conn.borrow().clone();
+    let way = conn.way.filter(|_| conn.status == "connected").with_context(|| format!("{name} is not connected"))?;
+    open_screen(&way.url, way.yard.as_deref(), way.proxy.as_ref(), control, crate::sessions::attachments::WS_MAX_MESSAGE)
+        .await
+        .with_context(|| format!("Could not reach the computer on {name}"))
 }
 
 async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, agents: Arc<Mutex<HostAgents>>) {
@@ -814,6 +823,7 @@ pub fn route(msg: &Value) -> Option<String> {
         "voice.configure",
         "voice.model.get",
         "session.archived",
+        "computer.install",
     ]
     .iter()
     .any(|op| msg["op"] == *op)
@@ -945,7 +955,7 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
             }
         }
         "models" | "usage" | "accounts" | "mobile.status" | "error" | "git.branches" | "fs.dirs" | "fs.mkdir" | "attach.stored" | "engines" | "login"
-        | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" => {
+        | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" | "computer.install" => {
             msg["hostId"] = json!(host);
             if op == "error" {
                 prefix(host, &mut msg, "sessionId");

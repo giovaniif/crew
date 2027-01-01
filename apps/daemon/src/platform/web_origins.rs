@@ -1,5 +1,7 @@
 use axum::http::HeaderMap;
 
+pub const APP_ORIGIN: &str = "tauri://localhost";
+
 pub fn allowed_origins() -> Vec<String> {
     parse_origins(&std::env::var("YARD_ALLOW_ORIGIN").unwrap_or_default())
 }
@@ -12,7 +14,7 @@ pub fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
     if origin == format!("http://127.0.0.1:{port}") || origin == format!("http://localhost:{port}") {
         return true;
     }
-    if origin == "tauri://localhost" || origin == "http://tauri.localhost" {
+    if origin == APP_ORIGIN || origin == "http://tauri.localhost" {
         return true;
     }
     allowed_origins().iter().any(|o| o == origin)

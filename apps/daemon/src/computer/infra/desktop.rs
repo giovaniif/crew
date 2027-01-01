@@ -8,7 +8,6 @@ use std::sync::{
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
-use serde_json::{json, Value};
 use tokio::io::AsyncReadExt;
 use tokio::net::UnixStream;
 use tokio::process::Command;
@@ -19,11 +18,12 @@ use crate::computer::domain::lease::{Lease, Owner};
 use crate::computer::domain::profile::without_password_saving;
 use crate::computer::domain::screen::{Act, HEIGHT, WIDTH};
 use crate::computer::infra::hands::Hands;
+use crate::computer::infra::programs::{chromium, on_path, playwright};
 use crate::platform::keys::new_request_id;
 
 pub type Chrome = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-const NEEDED: [&str; 9] = ["Xvnc", "xkbcomp", "openbox", "tint2", "xdotool", "scrot", "pcmanfm", "xterm", "playwright-mcp"];
+const NEEDED: [&str; 8] = ["Xvnc", "xkbcomp", "openbox", "tint2", "xdotool", "scrot", "pcmanfm", "xterm"];
 
 pub struct Computer {
     dir: PathBuf,
@@ -31,6 +31,7 @@ pub struct Computer {
     starting: tokio::sync::Mutex<()>,
     hands: Hands,
     met: AtomicBool,
+    pub(in crate::computer) installing: AtomicBool,
     pub(in crate::computer) lease: Mutex<Option<Lease>>,
     pub(in crate::computer) owner: watch::Sender<Owner>,
 }
@@ -43,6 +44,7 @@ impl Computer {
             starting: Default::default(),
             hands: Hands::new(&["xdotool"], &["xkbcomp"]),
             met: AtomicBool::new(false),
+            installing: AtomicBool::new(false),
             lease: Mutex::new(None),
             owner: watch::Sender::new(Owner::default()),
         }
@@ -74,8 +76,8 @@ impl Computer {
             }
             return Ok(display);
         }
-        if let Some(missing) = missing().first() {
-            bail!("The computer needs `{missing}`, which is not installed on this machine");
+        if !missing().is_empty() {
+            bail!("The computer is not set up on this machine");
         }
         std::fs::create_dir_all(&self.dir)?;
         {
@@ -252,27 +254,15 @@ async fn start_screen(socket: &Path) -> Result<String> {
     Ok(format!(":{number}"))
 }
 
-pub fn on_path(name: &str) -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|dir| dir.join(name)).find(|p| p.is_file())
-}
-
-fn chromium() -> Option<PathBuf> {
-    if let Some(set) = std::env::var_os("YARD_BROWSER").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(set)).filter(|p| p.is_file());
-    }
-    ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"].into_iter().find_map(on_path)
-}
-
 pub fn missing() -> Vec<&'static str> {
     let mut missing: Vec<&str> = NEEDED.into_iter().filter(|p| on_path(p).is_none()).collect();
+    if playwright().is_none() {
+        missing.push("playwright-mcp");
+    }
     if chromium().is_none() {
         missing.push("chromium");
     }
     missing
-}
-
-pub fn status() -> Value {
-    json!({ "missing": missing() })
 }
 
 async fn run(cmd: &mut Command) -> Result<()> {

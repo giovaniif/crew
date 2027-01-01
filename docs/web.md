@@ -25,9 +25,9 @@ Agents get two sets of tools: the screen, mouse and keyboard (`crew-computer`), 
 
 - Your own sessions get it. A mate or an automation gets it when **Computer** is ticked in its connectors. It is never used for a Slack teammate's message.
 - There is one, and one session uses it at a time: another is told to try later, until the first one's turn ends or it has not touched the computer for five minutes.
-- It is the computer of the machine that serves the page. Another host's sessions use that host's own.
+- Each host has its own, used by the sessions that run there. **Computer** shows the one of the machine that serves the page, or a connected host's when that machine has none, such as a Mac; with several, pick one at the top.
 - It starts when first used. Open windows do not survive a redeploy; sign-ins do.
-- Outside the container it needs Linux with Chromium, `npm install -g @playwright/mcp`, and the Debian packages `tigervnc-standalone-server openbox tint2 pcmanfm xterm xdotool scrot`. macOS has none.
+- Outside the container, open **Computer** and click **Set up**. On Debian and Ubuntu it installs TigerVNC, openbox, tint2, a file manager, a terminal and a browser with `apt-get` (Google Chrome on Ubuntu, whose own Chromium is a snap that cannot use Crew's profile folder), and Node.js with `@playwright/mcp` in `~/.local/share/crew/computer`. About 1.2 GB. If `sudo` there asks for a password, the page shows one command to run instead. On other systems install `Xvnc`, `xkbcomp`, `openbox`, `tint2`, `pcmanfm`, `xterm`, `xdotool`, `scrot`, `curl` and Chromium yourself, then click **Set up** for the rest. A Mac cannot run it: add a Linux host.
 
 ## Dev servers
 

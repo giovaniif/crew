@@ -4,4 +4,5 @@ export function socketUrl(): string {
   return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
 }
 
-export const screenUrl = (control: boolean) => socketUrl().replace(/\/ws$/, `/computer/screen${control ? "?control=true" : ""}`);
+export const screenUrl = (host: string, control: boolean) =>
+  socketUrl().replace(/\/ws$/, `/computer/screen?host=${encodeURIComponent(host)}${control ? "&control=true" : ""}`);
