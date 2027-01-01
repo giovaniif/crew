@@ -27,7 +27,8 @@ async fn savings_are_listed_per_subscription() {
     std::fs::create_dir_all(&bin).unwrap();
     let rtk = bin.join("rtk");
     let report = r#"{"summary":{"total_commands":3,"total_input":1000,"total_output":250,"total_saved":750}}"#;
-    std::fs::write(&rtk, format!("#!/bin/sh\necho '{report}'\n")).unwrap();
+    let shared = r#"{"summary":{"total_commands":1,"total_input":40,"total_output":10,"total_saved":30}}"#;
+    std::fs::write(&rtk, format!("#!/bin/sh\ncase \"$RTK_DB_PATH\" in */rtk/codex/default.db) echo '{report}';; '') echo '{shared}';; esac\n")).unwrap();
     std::fs::set_permissions(&rtk, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     std::fs::create_dir_all(sb.data().join("rtk/codex")).unwrap();
     std::fs::write(sb.data().join("rtk/codex/default.db"), "").unwrap();
@@ -38,5 +39,5 @@ async fn savings_are_listed_per_subscription() {
     let got = c.wait_for("the savings", |m| m["op"] == "rtk.savings").await;
     assert_eq!((&got["ref"], &got["installed"]), (&json!("a"), &json!(true)), "{got}");
     assert_eq!(got["rows"][0], json!({ "engine": "codex", "account": "default", "commands": 3, "input": 1000, "output": 250, "saved": 750 }));
-    assert_eq!(got["rows"][1]["engine"], "");
+    assert_eq!(got["rows"][1], json!({ "engine": "", "account": "default", "commands": 1, "input": 40, "output": 10, "saved": 30 }));
 }
