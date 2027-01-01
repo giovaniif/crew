@@ -135,7 +135,7 @@ jobs:
             --arg winurl "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew-Setup.exe" \
             --arg notes "$section" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{version: $v, notes: $notes, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}} + (if $winsig == "" then {} else {"windows-x86_64": {signature: $winsig, url: $winurl}} end)}' \
+            '{version: $v, notes: $notes, pub_date: $date, platforms: ({"darwin-aarch64": {signature: $sig, url: $url}} + (if $winsig == "" then {} else {"windows-x86_64": {signature: $winsig, url: $winurl}} end))}' \
             > dist/latest.json
           cat dist/latest.json
           {

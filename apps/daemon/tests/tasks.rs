@@ -238,8 +238,11 @@ async fn a_task_takes_new_settings_when_its_turn_ends() {
     c.wait_turn_done(&chat, 0).await;
     let sid = task(&mut c, "TEST-dig").await;
     c.wait_event(&sid, "assistant_delta", 0).await;
+    let from = c.mark();
     assert_eq!(mate(&mut c, json!({ "id": id, "permission": "full" })).await, id, "a running task does not block a change");
-    assert_eq!((latest(&c, &sid)["permission"].as_str(), latest(&c, &chat)["permission"].as_str()), (Some("ask"), Some("full")));
+    c.wait_after(from, "the chat's new permission", |m| m["op"] == "session" && m["session"]["id"] == chat.as_str() && m["session"]["permission"] == "full")
+        .await;
+    assert_eq!(latest(&c, &sid)["permission"], "ask");
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
     c.wait_turn_done(&sid, 0).await;
     let seq = c.next_seq(&sid);
