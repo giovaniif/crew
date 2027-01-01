@@ -22,10 +22,16 @@ pub struct Upstream {
 }
 
 #[derive(Default)]
+pub struct Bridge {
+    pub upstream: Mutex<Upstream>,
+    pub opening: tokio::sync::Mutex<()>,
+}
+
+#[derive(Default)]
 struct Inner {
     windows: HashMap<u64, Window>,
     waiting: HashMap<u64, (u64, oneshot::Sender<Value>)>,
-    upstreams: HashMap<(String, String), Upstream>,
+    bridges: HashMap<(String, String), Arc<Bridge>>,
 }
 
 #[derive(Default)]
@@ -97,12 +103,12 @@ impl Pc {
         self.inner.lock().unwrap().waiting.remove(&id);
     }
 
-    pub(in crate::pc) fn upstream(&self, sid: &str, tool: &str) -> Upstream {
-        self.inner.lock().unwrap().upstreams.get(&(sid.into(), tool.into())).cloned().unwrap_or_default()
+    pub(in crate::pc) fn bridge(&self, sid: &str, tool: &str) -> Arc<Bridge> {
+        self.inner.lock().unwrap().bridges.entry((sid.into(), tool.into())).or_default().clone()
     }
 
-    pub(in crate::pc) fn keep(&self, sid: &str, tool: &str, up: Upstream) {
-        self.inner.lock().unwrap().upstreams.insert((sid.into(), tool.into()), up);
+    pub(in crate::pc) fn forget(&self, sid: &str, tool: &str) -> Option<Arc<Bridge>> {
+        self.inner.lock().unwrap().bridges.remove(&(sid.into(), tool.into()))
     }
 }
 

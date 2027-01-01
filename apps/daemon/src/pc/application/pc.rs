@@ -14,7 +14,7 @@ use crate::agents::agent_tools::Launch;
 use crate::app::App;
 use crate::connectors::held::{is_request, refusal};
 use crate::pc::domain::pc::{offered, PREFIX};
-use crate::pc::infra::pc::{Link, Upstream};
+use crate::pc::infra::pc::{Bridge, Link, Upstream};
 
 const CALL_WAIT: Duration = Duration::from_secs(600);
 const NOTE_WAIT: Duration = Duration::from_secs(15);
@@ -110,27 +110,45 @@ fn initialized() -> Value {
     json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })
 }
 
+async fn reopen(app: &App, tool: &str, bridge: &Bridge, lost: &Upstream) -> Result<Upstream> {
+    let _one = bridge.opening.lock().await;
+    let now = bridge.upstream.lock().unwrap().clone();
+    if now.init.is_some() && (lost.init.is_none() || now.session != lost.session) {
+        return Ok(now);
+    }
+    let init = now.init.unwrap_or_else(own_initialize);
+    let (fresh, _) = open(app, tool, &init).await?;
+    call(app, tool, &fresh, &initialized()).await?;
+    *bridge.upstream.lock().unwrap() = fresh.clone();
+    Ok(fresh)
+}
+
+async fn end(app: &App, tool: &str, up: &Upstream) {
+    if up.session.is_some() {
+        let sent =
+            app.pc.send(tool, |id| json!({ "op": "pc.call", "id": id, "tool": tool, "end": true, "session": up.session, "version": up.version }).to_string());
+        if let Some((id, answered)) = sent {
+            let _ = tokio::time::timeout(NOTE_WAIT, answered).await;
+            app.pc.give_up(id);
+        }
+    }
+}
+
 async fn forward(app: &App, sid: &str, tool: &str, msg: &Value) -> Result<Vec<Value>> {
+    let bridge = app.pc.bridge(sid, tool);
     let reply = if msg["method"] == "initialize" {
         let (up, reply) = open(app, tool, msg).await?;
-        app.pc.keep(sid, tool, up);
+        *bridge.upstream.lock().unwrap() = up;
         reply
     } else {
-        let mut up = app.pc.upstream(sid, tool);
+        let mut up = bridge.upstream.lock().unwrap().clone();
         if up.init.is_none() {
-            let (fresh, _) = open(app, tool, &own_initialize()).await?;
-            call(app, tool, &fresh, &initialized()).await?;
-            app.pc.keep(sid, tool, fresh);
-            up = app.pc.upstream(sid, tool);
+            up = reopen(app, tool, &bridge, &up).await?;
         }
         let mut reply = call(app, tool, &up, msg).await?;
         if reply.status == 404 && up.session.is_some() {
-            if let Some(init) = &up.init {
-                let (fresh, _) = open(app, tool, init).await?;
-                call(app, tool, &fresh, &initialized()).await?;
-                reply = call(app, tool, &fresh, msg).await?;
-                app.pc.keep(sid, tool, fresh);
-            }
+            up = reopen(app, tool, &bridge, &up).await?;
+            reply = call(app, tool, &up, msg).await?;
         }
         reply
     };
@@ -165,6 +183,10 @@ pub async fn proxy(
     };
     let answer = |messages: Vec<Value>| Json(json!({ "messages": messages })).into_response();
     if msg["crew"] == "close" {
+        if let Some(bridge) = app.pc.forget(&sid, &which.tool) {
+            let up = bridge.upstream.lock().unwrap().clone();
+            end(&app, &which.tool, &up).await;
+        }
         return answer(Vec::new());
     }
     let name = format!("{PREFIX}{}", which.tool);

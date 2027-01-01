@@ -59,6 +59,14 @@ pub fn messages(stream: bool, body: &[u8]) -> Vec<Value> {
 
 pub async fn forward(http: &reqwest::Client, url: &Url, call: &Value) -> Result<Value, String> {
     let body = &call["body"];
+    if call["end"] == true {
+        let mut request = http.delete(url.as_str()).timeout(Duration::from_secs(5));
+        if let Some(session) = call["session"].as_str() {
+            request = request.header("mcp-session-id", session);
+        }
+        let status = request.send().await.map_err(|_| format!("Nothing answers at {url}. Is the app running?"))?.status();
+        return Ok(json!({ "status": status.as_u16(), "messages": [] }));
+    }
     let mut request = http
         .post(url.as_str())
         .header("accept", "application/json, text/event-stream")

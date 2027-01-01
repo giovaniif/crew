@@ -119,6 +119,7 @@ async fn a_tool_on_the_pc_is_reopened_after_yardd_restarts() {
     pc.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     let answered = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/list" }));
+    let second = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 8, "method": "tools/list" }));
 
     let opening = pc.wait_for("the reopening", |m| m["op"] == "pc.call").await;
     assert_eq!(opening["body"]["method"], "initialize", "{opening}");
@@ -127,11 +128,49 @@ async fn a_tool_on_the_pc_is_reopened_after_yardd_restarts() {
     pc.send(json!({ "op": "pc.reply", "id": opening["id"], "status": 200, "session": "fresh", "messages": [welcome] })).await;
     let note = pc.wait_after(from, "the note", |m| m["op"] == "pc.call").await;
     assert_eq!(note["body"]["method"], "notifications/initialized");
-    let from = pc.mark();
+    let mut from = pc.mark();
     pc.send(json!({ "op": "pc.reply", "id": note["id"], "status": 202, "messages": [] })).await;
-    let call = pc.wait_after(from, "the call", |m| m["op"] == "pc.call").await;
-    assert_eq!((&call["session"], &call["body"]["method"]), (&json!("fresh"), &json!("tools/list")));
-    let reply = json!({ "jsonrpc": "2.0", "id": 7, "result": { "tools": [] } });
-    pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "messages": [reply] })).await;
-    assert!(answered.await.unwrap().starts_with("HTTP/1.1 200"));
+    let mut seen = Vec::new();
+    while seen.len() < 2 {
+        let call = pc.wait_after(from, "a call", |m| m["op"] == "pc.call" && !seen.contains(&m["body"]["id"])).await;
+        assert_eq!((&call["session"], &call["body"]["method"]), (&json!("fresh"), &json!("tools/list")), "one opening serves both");
+        seen.push(call["body"]["id"].clone());
+        let reply = json!({ "jsonrpc": "2.0", "id": call["body"]["id"], "result": { "tools": [] } });
+        pc.send(json!({ "op": "pc.reply", "id": call["id"], "status": 200, "messages": [reply] })).await;
+    }
+    for answer in [answered, second] {
+        assert!(answer.await.unwrap().contains("result"));
+    }
+
+    from = pc.mark();
+    let closed = ask(daemon.port, &key, json!({ "crew": "close" }));
+    let end = pc.wait_after(from, "the goodbye", |m| m["op"] == "pc.call").await;
+    assert_eq!((&end["end"], &end["session"]), (&json!(true), &json!("fresh")));
+    pc.send(json!({ "op": "pc.reply", "id": end["id"], "status": 200, "messages": [] })).await;
+    assert!(closed.await.unwrap().starts_with("HTTP/1.1 200"));
+}
+
+#[tokio::test]
+async fn an_automation_gets_no_tools_on_the_pc() {
+    let sb = Sandbox::new("pc-automation");
+    let daemon = sb.start();
+    let mut pc = Client::page(daemon.port).await;
+    pc.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
+    let automation = json!({
+        "name": "Patrol", "prompt": "say hello", "cwd": sb.folder("repo"), "engine": "codex", "model": MODEL, "effort": EFFORT,
+        "permission": "ask", "schedule": { "kind": "interval", "every": 60, "unit": "minutes" },
+    });
+    pc.send(json!({ "op": "automation.save", "automation": automation, "ref": "save" })).await;
+    let saved = pc.wait_for("the automation", |m| m["op"] == "automation.saved").await;
+    let from = pc.mark();
+    pc.send(json!({ "op": "automation.run", "id": saved["automation"]["id"], "force": true, "ref": "run" })).await;
+    let run = pc.wait_after(from, "its session", |m| m["op"] == "session" && m["session"]["automation"] == saved["automation"]["id"]).await;
+    pc.wait_turn_done(run["session"]["id"].as_str().unwrap(), 0).await;
+
+    let started = std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap();
+    let config = serde_json::from_str::<Value>(started.lines().last().unwrap()).unwrap()["config"].clone();
+    assert!(config["mcp_servers.pc-figma"].is_null(), "{config}");
+    let key = config["mcp_servers.crew"]["env"]["YARD_TOOLS_KEY"].as_str().expect("the run has its own tool key").to_string();
+    let out = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).await.unwrap();
+    assert!(out.contains("not available to this conversation"), "{out}");
 }

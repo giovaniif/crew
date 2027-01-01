@@ -34,6 +34,7 @@ A Crew session on your server can use an MCP server running on your PC, such as 
 
 - Sessions see it as `pc-figma`. A session that was already running picks it up the next time its engine starts.
 - It works only while Crew is open on the PC.
+- Server names starting with `pc-` are Crew's: one you set up yourself with such a name is replaced.
 - The list holds up to 16 tools. Every session you start gets all of them. Mates, automations and sessions answering Slack do not.
 - Only MCP servers with an HTTP address on this PC. Ones that start from a command are not supported yet.
 - A link a tool returns to `localhost` on your PC, such as an image, cannot be opened from the server.
