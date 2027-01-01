@@ -5,6 +5,11 @@ answer="$(curl -fsS -m 3 "$health" 2>/dev/null || wget -qO- -T 3 "$health" 2>/de
 case "$answer" in "yardd "*) exit 0 ;; esac
 [ -x "$dest/bin/yardd" ] || exit 3
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ "${CREW_RTK:-}" = off ] && [ -f "$HOME/.config/systemd/user/yardd.service" ]; then
+  mkdir -p "$HOME/.config/systemd/user/yardd.service.d"
+  printf '[Service]\nEnvironment=CREW_RTK=off\n' >"$HOME/.config/systemd/user/yardd.service.d/rtk.conf"
+  systemctl --user daemon-reload 2>/dev/null || true
+fi
 systemctl --user start yardd.service 2>/dev/null && exit 0
 login_path="$("${SHELL:-/bin/bash}" -lc 'printf %s "$PATH"' </dev/null 2>/dev/null || true)"
 mkdir -p "$HOME/.yard"

@@ -46,16 +46,26 @@ async fn savings_are_listed_per_subscription() {
     let rtk = bin.join("rtk");
     let report = r#"{"summary":{"total_commands":3,"total_input":1000,"total_output":250,"total_saved":750}}"#;
     let shared = r#"{"summary":{"total_commands":1,"total_input":40,"total_output":10,"total_saved":30}}"#;
-    std::fs::write(&rtk, format!("#!/bin/sh\ncase \"$RTK_DB_PATH\" in */rtk/codex/default.db) echo '{report}';; '') echo '{shared}';; esac\n")).unwrap();
+    std::fs::write(&rtk, format!("#!/bin/sh\ncase \"$RTK_DB_PATH\" in */rtk/codex/*.db) echo '{report}';; '') echo '{shared}';; esac\n")).unwrap();
     std::fs::set_permissions(&rtk, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     std::fs::create_dir_all(sb.data().join("rtk/codex")).unwrap();
     std::fs::write(sb.data().join("rtk/codex/default.db"), "").unwrap();
     let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
     let daemon = sb.start_with(&[("PATH", &path)]);
     let mut c = daemon.client().await;
+    c.send(json!({ "op": "account.add", "engine": "codex", "name": "Work" })).await;
+    let accounts = c.wait_for("the new account", |m| m["op"] == "accounts" && m["accounts"].as_array().is_some_and(|l| !l.is_empty())).await;
+    let work = accounts["accounts"][0]["id"].as_str().unwrap().to_string();
+    for account in [work.as_str(), "gone"] {
+        std::fs::write(sb.data().join(format!("rtk/codex/{account}.db")), "").unwrap();
+    }
     c.send(json!({ "op": "rtk.savings", "ref": "a" })).await;
     let got = c.wait_for("the savings", |m| m["op"] == "rtk.savings").await;
     assert_eq!((&got["ref"], &got["installed"]), (&json!("a"), &json!(true)), "{got}");
-    assert_eq!(got["rows"][0], json!({ "engine": "codex", "account": "default", "commands": 3, "input": 1000, "output": 250, "saved": 750 }));
-    assert_eq!(got["rows"][1], json!({ "engine": "", "account": "default", "commands": 1, "input": 40, "output": 10, "saved": 30 }));
+    let rows = got["rows"].as_array().unwrap();
+    let listed: Vec<_> = rows.iter().map(|row| (row["engine"].as_str().unwrap(), row["account"].as_str().unwrap())).collect();
+    assert!(listed.contains(&("codex", work.as_str())) && listed.contains(&("codex", "default")), "{got}");
+    assert!(!listed.iter().any(|(_, account)| *account == "gone"), "{got}");
+    assert!(rows.contains(&json!({ "engine": "codex", "account": "default", "commands": 3, "input": 1000, "output": 250, "saved": 750 })), "{got}");
+    assert_eq!(rows.last().unwrap(), &json!({ "engine": "", "account": "default", "commands": 1, "input": 40, "output": 10, "saved": 30 }));
 }
