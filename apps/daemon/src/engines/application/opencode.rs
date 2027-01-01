@@ -60,6 +60,7 @@ fn serve_command(app: &App, account: &str, port: u16, password: &str) -> Result<
     if let Some(dir) = app.accounts.config_dir("opencode", account)? {
         cmd.env(crate::engines::domain::accounts::env_var("opencode"), dir);
     }
+    crate::engines::infra::rtk::record(&mut cmd, "opencode", account);
     Ok(cmd)
 }
 

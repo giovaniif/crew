@@ -4,6 +4,7 @@ mod infra;
 
 pub use domain::engines::{can_steer, is_engine, name, ALL};
 
+pub use infra::rtk::savings as rtk_savings;
 pub mod accounts {
     pub use super::domain::accounts::{env_var, in_use};
     pub use super::infra::accounts::Accounts;

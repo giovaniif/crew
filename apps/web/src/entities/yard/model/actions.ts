@@ -16,6 +16,7 @@ import type {
   Permission,
   ReviewData,
   ReviewStory,
+  RtkSavings,
   SlackAppMember,
   SlackChannel,
   SlackPerson,
@@ -93,6 +94,7 @@ export interface Actions {
   upload(file: File, target: UploadTarget): Promise<Attachment>;
   transcribe(audio: Blob, target: UploadTarget): Promise<string>;
   voiceReady(target: UploadTarget): Promise<boolean>;
+  rtkSavings(): Promise<RtkSavings>;
   voiceSettings(host: string, change?: VoiceChange): Promise<VoiceStatus>;
   attachmentUrl(sessionId: string, attachment: Attachment): Promise<string>;
   readFile(sessionId: string, path: string): Promise<FileRead>;

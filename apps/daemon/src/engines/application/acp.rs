@@ -74,6 +74,7 @@ impl Client {
         let dir = app.accounts.config_dir(&engine, &account)?;
         crate::engines::infra::rtk::ready(&engine, dir.as_deref()).await;
         let mut cmd = agent_command(&engine, dir.as_deref())?;
+        crate::engines::infra::rtk::record(&mut cmd, &engine, &account);
         if engine == "opencode" {
             crate::engines::application::opencode::configure_agent(&app, &account, &mut cmd).await?;
         }

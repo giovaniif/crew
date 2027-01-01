@@ -27,6 +27,7 @@ import {
   hostOf,
   type KillReply,
   type QueueReturned,
+  type RtkSavings,
   type SessionOpen,
   type SlackChannel,
   type SlackPerson,
@@ -206,6 +207,12 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     if (!reply?.voice) throw new Error(reply?.error ?? "The host did not answer.");
     if (change) voiceHosts.current.delete(host);
     return reply as VoiceStatus;
+  };
+
+  const rtkSavings = async (): Promise<RtkSavings> => {
+    const reply = await ask({ op: "rtk.savings" }, 60_000);
+    if (!Array.isArray(reply?.rows)) throw new Error(reply?.error ?? "Crew did not answer.");
+    return reply as RtkSavings;
   };
 
   const transcribe = async (audio: Blob, target: UploadTarget): Promise<string> => {
@@ -391,6 +398,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       upload,
       transcribe,
       voiceReady,
+      rtkSavings,
       voiceSettings,
       attachmentUrl,
       readFile,

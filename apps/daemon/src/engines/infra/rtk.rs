@@ -9,6 +9,8 @@ use std::{
 
 use tokio::{process::Command, sync::Mutex};
 
+use serde_json::{json, Value};
+
 use crate::engines::domain::accounts::env_var;
 
 const SETUP_WAIT: Duration = Duration::from_secs(20);
@@ -56,8 +58,73 @@ fn share_plugin(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+const DB_VAR: &str = "RTK_DB_PATH";
+const SHARED: &str = "default";
+
+fn records() -> PathBuf {
+    crate::platform::paths::data_dir().join("rtk")
+}
+
+fn off() -> bool {
+    std::env::var("CREW_RTK").is_ok_and(|v| v == "off")
+}
+
+pub fn record(cmd: &mut Command, engine: &str, account: &str) {
+    if !off() && setup(engine, None).is_some() {
+        cmd.env(DB_VAR, records().join(engine).join(format!("{account}.db")));
+    }
+}
+
+fn kept(root: &Path) -> Vec<(String, String, PathBuf)> {
+    let list = |dir: &Path| fs::read_dir(dir).into_iter().flatten().filter_map(Result::ok).map(|e| e.path()).collect::<Vec<_>>();
+    let name = |p: &Path| p.file_stem().map(|s| s.to_string_lossy().into_owned());
+    let mut all: Vec<_> = list(root)
+        .iter()
+        .flat_map(|engine| list(engine))
+        .filter(|db| db.extension().is_some_and(|x| x == "db"))
+        .filter_map(|db| Some((name(db.parent()?)?, name(&db)?, db.clone())))
+        .collect();
+    all.sort();
+    all
+}
+
+fn row(engine: &str, account: &str, report: &[u8]) -> Option<Value> {
+    let report: Value = serde_json::from_slice(report).ok()?;
+    let n = |field: &str| report["summary"][field].as_u64();
+    let commands = n("total_commands").filter(|c| *c > 0)?;
+    Some(json!({
+        "engine": engine,
+        "account": account,
+        "commands": commands,
+        "input": n("total_input")?,
+        "output": n("total_output")?,
+        "saved": n("total_saved")?,
+    }))
+}
+
+async fn gain(db: Option<&Path>) -> Option<Vec<u8>> {
+    let mut cmd = Command::new("rtk");
+    cmd.args(["gain", "-f", "json"]).env("RTK_TELEMETRY_DISABLED", "1").env_remove(DB_VAR);
+    if let Some(db) = db {
+        cmd.env(DB_VAR, db);
+    }
+    cmd.stdin(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+    let out = tokio::time::timeout(SETUP_WAIT, cmd.output()).await.ok()?.ok()?;
+    out.status.success().then_some(out.stdout)
+}
+
+pub async fn savings() -> Value {
+    let Some(shared) = gain(None).await else { return json!({ "installed": false, "rows": [] }) };
+    let mut rows = Vec::new();
+    for (engine, account, db) in kept(&records()) {
+        rows.extend(gain(Some(&db)).await.and_then(|report| row(&engine, &account, &report)));
+    }
+    rows.extend(row("", SHARED, &shared));
+    json!({ "installed": true, "rows": rows })
+}
+
 pub async fn ready(engine: &str, account: Option<&Path>) {
-    if std::env::var("CREW_RTK").is_ok_and(|v| v == "off") {
+    if off() {
         return;
     }
     let key = (engine.to_string(), account.map(Path::to_path_buf));
@@ -90,6 +157,14 @@ mod tests {
         let text = |s: &std::ffi::OsStr| s.to_string_lossy().into_owned();
         let env = cmd.get_envs().filter(|(k, _)| *k != "RTK_TELEMETRY_DISABLED").filter_map(|(k, v)| Some((text(k), text(v?)))).collect();
         (cmd.get_args().map(text).collect(), env)
+    }
+
+    #[test]
+    fn a_report_becomes_a_row_and_an_empty_one_does_not() {
+        let report = br#"{"summary":{"total_commands":2,"total_input":900,"total_output":100,"total_saved":800}}"#;
+        assert_eq!(row("codex", "default", report).unwrap()["saved"], 800);
+        assert!(row("codex", "default", br#"{"summary":{"total_commands":0}}"#).is_none());
+        assert!(row("codex", "default", b"nonsense").is_none());
     }
 
     #[test]

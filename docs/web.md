@@ -72,6 +72,8 @@ The image and the host installer include [rtk](https://github.com/rtk-ai/rtk) (t
 
 Commands show as `rtk git status`, so your own permission rules and allowlists have to match that form.
 
+**Settings → Savings** shows what it saved, per subscription. Crew gives each account its own record (`RTK_DB_PATH`, under the data folder).
+
 Set `CREW_RTK=off` to stop Crew setting it up. To remove what was added, run `rtk init -g --uninstall` with the engine's flag.
 
 ## With Docker Compose

@@ -49,6 +49,7 @@ impl Client {
         if let Some(home) = home {
             cmd.env(crate::engines::domain::accounts::env_var("codex"), home);
         }
+        crate::engines::infra::rtk::record(&mut cmd, "codex", &account);
         cmd.arg("app-server");
         cmd.args(["-c", "features.default_mode_request_user_input=true"]);
         let spec = Spec::from_command(&cmd, json!({ "kind": "codex", "account": account }));

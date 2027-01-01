@@ -19,3 +19,24 @@ async fn rtk_is_set_up_when_an_engine_starts() {
     let ran = std::fs::read_to_string(sb.fake_state().join("rtk.log")).unwrap();
     assert!(ran.lines().any(|l| l == "init -g --codex"), "{ran}");
 }
+
+#[tokio::test]
+async fn savings_are_listed_per_subscription() {
+    let sb = Sandbox::new("rtk-savings");
+    let bin = sb.root.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let rtk = bin.join("rtk");
+    let report = r#"{"summary":{"total_commands":3,"total_input":1000,"total_output":250,"total_saved":750}}"#;
+    std::fs::write(&rtk, format!("#!/bin/sh\necho '{report}'\n")).unwrap();
+    std::fs::set_permissions(&rtk, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    std::fs::create_dir_all(sb.data().join("rtk/codex")).unwrap();
+    std::fs::write(sb.data().join("rtk/codex/default.db"), "").unwrap();
+    let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
+    let daemon = sb.start_with(&[("PATH", &path)]);
+    let mut c = daemon.client().await;
+    c.send(json!({ "op": "rtk.savings", "ref": "a" })).await;
+    let got = c.wait_for("the savings", |m| m["op"] == "rtk.savings").await;
+    assert_eq!((&got["ref"], &got["installed"]), (&json!("a"), &json!(true)), "{got}");
+    assert_eq!(got["rows"][0], json!({ "engine": "codex", "account": "default", "commands": 3, "input": 1000, "output": 250, "saved": 750 }));
+    assert_eq!(got["rows"][1]["engine"], "");
+}
