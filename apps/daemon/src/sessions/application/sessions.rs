@@ -390,7 +390,7 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         }
     };
     let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
-    let carried = app.meta(sid).and_then(|m| m.carried);
+    let carried = crate::sessions::handoff::carried_brief(app, sid).await;
     if let Some(brief) = &carried {
         prepared.text = format!("{brief}\n\nThe user's new message:\n{}", prepared.text);
     }

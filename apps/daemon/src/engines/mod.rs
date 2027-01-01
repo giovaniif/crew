@@ -10,7 +10,7 @@ pub mod accounts {
 }
 
 pub mod acp {
-    pub use super::application::acp::{approve, can_auto_steer, create, end_turn_here, forget, interrupt, send, steer, Client, SteerOutcome};
+    pub use super::application::acp::{approve, can_auto_steer, create, drop_session, end_turn_here, forget, interrupt, send, steer, Client, SteerOutcome};
     pub use super::domain::acp::key;
 }
 
@@ -25,7 +25,7 @@ pub mod claude {
 
 pub mod codex {
     pub use super::application::codex::{
-        approve, client, create, forget, interrupt, load_models, refresh_usage, reset, restart, send, set_turn, steer, supports_service_tier,
+        approve, client, create, drop_thread, forget, interrupt, load_models, refresh_usage, reset, restart, send, set_turn, steer, supports_service_tier,
         thread_for_widget, Client,
     };
     pub use super::domain::codex::thread_lost;

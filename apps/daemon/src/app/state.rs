@@ -445,6 +445,17 @@ impl App {
         true
     }
 
+    pub fn move_engine(&self, sid: &str, change: impl FnOnce(&mut Meta, bool) -> anyhow::Result<()>) -> anyhow::Result<Backend> {
+        let mut map = self.sessions.lock().unwrap();
+        let s = map.get_mut(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+        let spoken = s.events.iter().any(|e| e["type"] == "user_message");
+        change(&mut s.meta, spoken)?;
+        s.engine_ref = None;
+        self.store.engine_ref(sid, "");
+        self.publish_meta(&mut s.meta);
+        Ok(std::mem::replace(&mut s.backend, Backend::Pending))
+    }
+
     pub fn cancel_claude_resume(&self, sid: &str, stop_requested: bool) {
         let mut map = self.sessions.lock().unwrap();
         let Some(s) = map.get_mut(sid) else { return };
@@ -732,14 +743,6 @@ impl App {
                 self.store.engine_ref(sid, engine_ref);
             }
         }
-    }
-
-    pub fn forget_engine_ref(&self, sid: &str) {
-        let mut map = self.sessions.lock().unwrap();
-        let Some(s) = map.get_mut(sid) else { return };
-        s.engine_ref = None;
-        s.backend = Backend::Pending;
-        self.store.engine_ref(sid, "");
     }
 
     pub fn resumable(&self, sid: &str) -> Option<String> {

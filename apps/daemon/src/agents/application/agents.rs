@@ -1593,6 +1593,17 @@ pub async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
     }
 }
 
+pub fn discard_engine(app: &Arc<App>, sid: &str, (engine, account): (&str, &str), old: crate::app::Backend) {
+    match old {
+        crate::app::Backend::Codex { thread_id, .. } => {
+            let (app, account) = (app.clone(), account.to_string());
+            tokio::spawn(async move { crate::engines::codex::drop_thread(&app, &account, &thread_id).await });
+        }
+        crate::app::Backend::Acp { session_id, epoch, .. } => crate::engines::acp::drop_session(app, sid, (engine, account), &session_id, epoch),
+        crate::app::Backend::Claude { .. } | crate::app::Backend::Pending => {}
+    }
+}
+
 fn setup_part(app: &App, a: &Agent, tools: bool) -> String {
     let mut out = String::new();
     if tools {

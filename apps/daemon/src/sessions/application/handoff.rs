@@ -179,7 +179,7 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     Ok(())
 }
 
-pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
+pub fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
     let field = |key: &str| msg[key].as_str().with_context(|| format!("missing `{key}`"));
     let (sid, engine, model, effort) = (field("sessionId")?, field("engine")?, field("model")?, field("effort")?);
     if !crate::engines::is_engine(engine) {
@@ -208,27 +208,29 @@ pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
     ensure_idle(&source)?;
     app.accounts.check(engine, account)?;
 
-    let events = app.history(sid)["events"].as_array().cloned().unwrap_or_default();
-    let carried = if events.iter().any(|e| e["type"] == "user_message") {
-        let changes = crate::workspace::git::changes(&source.cwd).await.ok();
-        Some(build_brief(&source.engine, &events, changes.as_ref()))
-    } else {
-        None
-    };
-    ensure_idle(&app.meta(sid).context("no such session")?)?;
     app.cancel_claude_resume(sid, false);
-    crate::agents::drop_engine(app, sid, &source.engine).await;
-    app.forget_engine_ref(sid);
-    app.update_meta(sid, |m| {
+    let old = app.move_engine(sid, |m, spoken| {
+        ensure_idle(m)?;
+        m.carried = m.carried.take().or_else(|| spoken.then(|| m.engine.clone()));
         m.engine = engine.to_string();
         m.account = account.to_string();
         m.model = model.to_string();
         m.effort = effort.to_string();
         m.service_tier = None;
-        m.carried = carried;
-    });
-    app.emit(sid, json!({ "type": "note", "text": format!("Switched to {}.", engine_name(engine)) }));
+        Ok(())
+    })?;
+    crate::agents::discard_engine(app, sid, (&source.engine, &source.account), old);
+    app.emit(sid, json!({ "type": "note", "switched": true, "text": format!("Switched to {}.", engine_name(engine)) }));
     Ok(())
+}
+
+pub async fn carried_brief(app: &App, sid: &str) -> Option<String> {
+    let meta = app.meta(sid)?;
+    let from = meta.carried?;
+    let events = app.history(sid)["events"].as_array().cloned().unwrap_or_default();
+    let before = events.iter().rposition(|e| e["switched"] == true).unwrap_or(events.len());
+    let changes = crate::workspace::git::changes(&meta.cwd).await.ok();
+    Some(build_brief(&from, &events[..before], changes.as_ref()))
 }
 
 fn ensure_idle(session: &Meta) -> Result<()> {

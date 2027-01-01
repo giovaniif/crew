@@ -3,7 +3,7 @@ mod domain;
 mod infra;
 
 pub use application::agents::{
-    broadcast, deliver, deliver_place, drop_engine, handle, keep_settling, leaving, may_refresh, migrate, prepare, recap_before, refusal, retire,
+    broadcast, deliver, deliver_place, discard_engine, handle, keep_settling, leaving, may_refresh, migrate, prepare, recap_before, refusal, retire,
     run_turn_ends, set_chat, shown, Agents,
 };
 pub use application::tasks::{at_once, catch_up, pump, reply, resume, resumed_input, stop};

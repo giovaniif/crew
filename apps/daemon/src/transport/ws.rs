@@ -72,8 +72,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
         let direct = direct.clone();
         tokio::spawn(async move {
             while let Some(msg) = ordered_rx.recv().await {
-                let done = if msg["op"] == "session.switch" { crate::sessions::handoff::switch(&app, &msg).await } else { in_order(&app, &direct, &msg) };
-                match done {
+                match in_order(&app, &direct, &msg) {
                     Ok(()) => took(&direct, &msg),
                     Err(e) => {
                         let _ = direct.send(error_reply(&msg, &e));
@@ -194,7 +193,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
 }
 
 fn took(direct: &mpsc::UnboundedSender<String>, msg: &Value) {
-    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "task.reply" | "session.steer" | "session.approve")) {
+    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "session.switch" | "task.reply" | "session.steer" | "session.approve")) {
         let _ = direct.send(json!({ "op": "session.took", "sessionId": msg["sessionId"], "ref": msg["ref"] }).to_string());
     }
 }
@@ -389,9 +388,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     }
     if msg["op"].as_str().is_some_and(|op| op.starts_with("pr.")) {
         return crate::workspace::pr::handle(app, direct, msg).await;
-    }
-    if msg["op"] == "session.switch" {
-        return crate::sessions::handoff::switch(app, msg).await;
     }
     if msg["op"] == "session.handoff" {
         return crate::sessions::handoff::handle(app, direct, msg).await;
@@ -771,6 +767,7 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
     not_private(msg)?;
     match msg["op"].as_str().unwrap_or("") {
         "session.send" => send(app, msg)?,
+        "session.switch" => crate::sessions::handoff::switch(app, msg)?,
         "task.reply" => reply_to_task(app, msg)?,
         "artifact.get" | "artifact.edit" => crate::artifacts::handle(app, direct, msg)?,
         "connector.resolve" => {

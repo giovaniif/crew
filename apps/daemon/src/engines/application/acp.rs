@@ -943,11 +943,21 @@ pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str
 
 pub fn forget(app: &Arc<App>, sid: &str) {
     if let Ok((c, acp_sid)) = current(app, sid) {
-        c.cancel_approvals(sid);
-        c.send(json!({ "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": acp_sid } }));
-        c.sessions.lock().unwrap().remove(&acp_sid);
-        c.streams.lock().unwrap().remove(sid);
-        c.options.lock().unwrap().remove(&acp_sid);
-        c.proc.save(app, &format!("acp-sess:{acp_sid}"), None);
+        leave(app, &c, sid, &acp_sid);
     }
+}
+
+pub fn drop_session(app: &Arc<App>, sid: &str, (engine, account): (&str, &str), acp_sid: &str, epoch: u64) {
+    if let Some(c) = running(app, engine, account).filter(|c| c.epoch == epoch) {
+        leave(app, &c, sid, acp_sid);
+    }
+}
+
+fn leave(app: &Arc<App>, c: &Client, sid: &str, acp_sid: &str) {
+    c.cancel_approvals(sid);
+    c.send(json!({ "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": acp_sid } }));
+    c.sessions.lock().unwrap().remove(acp_sid);
+    c.streams.lock().unwrap().remove(sid);
+    c.options.lock().unwrap().remove(acp_sid);
+    c.proc.save(app, &format!("acp-sess:{acp_sid}"), None);
 }
