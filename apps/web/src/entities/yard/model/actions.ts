@@ -174,6 +174,8 @@ export interface Actions {
   addHost(input: { name: string; kind: "ssh" | "direct"; destination?: string; remotePort?: number; url?: string }): void;
   removeHost(hostId: string): void;
   installHost(hostId: string): void;
+  installComputer(host: string): void;
+  checkHost(host: string): void;
   saveAutomation(host: string, automation: Partial<Automation>): Promise<{ automation?: Automation; error?: string }>;
   deleteAutomation(host: string, id: string): void;
   runAutomation(host: string, id: string): Promise<{ outcome?: string; sessionId?: string; reason?: string; error?: string }>;

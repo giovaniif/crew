@@ -168,7 +168,7 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .command-button kbd { flex: none; color: var(--muted); font: 11px/1.5 var(--mono); font-weight: 400; }
 @media (hover: none) and (pointer: coarse) { .command-button kbd { display: none; } }
 .sidebar-top { padding: 0 8px 8px; }
-.sidebar-create { display: flex; align-items: center; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: var(--item-radius); background: var(--bg); }
+.sidebar-create { display: flex; align-items: center; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: var(--item-radius); }
 .sidebar-create.active { background: var(--fill-strong); }
 .sidebar-create .nav-row { flex: 1; min-width: 0; }
 .sidebar-create .btn-icon { flex: none; }
@@ -2409,6 +2409,13 @@ button.rv-st:hover { background: var(--side); }
 .computer-page { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .computer-about { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .computer-problem { margin: auto; padding: 24px; text-align: center; }
+.computer-setups { display: flex; flex-direction: column; gap: 40px; margin: auto; padding: 24px; width: 100%; max-width: 528px; box-sizing: border-box; overflow: auto; }
+.computer-setup { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.computer-setup :is(h2, p) { margin: 0; }
+.computer-setup h2 { font-size: 16px; font-weight: 600; }
+.computer-setup :is(.install-log, .copy-line) { box-sizing: border-box; width: 100%; text-align: left; }
+.computer-setup .install-log { background: var(--fill); white-space: pre; }
+.computer-setup .btn-primary { margin-top: 4px; }
 .computer-starting { padding: 12px; text-align: center; }
 .computer-screen { flex: 1; min-height: 0; margin: 12px; border-radius: 8px; overflow: hidden; }
 .computer-screen.in-control { box-shadow: 0 0 0 2px var(--info); }

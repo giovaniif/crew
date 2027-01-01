@@ -14,13 +14,14 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::watch;
-use tokio_tungstenite::tungstenite::Message as Cdp;
+use tokio_tungstenite::tungstenite::{Message as Cdp, Message as Far};
 
 use crate::agents::agent_tools::Launch;
 use crate::app::App;
 use crate::computer::domain::lease::{Lease, Owner};
 use crate::computer::domain::screen::{act, definitions};
-use crate::computer::infra::desktop::{missing, on_path, Chrome};
+use crate::computer::infra::desktop::{missing, Chrome};
+use crate::computer::infra::programs::playwright;
 use crate::platform::clock::now_ms;
 use crate::platform::web_origins::origin_ok;
 use crate::shared::computer_servers::{BROWSER, SCREEN};
@@ -80,7 +81,7 @@ pub fn launches(app: &App, sid: &str) -> Vec<(&'static str, Launch)> {
     if !in_scope(app, sid) || !missing().is_empty() {
         return vec![];
     }
-    let (Some(base), Some(mut tools), Some(playwright)) = (app.computer.base(), crate::agents::agent_tools::launch(app, sid), on_path("playwright-mcp")) else {
+    let (Some(base), Some(mut tools), Some(playwright)) = (app.computer.base(), crate::agents::agent_tools::launch(app, sid), playwright()) else {
         return vec![];
     };
     let mut key = String::new();
@@ -123,6 +124,8 @@ pub struct Access {
     key: String,
     #[serde(default)]
     control: bool,
+    #[serde(default)]
+    host: String,
 }
 
 async fn refuse(client: &mut WebSocket, e: &anyhow::Error) {
@@ -136,6 +139,9 @@ async fn refuse(client: &mut WebSocket, e: &anyhow::Error) {
 pub async fn screen(ws: WebSocketUpgrade, headers: HeaderMap, Query(access): Query<Access>, State(app): State<Arc<App>>) -> Response {
     if !headers.contains_key("origin") || !origin_ok(&headers, app.port) {
         return (StatusCode::FORBIDDEN, "not allowed").into_response();
+    }
+    if !matches!(access.host.as_str(), "" | "local") {
+        return ws.on_upgrade(move |client| another_hosts_screen(client, app, access));
     }
     ws.on_upgrade(move |mut client| async move {
         let vnc = match app.computer.vnc().await {
@@ -175,6 +181,56 @@ pub async fn screen(ws: WebSocketUpgrade, headers: HeaderMap, Query(access): Que
         };
         tokio::select! { _ = up => {} _ = down => {} }
     })
+}
+
+async fn another_hosts_screen(mut client: WebSocket, app: Arc<App>, access: Access) {
+    let far = match crate::hosts::remote::screen(&app, &access.host, access.control).await {
+        Ok(far) => far,
+        Err(e) => return refuse(&mut client, &e).await,
+    };
+    let (mut to_far, mut from_far) = far.split();
+    let (mut to_client, mut from_client) = client.split();
+    let up = async {
+        while let Ok(Some(Ok(msg))) = tokio::time::timeout(PAGE_GONE_AFTER, from_client.next()).await {
+            match msg {
+                Message::Binary(b) => {
+                    if to_far.send(Far::Binary(b)).await.is_err() {
+                        break;
+                    }
+                }
+                Message::Close(_) => break,
+                _ => {}
+            }
+        }
+    };
+    let down = async {
+        let mut ping = tokio::time::interval(PING_EVERY);
+        let mut heard = tokio::time::Instant::now();
+        loop {
+            let msg = tokio::select! {
+                msg = from_far.next() => {
+                    heard = tokio::time::Instant::now();
+                    match msg {
+                        Some(Ok(Far::Binary(b))) => Message::Binary(b),
+                        Some(Ok(Far::Close(why))) => Message::Close(why.map(|f| CloseFrame { code: f.code.into(), reason: f.reason })),
+                        Some(Ok(_)) => continue,
+                        _ => break,
+                    }
+                }
+                _ = ping.tick() => {
+                    if heard.elapsed() > PAGE_GONE_AFTER {
+                        break;
+                    }
+                    Message::Ping(vec![])
+                }
+            };
+            let last = matches!(msg, Message::Close(_));
+            if !matches!(tokio::time::timeout(PING_EVERY, to_client.send(msg)).await, Ok(Ok(()))) || last {
+                break;
+            }
+        }
+    };
+    tokio::select! { _ = up => {} _ = down => {} }
 }
 
 async fn open_browser(app: &Arc<App>) -> Result<Chrome> {

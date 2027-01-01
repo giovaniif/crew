@@ -462,6 +462,14 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let app = app.clone();
             tokio::spawn(async move { crate::engines::login::broadcast_status(&app).await });
         }
+        "computer.install" => {
+            crate::computer::begin_install(app)?;
+            let app = app.clone();
+            tokio::spawn(async move {
+                crate::computer::install(&app).await;
+                crate::engines::login::broadcast_status(&app).await;
+            });
+        }
         "preview.open" => {
             let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
             let url = app.previews.open(port, msg["path"].as_str().unwrap_or("/"), msg["reopen"] == true)?;
