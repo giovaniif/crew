@@ -201,6 +201,16 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 yv state --expect '{"sessions":[{"engine":"claude","title":"[edit] TEST-fix the greeting"}]}'
 ```
 
+### switch-waits-for-the-turn
+
+While a turn is running or waiting for approval, picking another engine's model
+says to stop it first and changes nothing.
+
+```sh
+yv drive 'session:{{sid_cmd}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"Haiku 5.5","exact":true}},{"expect":"css:.run-panel","text":"Stop the running turn to switch."},{"shot":"blocked"},{"press":"Escape"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","engine":"codex"}]}'
+```
+
 ### hand-off-notes-link-both-sessions
 
 Both sessions keep the same title, so each hand-off note opens the other
@@ -275,6 +285,17 @@ yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-haiku-5-5
 ### effort-change-claude-mid-session (manual: not built, see ARCHITECTURE "Engines")
 
 Changing a Claude session's effort mid-session goes through `applyFlagSettings`, which is not wired yet.
+
+### switch-carries-the-work
+
+A Claude session moved to Codex stays the same session, and the next message
+reaches Codex together with the record of the work so far.
+
+```sh
+yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":{"role":"menuitemradio","name":"Fake Fast","exact":true}},{"expect":"css:.thread","text":"Switched to Codex."},{"press":"Escape"},{"fill":"label:Message","value":"TEST-after switch"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo:","timeout":15000}]'
+yv state --expect '{"sessions":[{"id":"{{sid_claude}}","engine":"codex"}]}'
+grep "TEST-after switch" "$(v fake)/turn-inputs.jsonl" | grep "TEST-hello from Claude" | grep -q "handed off"
+```
 
 ## Gotchas
 

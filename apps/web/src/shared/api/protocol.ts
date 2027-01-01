@@ -36,6 +36,7 @@ export interface SessionMeta {
   parent?: string | null;
   handoffKey?: string;
   handoffFrom?: string;
+  carried?: string | null;
   kind?: "design" | "linked";
   design?: DesignState | null;
   needsDesign?: (DesignBrief & { requestId: string; at?: number }) | null;

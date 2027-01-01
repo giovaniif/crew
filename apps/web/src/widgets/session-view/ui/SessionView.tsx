@@ -779,6 +779,7 @@ export function SessionView({
                                 : actions.switchRun(meta.id, c.engine, c.model, c.effort, account)
                             }
                             speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                            locked={busy || meta.status === "queued" || Boolean(meta.background?.length)}
                             handoff={
                               meta.kind || meta.automation || meta.task
                                 ? { blocked: busy, onConfirm: (c, account) => actions.handoff(meta.id, c.engine, c.model, c.effort, account) }

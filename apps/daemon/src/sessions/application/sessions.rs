@@ -417,7 +417,8 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
                         sid,
                         json!({ "type": "note", "text": "Codex lost this conversation's thread. It carries on in a new one, with the conversation so far." }),
                     );
-                    send_to(app, sid, &engine, &format!("{recap}{original}"), attachments).await
+                    let again = if carried.is_some() { prepared.text.clone() } else { format!("{recap}{original}") };
+                    send_to(app, sid, &engine, &again, attachments).await
                 }
                 Err(e) => Err(e.context("could not open a new Codex thread")),
             };

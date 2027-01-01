@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 use crate::app::App;
 use crate::engines::name as engine_name;
 use crate::sessions::domain::handoff::{cut, internal, parse, render_attachments, render_files, render_turn, render_unresolved, targets_host, OPEN_TAG};
-use crate::sessions::domain::meta::Worktree;
+use crate::sessions::domain::meta::{Meta, Worktree};
 
 const MAX_BRIEF: usize = 12_000;
 
@@ -165,6 +165,7 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     };
     app.accounts.check(engine, account)?;
     let new_sid = app.insert_session(engine, model, effort, &source.cwd, &source.title, worktree, true, account, None, None)?;
+    ensure_idle(&app.meta(sid).context("no such session")?)?;
     app.cancel_claude_resume(sid, false);
     app.update_meta(&new_sid, |m| {
         m.parent = Some(sid.to_string());
@@ -191,15 +192,20 @@ pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
         bail!("this session keeps its engine: use Handover instead");
     }
     if source.engine == engine && source.account == account {
+        let clear_tier = source.service_tier.as_deref().is_some_and(|tier| !crate::engines::codex::supports_service_tier(app, model, tier));
+        if source.engine == "claude" && source.model != model && source.status != "queued" {
+            crate::engines::claude::set_model(app, sid, model)?;
+        }
         app.update_meta(sid, |m| {
             m.model = model.to_string();
             m.effort = effort.to_string();
+            if clear_tier {
+                m.service_tier = None;
+            }
         });
         return Ok(());
     }
-    if matches!(source.status.as_str(), "running" | "needs_approval" | "queued") || !source.background.is_empty() {
-        bail!("stop the running turn before switching");
-    }
+    ensure_idle(&source)?;
     app.accounts.check(engine, account)?;
 
     let events = app.history(sid)["events"].as_array().cloned().unwrap_or_default();
@@ -221,6 +227,13 @@ pub async fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
         m.carried = carried;
     });
     app.emit(sid, json!({ "type": "note", "text": format!("Switched to {}.", engine_name(engine)) }));
+    Ok(())
+}
+
+fn ensure_idle(session: &Meta) -> Result<()> {
+    if matches!(session.status.as_str(), "running" | "needs_approval" | "queued") || !session.background.is_empty() {
+        bail!("stop the running turn before switching");
+    }
     Ok(())
 }
 

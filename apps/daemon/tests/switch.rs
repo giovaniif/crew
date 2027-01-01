@@ -43,3 +43,31 @@ async fn a_session_changes_engine_and_keeps_its_conversation() {
     c.wait_for("the effort", |m| m["op"] == "session" && m["session"]["effort"] == "high").await;
     assert_eq!(c.next_seq(&sid), next, "the same engine and account is not a switch");
 }
+
+#[tokio::test]
+async fn a_new_account_still_gets_the_work_after_a_restart() {
+    let sb = Sandbox::new("switch-account");
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    let first = json!({ "engine": "codex", "model": "fake-fast", "effort": "low" });
+    let sid = c.create(&sb.folder("repo"), "remember TEST-green", first).await;
+    c.wait_turn_done(&sid, 0).await;
+    c.wait_status(&sid, "idle").await;
+
+    c.send(json!({ "op": "account.add", "engine": "codex", "name": "Work" })).await;
+    let accounts = c.wait_for("the new account", |m| m["op"] == "accounts" && m["accounts"].as_array().is_some_and(|l| !l.is_empty())).await;
+    let account = accounts["accounts"][0]["id"].as_str().unwrap().to_string();
+
+    let from = c.mark();
+    c.send(json!({ "op": "session.switch", "sessionId": sid, "engine": "codex", "account": account, "model": "fake-fast", "effort": "low" })).await;
+    c.wait_after(from, "the new account", |m| m["op"] == "session" && m["session"]["account"] == account.as_str()).await;
+    daemon.stop();
+
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    let next = c.next_seq(&sid);
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "which colour?" })).await;
+    assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
+    let input = inputs(&sb).last().unwrap().clone();
+    assert!(input.contains("TEST-green") && input.contains("which colour?"), "{input}");
+}

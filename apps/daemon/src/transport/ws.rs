@@ -72,7 +72,8 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
         let direct = direct.clone();
         tokio::spawn(async move {
             while let Some(msg) = ordered_rx.recv().await {
-                match in_order(&app, &direct, &msg) {
+                let done = if msg["op"] == "session.switch" { crate::sessions::handoff::switch(&app, &msg).await } else { in_order(&app, &direct, &msg) };
+                match done {
                     Ok(()) => took(&direct, &msg),
                     Err(e) => {
                         let _ = direct.send(error_reply(&msg, &e));
@@ -230,8 +231,9 @@ impl Outlet {
     }
 }
 
-const IN_ORDER: [&str; 13] = [
+const IN_ORDER: [&str; 14] = [
     "session.send",
+    "session.switch",
     "task.reply",
     "artifact.get",
     "artifact.edit",
