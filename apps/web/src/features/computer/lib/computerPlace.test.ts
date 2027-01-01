@@ -30,6 +30,7 @@ test("only Linux machines can be set up, an older Crew's host included", () => {
   const old = { computer: { missing: ["Xvnc"] } };
   expect(computerPlace(having({ local: MAC, h1: BARE }, [host("h1")]), null)).toEqual({ kind: "setup", hosts: ["h1"] });
   expect(computerPlace(having({ local: MAC, h1: old }, [host("h1")]), null)).toEqual({ kind: "setup", hosts: ["h1"] });
+  expect(computerPlace(having({ local: MAC, h1: MAC, h2: BARE }, [host("h1"), host("h2")]), null)).toEqual({ kind: "setup", hosts: ["h2"] });
   expect(computerPlace(having({ local: MAC }), null)).toEqual({ kind: "needs-linux", offline: [] });
 });
 

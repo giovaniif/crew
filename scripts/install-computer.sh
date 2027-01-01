@@ -24,7 +24,7 @@ has_browser() {
     path="$(command -v "$name" || true)"
     [ -n "$path" ] || continue
     case "$path $(readlink -f "$path")" in
-      /snap/* | */snap) continue ;;
+      /snap/* | *" /snap/"* | */snap) continue ;;
     esac
     [ "$name" = chromium-browser ] && [ -e /snap/bin/chromium ] && continue
     return 0
@@ -49,7 +49,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 if ! has_desktop || ! has_browser || ! has curl; then
-  has apt-get || fail "this sets up Debian and Ubuntu only. On this system, install these yourself: TigerVNC (Xvnc), xkbcomp, openbox, tint2, pcmanfm, xterm, xdotool, scrot and Chromium"
+  has apt-get || fail "this sets up Debian and Ubuntu only. On this system, install these yourself: TigerVNC (Xvnc), xkbcomp, openbox, tint2, pcmanfm, xterm, xdotool, scrot, curl and Chromium"
   if [ "$(id -u)" = 0 ]; then
     root=(env)
   elif ! has sudo; then

@@ -13,6 +13,7 @@ pub fn on_path(name: &str) -> Option<PathBuf> {
 
 fn dir() -> PathBuf {
     std::env::var_os("YARD_COMPUTER_DIR")
+        .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| "/".into()).join(".local/share/crew/computer"))
 }
@@ -23,7 +24,7 @@ pub fn playwright() -> Option<PathBuf> {
 
 fn is_snap(program: &Path) -> bool {
     program.starts_with("/snap")
-        || program.canonicalize().is_ok_and(|real| real.ends_with("snap"))
+        || program.canonicalize().is_ok_and(|real| real.starts_with("/snap") || real.ends_with("snap"))
         || (program.ends_with("chromium-browser") && Path::new("/snap/bin/chromium").exists())
 }
 
