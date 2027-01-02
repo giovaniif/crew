@@ -24,7 +24,7 @@ pub mod attachments {
 }
 
 pub mod handoff {
-    pub use super::application::handoff::handle;
+    pub use super::application::handoff::{carried_brief, handle, switch};
     pub use super::domain::handoff::{internal, targets_host};
 }
 

@@ -33,6 +33,7 @@ export interface RunPickerProps {
   onChange(next: Choice, account: string): void;
   speed?: { value: string; onChange(value: string): void; nextTurn?: boolean };
   handoff?: { blocked: boolean; onConfirm(next: Choice, account: string): void };
+  locked?: boolean;
   onManage?(): void;
 }
 
@@ -86,6 +87,7 @@ function RunPanel(props: RunPickerProps & { onDone(): void }) {
   const [engine, setEngine] = useState<Engine>(value.engine);
   const [filter, setFilter] = useState("");
   const [pending, setPending] = useState<{ choice: Choice; account: string } | null>(null);
+  const [refused, setRefused] = useState(false);
   const here = engine === value.engine;
   const chosenAccount = here ? account : (props.accounts?.[engine] ?? DEFAULT_ACCOUNT);
   const list = modelsForAccount(models[engine] ?? [], account === undefined ? undefined : chosenAccount, here ? value.model : undefined);
@@ -101,11 +103,16 @@ function RunPanel(props: RunPickerProps & { onDone(): void }) {
       : [];
 
   const apply = (choice: Choice, nextAccount: string) => {
-    if (handoff && (choice.engine !== value.engine || nextAccount !== account)) setPending({ choice, account: nextAccount });
+    const moves = choice.engine !== value.engine || nextAccount !== account;
+    const blocked = Boolean(props.locked && !handoff && account !== undefined && moves);
+    setRefused(blocked);
+    if (blocked) return false;
+    if (handoff && moves) setPending({ choice, account: nextAccount });
     else onChange(choice, nextAccount);
+    return true;
   };
   const pickModel = (m: ModelInfo) => {
-    apply({ engine, model: m.id, effort: effortFor(m, value.effort) }, chosenAccount ?? DEFAULT_ACCOUNT);
+    if (!apply({ engine, model: m.id, effort: effortFor(m, value.effort) }, chosenAccount ?? DEFAULT_ACCOUNT)) return;
     const settled = !m.efforts.length && !(props.speed && m.serviceTiers?.length);
     if (settled && !(handoff && !here)) onDone();
   };
@@ -220,6 +227,11 @@ function RunPanel(props: RunPickerProps & { onDone(): void }) {
           />
           {props.speed.nextTurn && <span className="muted small run-note">From the next turn</span>}
         </div>
+      )}
+      {refused && (
+        <p className="warn small" role="status">
+          Stop the running turn to switch.
+        </p>
       )}
       {(!here && handoff) || props.onManage ? (
         <div className="run-foot">

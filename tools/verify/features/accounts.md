@@ -8,8 +8,8 @@ folder under yardd's data dir (`CLAUDE_CONFIG_DIR` for Claude Code,
 with Add account, Sign in and Remove account (in the row's menu); the same
 login on two hosts is one row. The model dropdown lists an engine's accounts
 once there is more than one. A session keeps the account it was created with
-(shown in its header and sidebar row); picking another one hands off to a new
-session. The fakes keep login state per config folder and log
+(shown in its header and sidebar row); picking another one switches that same
+session to it. The fakes keep login state per config folder and log
 which folder a sidecar started under (`config=` in `sidecar.log`).
 
 ## Setup
@@ -78,11 +78,12 @@ grep -q "auth login config=.*/accounts/" "$(v fake)/claude.log"
 Viewports: desktop
 Picking an account in the model dropdown and sending runs under that account;
 header and sidebar identify it. In the running session another account is
-offered as a hand-off, which Cancel leaves alone.
+made at once: the session stays and carries on there, and is moved back after.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"TEST-Work"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Work"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-account pick desktop"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-account pick desktop"},{"expect":"css:.session-account","text":"TEST-Work"},{"expect":"role:button:Model Opus 5.5"},{"click":"css:.model-trigger"},{"expect":{"css":"[role=menu][aria-label=\"Claude accounts\"] [aria-checked=true]"},"text":"TEST-Work"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Claude accounts"}},{"expect":"role:group:Confirm hand-off","text":"A new session starts"},{"click":{"role":"button","name":"Cancel","within":"role:group:Confirm hand-off"}},{"press":"Escape"},{"expect":{"css":".session-row","hasText":"TEST-account pick desktop"},"text":"TEST-Work"},{"shot":"session-on-account"}]'
+yv drive 'new' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"TEST-Work"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Work"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-account pick desktop"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-account pick desktop"},{"expect":"css:.session-account","text":"TEST-Work"},{"expect":"role:button:Model Opus 5.5"},{"click":"css:.model-trigger"},{"expect":{"css":"[role=menu][aria-label=\"Claude accounts\"] [aria-checked=true]"},"text":"TEST-Work"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Claude accounts"}},{"expect":{"css":".thread"},"text":"Switched to Claude."},{"expect":"role:group:Confirm hand-off","count":0},{"press":"Escape"},{"expect":"css:.session-account","text":"Default"},{"click":"css:.model-trigger"},{"click":{"role":"menuitemradio","name":"TEST-Work"}},{"press":"Escape"},{"expect":"css:.session-account","text":"TEST-Work"},{"shot":"session-on-account"}]'
 grep -q "start .*config=.*/accounts/" "$(v fake)/sidecar.log"
+yv state | jq -e '[.sessions[] | select(.title == "TEST-account pick desktop")] | length == 1'
 ```
 
 ### pick-account-mobile
@@ -90,11 +91,12 @@ grep -q "start .*config=.*/accounts/" "$(v fake)/sidecar.log"
 Viewports: mobile
 Picking an account in the model dropdown and sending runs under that account;
 header and sidebar identify it. In the running session another account is
-offered as a hand-off, which Cancel leaves alone.
+made at once: the session stays and carries on there, and is moved back after.
 
 ```sh
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"TEST-Work"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Work"},{"press":"Escape"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-account pick mobile"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-account pick mobile"},{"expect":"css:.session-account","text":"TEST-Work"},{"click":"role:button:Session setup"},{"expect":"role:button:Model Opus 5.5"},{"click":"css:.model-trigger"},{"expect":{"css":"[role=menu][aria-label=\"Claude accounts\"] [aria-checked=true]"},"text":"TEST-Work"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Claude accounts"}},{"expect":"role:group:Confirm hand-off","text":"A new session starts"},{"click":{"role":"button","name":"Cancel","within":"role:group:Confirm hand-off"}},{"press":"Escape"},{"press":"Escape"},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-account pick mobile"},"text":"TEST-Work"},{"shot":"session-on-account"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"TEST-Work"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Work"},{"press":"Escape"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-account pick mobile"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-account pick mobile"},{"expect":"css:.session-account","text":"TEST-Work"},{"click":"role:button:Session setup"},{"expect":"role:button:Model Opus 5.5"},{"click":"css:.model-trigger"},{"expect":{"css":"[role=menu][aria-label=\"Claude accounts\"] [aria-checked=true]"},"text":"TEST-Work"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Claude accounts"}},{"expect":{"css":".thread"},"text":"Switched to Claude."},{"expect":"role:group:Confirm hand-off","count":0},{"press":"Escape"},{"press":"Escape"},{"expect":"css:.session-account","text":"Default"},{"press":"Escape"},{"press":"Escape"},{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":{"role":"menuitemradio","name":"TEST-Work"}},{"press":"Escape"},{"expect":"css:.session-account","text":"TEST-Work"},{"shot":"session-on-account"}]'
 grep -q "start .*config=.*/accounts/" "$(v fake)/sidecar.log"
+yv state | jq -e '[.sessions[] | select(.title == "TEST-account pick mobile")] | length == 1'
 ```
 
 ### default-has-no-account-row-without-a-choice

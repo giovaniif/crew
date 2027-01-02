@@ -386,6 +386,7 @@ impl App {
             priority_pressure: None,
             slack_access: None,
             fresh_context: None,
+            carried: None,
             notes_changed: false,
             chat_style: false,
             knows_tasks: false,
@@ -444,6 +445,17 @@ impl App {
         f(&mut s.meta);
         self.publish_meta(&mut s.meta);
         true
+    }
+
+    pub fn move_engine(&self, sid: &str, change: impl FnOnce(&mut Meta, bool) -> anyhow::Result<()>) -> anyhow::Result<(Backend, Option<String>)> {
+        let mut map = self.sessions.lock().unwrap();
+        let s = map.get_mut(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+        let spoken = s.events.iter().any(|e| e["type"] == "user_message");
+        change(&mut s.meta, spoken)?;
+        let old_ref = s.engine_ref.take();
+        self.store.engine_ref(sid, "");
+        self.publish_meta(&mut s.meta);
+        Ok((std::mem::replace(&mut s.backend, Backend::Pending), old_ref))
     }
 
     pub fn note_meta(&self, sid: &str, f: impl FnOnce(&mut Meta) -> bool) -> anyhow::Result<()> {
@@ -672,6 +684,9 @@ impl App {
                 }
                 s.meta.turn_ended_at = Some(s.meta.updated_at);
                 s.meta.last_turn = turn_end.clone();
+                if completed {
+                    s.meta.carried = None;
+                }
                 s.meta.answers_later = later && (s.meta.task.is_some() || !s.meta.answering.is_empty());
                 if !s.meta.answers_later && !s.meta.answering.is_empty() {
                     let origins = std::mem::take(&mut s.meta.answering);

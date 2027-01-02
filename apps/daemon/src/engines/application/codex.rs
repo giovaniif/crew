@@ -764,9 +764,14 @@ pub async fn forget(app: &Arc<App>, sid: &str) {
     if let Some(turn_id) = turn_id {
         let _ = c.request("turn/interrupt", json!({ "threadId": thread_id, "turnId": turn_id })).await;
     }
-    c.threads.lock().unwrap().remove(&thread_id);
-    let _ = tokio::time::timeout(UNSUBSCRIBE_WAIT, c.request("thread/unsubscribe", json!({ "threadId": thread_id }))).await;
+    drop_thread(app, &account, &thread_id).await;
+}
+
+pub async fn drop_thread(app: &Arc<App>, account: &str, thread_id: &str) {
+    let Some(c) = app.codex_running(account) else { return };
+    c.threads.lock().unwrap().remove(thread_id);
     c.proc.save(app, &format!("codex-thread:{thread_id}"), None);
+    let _ = tokio::time::timeout(UNSUBSCRIBE_WAIT, c.request("thread/unsubscribe", json!({ "threadId": thread_id }))).await;
 }
 
 const UNSUBSCRIBE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);

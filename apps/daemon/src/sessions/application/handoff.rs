@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 use crate::app::App;
 use crate::engines::name as engine_name;
 use crate::sessions::domain::handoff::{cut, internal, parse, render_attachments, render_files, render_turn, render_unresolved, targets_host, OPEN_TAG};
-use crate::sessions::domain::meta::Worktree;
+use crate::sessions::domain::meta::{Meta, Worktree};
 
 const MAX_BRIEF: usize = 12_000;
 
@@ -176,6 +176,69 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     app.emit(&new_sid, json!({ "type": "note", "text": format!("Handed off from {}.", engine_name(&source.engine)), "session": sid }));
     let _ = direct.send(json!({ "op": "created", "sessionId": new_sid }).to_string());
     crate::sessions::application::sessions::begin(app, &new_sid, &brief, &[], None).await;
+    Ok(())
+}
+
+pub fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
+    let field = |key: &str| msg[key].as_str().with_context(|| format!("missing `{key}`"));
+    let (sid, engine, model, effort) = (field("sessionId")?, field("engine")?, field("model")?, field("effort")?);
+    if !crate::engines::is_engine(engine) {
+        bail!("unknown engine {engine}");
+    }
+    let account = msg["account"].as_str().filter(|s| !s.is_empty()).unwrap_or(crate::shared::account::DEFAULT);
+    anyhow::ensure!(!crate::shared::private_ids::internal(sid), "that engine thread is private to yardd");
+    let source = app.meta(sid).context("no such session")?;
+    if source.agent.is_some() || source.automation.is_some() || source.task.is_some() || source.kind.is_some() {
+        bail!("this session keeps its engine: use Handover instead");
+    }
+    if source.engine == engine && source.account == account {
+        let clear_tier = source.service_tier.as_deref().is_some_and(|tier| !crate::engines::codex::supports_service_tier(app, model, tier));
+        if source.engine == "claude" && source.model != model && source.status != "queued" {
+            crate::engines::claude::set_model(app, sid, model)?;
+        }
+        app.update_meta(sid, |m| {
+            m.model = model.to_string();
+            m.effort = effort.to_string();
+            if clear_tier {
+                m.service_tier = None;
+            }
+        });
+        return Ok(());
+    }
+    ensure_idle(&source)?;
+    app.accounts.check(engine, account)?;
+
+    app.cancel_claude_resume(sid, false);
+    let mut left = (String::new(), String::new());
+    let (old, old_ref) = app.move_engine(sid, |m, spoken| {
+        ensure_idle(m)?;
+        left = (m.engine.clone(), m.account.clone());
+        m.carried = m.carried.take().or_else(|| spoken.then(|| m.engine.clone()));
+        m.engine = engine.to_string();
+        m.account = account.to_string();
+        m.model = model.to_string();
+        m.effort = effort.to_string();
+        m.service_tier = None;
+        Ok(())
+    })?;
+    crate::agents::discard_engine(app, sid, (&left.0, &left.1), old, old_ref);
+    app.emit(sid, json!({ "type": "note", "switched": true, "text": format!("Switched to {}.", engine_name(engine)) }));
+    Ok(())
+}
+
+pub async fn carried_brief(app: &App, sid: &str) -> Option<String> {
+    let meta = app.meta(sid)?;
+    let from = meta.carried?;
+    let events = app.history(sid)["events"].as_array().cloned().unwrap_or_default();
+    let before = events.iter().rposition(|e| e["switched"] == true).unwrap_or(events.len());
+    let changes = crate::workspace::git::changes(&meta.cwd).await.ok();
+    Some(build_brief(&from, &events[..before], changes.as_ref()))
+}
+
+fn ensure_idle(session: &Meta) -> Result<()> {
+    if matches!(session.status.as_str(), "running" | "needs_approval" | "queued") || !session.background.is_empty() {
+        bail!("stop the running turn before switching");
+    }
     Ok(())
 }
 

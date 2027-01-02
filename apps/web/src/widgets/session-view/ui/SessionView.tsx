@@ -774,9 +774,18 @@ export function SessionView({
                             host={host}
                             value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
                             account={accountOf(meta)}
-                            onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
+                            onChange={(c, account) =>
+                              c.engine === meta.engine && account === accountOf(meta)
+                                ? actions.setModel(meta.id, c.model, c.effort)
+                                : actions.switchRun(meta.id, c.engine, c.model, c.effort, account)
+                            }
                             speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
-                            handoff={{ blocked: busy, onConfirm: (c, account) => actions.handoff(meta.id, c.engine, c.model, c.effort, account) }}
+                            locked={busy || meta.status === "queued" || Boolean(meta.background?.length)}
+                            handoff={
+                              meta.kind || meta.automation || meta.task
+                                ? { blocked: busy, onConfirm: (c, account) => actions.handoff(meta.id, c.engine, c.model, c.effort, account) }
+                                : undefined
+                            }
                             onManage={() => actions.go({ page: "subscriptions" })}
                           />
                           <PermissionPicker engine={meta.engine} value={meta.permission ?? "ask"} onChange={(p) => actions.setPermission(meta.id, p)} />

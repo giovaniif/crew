@@ -1581,7 +1581,7 @@ fn gets_new_tools(app: &Arc<App>, sid: &str, engine: &str) -> bool {
     app.sessions.lock().unwrap().get(sid).is_some_and(|s| matches!(s.backend, crate::app::Backend::Pending))
 }
 
-async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
+pub async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
     match engine {
         "codex" => crate::engines::codex::forget(app, sid).await,
         "claude" => crate::engines::claude::kill(app, sid),
@@ -1590,6 +1590,23 @@ async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
     if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
         s.backend = crate::app::Backend::Pending;
         s.engine_ref = None;
+    }
+}
+
+pub fn discard_engine(app: &Arc<App>, sid: &str, (engine, account): (&str, &str), old: crate::app::Backend, old_ref: Option<String>) {
+    match old {
+        crate::app::Backend::Codex { thread_id, .. } => {
+            let (app, account) = (app.clone(), account.to_string());
+            tokio::spawn(async move { crate::engines::codex::drop_thread(&app, &account, &thread_id).await });
+        }
+        crate::app::Backend::Acp { session_id, epoch, .. } => crate::engines::acp::drop_session(app, sid, (engine, account), &session_id, epoch),
+        crate::app::Backend::Pending if engine == "codex" => {
+            if let Some(thread_id) = old_ref {
+                let (app, account) = (app.clone(), account.to_string());
+                tokio::spawn(async move { crate::engines::codex::drop_thread(&app, &account, &thread_id).await });
+            }
+        }
+        crate::app::Backend::Claude { .. } | crate::app::Backend::Pending => {}
     }
 }
 

@@ -196,7 +196,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
 }
 
 fn took(direct: &mpsc::UnboundedSender<String>, msg: &Value) {
-    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "task.reply" | "session.steer" | "session.approve")) {
+    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "session.switch" | "task.reply" | "session.steer" | "session.approve")) {
         let _ = direct.send(json!({ "op": "session.took", "sessionId": msg["sessionId"], "ref": msg["ref"] }).to_string());
     }
 }
@@ -233,8 +233,9 @@ impl Outlet {
     }
 }
 
-const IN_ORDER: [&str; 14] = [
+const IN_ORDER: [&str; 15] = [
     "session.send",
+    "session.switch",
     "task.reply",
     "artifact.get",
     "artifact.edit",
@@ -771,6 +772,7 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
     not_private(msg)?;
     match msg["op"].as_str().unwrap_or("") {
         "session.send" => send(app, msg)?,
+        "session.switch" => crate::sessions::handoff::switch(app, msg)?,
         "task.reply" => reply_to_task(app, msg)?,
         "artifact.get" | "artifact.edit" => crate::artifacts::handle(app, direct, msg)?,
         "connector.resolve" => {

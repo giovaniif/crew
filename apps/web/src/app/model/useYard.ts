@@ -458,6 +458,15 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         if (session) rememberSession({ ...session, model, effort });
         post({ op: "session.setModel", sessionId, model, effort });
       },
+      switchRun: (sessionId, engine, model, effort, account) => {
+        const session = stateRef.current.sessions[sessionId];
+        if (session) rememberSession({ ...session, engine, model, effort });
+        void ask({ op: "session.switch", sessionId, engine, model, effort, account }, 30_000).then((reply) => {
+          if (!reply.error) return;
+          const message = /unknown op/.test(reply.error) ? "Update Crew on that host to switch without handing off." : reply.error;
+          dispatch({ t: "server", msg: { op: "error", for: "session.switch", message } });
+        });
+      },
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),

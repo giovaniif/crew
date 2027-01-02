@@ -56,6 +56,8 @@ pub struct Meta {
     pub slack_access: Option<Access>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fresh_context: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carried: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub notes_changed: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

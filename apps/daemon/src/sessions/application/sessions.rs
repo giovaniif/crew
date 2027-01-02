@@ -390,8 +390,16 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         }
     };
     let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
-    let needs_engine =
-        app.sessions.lock().unwrap().get(sid).is_some_and(|s| s.meta.agent.is_some() && s.engine_ref.is_none() && matches!(s.backend, Backend::Pending));
+    let carried = crate::sessions::handoff::carried_brief(app, sid).await;
+    if let Some(brief) = &carried {
+        prepared.text = format!("{brief}\n\nThe user's new message:\n{}", prepared.text);
+    }
+    let needs_engine = app
+        .sessions
+        .lock()
+        .unwrap()
+        .get(sid)
+        .is_some_and(|s| (s.meta.agent.is_some() || s.meta.carried.is_some()) && s.engine_ref.is_none() && matches!(s.backend, Backend::Pending));
     if needs_engine {
         if let Err(e) = start_engine(app, sid).await {
             fail_turn(app, sid, &e);
@@ -409,7 +417,8 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
                         sid,
                         json!({ "type": "note", "text": "Codex lost this conversation's thread. It carries on in a new one, with the conversation so far." }),
                     );
-                    send_to(app, sid, &engine, &format!("{recap}{original}"), attachments).await
+                    let again = if carried.is_some() { prepared.text.clone() } else { format!("{recap}{original}") };
+                    send_to(app, sid, &engine, &again, attachments).await
                 }
                 Err(e) => Err(e.context("could not open a new Codex thread")),
             };

@@ -4,8 +4,8 @@ The composer has one dropdown for engine, account, model, effort and speed: a
 tab per engine, that engine's accounts when there is more than one, its
 models, then the current model's efforts and speeds.
 Same-engine switches apply from the next turn, and so does a Codex speed. Picking another
-engine's model asks to hand off, then starts a new session in the same folder
-with a brief of the work so far. The permission picker (Ask first, Accept
+engine's model or another account switches the session in place: the next
+message carries a brief of the work so far to the new engine. The permission picker (Ask first, Accept
 edits, Plan only, Full access) changes the session at once.
 
 ## Setup
@@ -191,14 +191,24 @@ yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:but
 yv state --expect '{"sessions":[{"id":"{{sid_think}}","permission":"full"}]}'
 ```
 
-### hand-off-to-claude
+### switch-to-claude
 
-Picking a Claude model asks first; "Hand off" starts a Claude session with the
-same title in the same folder.
+Picking a Claude model moves this session to Claude, with a note in the thread
+and no confirmation.
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":"role:tab:Claude"},{"expect":"role:dialog:Model, account and effort","text":"Starts a new session"},{"click":{"role":"menuitemradio","name":"Haiku 5.5","exact":true}},{"expect":"role:group:Confirm hand-off"},{"click":{"role":"button","name":"Hand off","exact":true}},{"expect":"role:button:Haiku 5.5","timeout":15000}]'
+yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"Haiku 5.5","exact":true}},{"expect":"css:.thread","text":"Switched to Claude."},{"expect":"role:group:Confirm hand-off","count":0},{"expect":"role:button:Haiku 5.5","timeout":15000},{"shot":"switched"}]'
 yv state --expect '{"sessions":[{"engine":"claude","title":"[edit] TEST-fix the greeting"}]}'
+```
+
+### switch-waits-for-the-turn
+
+While a turn is waiting for approval, picking another engine's model
+says to stop it first and changes nothing.
+
+```sh
+yv drive 'session:{{sid_cmd}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"Haiku 5.5","exact":true}},{"expect":"css:.run-panel","text":"Stop the running turn to switch."},{"shot":"blocked"},{"press":"Escape"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","engine":"codex","model":"fake-fast"}]}'
 ```
 
 ### hand-off-notes-link-both-sessions
@@ -208,7 +218,8 @@ session: "Handed off from Codex." goes back to the source, "Handed off to
 Claude." goes to the new one.
 
 ```sh
-yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"click":"role:tab:Claude"},{"click":{"role":"menuitemradio","name":"Sonnet 5.5","exact":true}},{"click":{"role":"button","name":"Hand off","exact":true}},{"expect":"role:button:Sonnet 5.5","timeout":15000},{"expect":{"css":".note","hasText":"Handed off from Codex."}},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Model Fake Fast"},{"expect":"css:.thread","text":"Handed off to Claude."},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Sonnet 5.5"}]'
+yv api '{"op":"session.handoff","sessionId":"{{sid_fail}}","engine":"claude","model":"claude-sonnet-5-5","effort":"low"}' --wait '{"op":"created"}' --save handoff_linked=sessionId
+yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Sonnet 5.5","timeout":15000},{"expect":{"css":".note","hasText":"Handed off from Codex."}},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Model Fake Fast"},{"expect":"css:.thread","text":"Handed off to Claude."},{"click":{"role":"button","name":"Open session","exact":true}},{"expect":"role:button:Sonnet 5.5"}]'
 ```
 
 ### hand-off-note-links-survive-a-deleted-sibling
@@ -275,6 +286,17 @@ yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-haiku-5-5
 
 Changing a Claude session's effort mid-session goes through `applyFlagSettings`, which is not wired yet.
 
+### switch-carries-the-work
+
+A Claude session moved to Codex stays the same session, and the next message
+reaches Codex together with the record of the work so far.
+
+```sh
+yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":{"role":"menuitemradio","name":"Fake Fast","exact":true}},{"expect":"css:.thread","text":"Switched to Codex."},{"press":"Escape"},{"fill":"label:Message","value":"TEST-after switch"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo:","timeout":15000}]'
+yv state --expect '{"sessions":[{"id":"{{sid_claude}}","engine":"codex"}]}'
+grep "TEST-after switch" "$(v fake)/turn-inputs.jsonl" | grep "TEST-hello from Claude" | grep -q "handed off"
+```
+
 ## Gotchas
 
-- The model dropdown opens on the current engine's tab; another engine's tab says "Starts a new session" in a running session, and picking one of its models or accounts asks before handing off. Plan usage in the picker is covered in [usage](usage.md).
+- The model dropdown opens on the current engine's tab; picking a model of another engine, or another account, switches that session in place. Mates, automations and design sessions still hand off. Plan usage in the picker is covered in [usage](usage.md).

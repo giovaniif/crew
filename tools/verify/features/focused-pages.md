@@ -2,7 +2,7 @@
 
 Settings has one tab per subject (General, Accounts, Hosts, Voice, iPhone), a
 usage bar runs along the bottom, and one dropdown picks model, account and
-effort. Changing the account of a running conversation always asks to hand off.
+effort. Changing the account of a conversation switches that same session.
 
 ## Setup
 
@@ -93,11 +93,12 @@ yv drive 'new' --viewport mobile --steps '[{"fill":"label:Message","value":"TEST
 
 Viewports: both
 An account on another engine switches both together. Sending uses that account. In the
-resulting session another account asks to hand off first.
+resulting session another account switches that same session.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":{"role":"menuitemradio","name":"TEST-Codex"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Codex"},{"expect":"role:button:Model Fake Fast"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-focused account"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-focused account"},{"click":"css:.model-trigger"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Codex accounts"}},{"expect":"role:group:Confirm hand-off","text":"A new session starts"},{"shot":"fixed-account"},{"press":"Escape"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":{"role":"menuitemradio","name":"TEST-Codex"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Codex"},{"expect":"role:button:Model Fake Fast"},{"press":"Escape"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-focused account"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-focused account"},{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Codex accounts"}},{"expect":"role:group:Confirm hand-off","text":"A new session starts"},{"shot":"fixed-account"},{"press":"Escape"}]'
+yv drive 'new' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":{"role":"menuitemradio","name":"TEST-Codex"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Codex"},{"expect":"role:button:Model Fake Fast"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-focused account"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-focused account"},{"click":"css:.model-trigger"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Codex accounts"}},{"expect":{"css":".thread"},"text":"Switched to Codex."},{"shot":"fixed-account"},{"press":"Escape"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":"role:tab:Codex"},{"click":{"role":"menuitemradio","name":"TEST-Codex"}},{"press":"Escape"},{"expect":"css:.model-trigger","text":"TEST-Codex"},{"expect":"role:button:Model Fake Fast"},{"press":"Escape"},{"click":{"role":"button","name":"work","exact":true}},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-focused account"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-focused account"},{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"click":{"role":"menuitemradio","name":"Default","within":"role:menu:Codex accounts"}},{"expect":{"css":".thread"},"text":"Switched to Codex."},{"shot":"fixed-account"},{"press":"Escape"}]'
+yv state | jq -e '[.sessions[] | select(.title == "TEST-focused account")] | length == 2 and all(.engine == "codex" and (.account // "default") == "default")'
 ```
 
 ### host-rows-line-up-with-the-page
