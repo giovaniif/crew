@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Actions, State } from "@/entities/yard";
-import { ComputerView } from "@/features/computer";
 import type { Engine, GrabbedElement } from "@/shared/api";
 import { SelectPicker } from "@/shared/ui";
 import { dataUrlToFile, elementSourceLabel, formatReviewPrompt, type ReviewItem } from "../lib/reviewFormat";
@@ -13,12 +12,14 @@ export function BrowserPane({
   visible,
   state,
   actions,
+  screen,
 }: {
   sessionId: string;
   host: string;
   visible: boolean;
   state: State;
   actions: Actions;
+  screen: ReactNode;
 }) {
   const [urlInput, setUrlInput] = useState("");
   const [currentUrl, setCurrentUrl] = useState("");
@@ -241,7 +242,7 @@ export function BrowserPane({
       )}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>
-          {visible && <ComputerView key={host} state={state} host={host} />}
+          {visible && screen}
         </div>
         {panelOpen && (
           <aside

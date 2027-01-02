@@ -258,7 +258,15 @@ export function WorkPane({
       </header>
       {terminalUsed && <TerminalPane sessionId={meta.id} connected={connected} visible={shown && tab === "terminal"} actions={actions} />}
       {browserUsed && browserOffered && (
-        <BrowserPane key={meta.id} sessionId={meta.id} host={hostOf(meta)} visible={shown && tab === "browser"} state={state} actions={actions} />
+        <BrowserPane
+          key={meta.id}
+          sessionId={meta.id}
+          host={hostOf(meta)}
+          visible={shown && tab === "browser"}
+          state={state}
+          actions={actions}
+          screen={<ComputerView state={state} host={hostOf(meta)} />}
+        />
       )}
       {shown && tab === "agents" && (
         <section aria-label="Session subagents" className="pane-body subagents-pane">
