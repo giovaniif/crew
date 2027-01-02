@@ -82,7 +82,7 @@ fn off() -> bool {
 
 pub fn record(cmd: &mut Command, engine: &str, account: &str) {
     if !off() && setup(engine, None).is_some() {
-        cmd.env(DB_VAR, records().join(engine).join(format!("{account}.db")));
+        cmd.env(DB_VAR, records().join(engine).join(format!("{account}.db"))).env("RTK_TELEMETRY_DISABLED", "1");
     }
 }
 
@@ -144,31 +144,40 @@ pub async fn ready(engine: &str, account: Option<&Path>) {
     if off() || (engine == "opencode" && !installed("opencode")) {
         return;
     }
+    if engine == "antigravity" && account.is_some() {
+        if !run_slot("antigravity", None).await {
+            return;
+        }
+    }
+    run_slot(engine, account).await;
+}
+
+async fn run_slot(engine: &str, account: Option<&Path>) -> bool {
     let key = (engine.to_string(), account.map(Path::to_path_buf));
     let slot = SETUPS.lock().unwrap().entry(key).or_default().clone();
     let mut state = slot.lock().await;
     match *state {
-        Some(Setup::Done) => return,
-        Some(Setup::Failed(at)) if at.elapsed() < RETRY_AFTER => return,
+        Some(Setup::Done) => return true,
+        Some(Setup::Failed(at)) if at.elapsed() < RETRY_AFTER => return false,
         _ => {}
     }
-    *state = Some(if set_up(engine, account).await { Setup::Done } else { Setup::Failed(Instant::now()) });
+    let ok = set_up(engine, account).await;
+    *state = Some(if ok { Setup::Done } else { Setup::Failed(Instant::now()) });
+    ok
 }
 
 async fn set_up(engine: &str, account: Option<&Path>) -> bool {
-    let Some(mut cmd) = setup(engine, account) else { return false };
-    let ran = tokio::time::timeout(SETUP_WAIT, cmd.status()).await;
-    if !matches!(ran, Ok(Ok(status)) if status.success()) {
-        return false;
-    }
     if let (Some(dir), Some(home), "antigravity") = (account, std::env::var_os("HOME"), engine) {
         let plugin = Path::new("config").join("plugins").join("rtk");
         if let Err(e) = share_plugin(&Path::new(&home).join(".gemini").join(&plugin), &dir.join(&plugin)) {
             eprintln!("rtk for this Antigravity account: {e}");
             return false;
         }
+        return true;
     }
-    true
+    let Some(mut cmd) = setup(engine, account) else { return false };
+    let ran = tokio::time::timeout(SETUP_WAIT, cmd.status()).await;
+    matches!(ran, Ok(Ok(status)) if status.success())
 }
 
 #[cfg(test)]
