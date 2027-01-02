@@ -24,11 +24,17 @@ export interface Seen {
 
 type Decision = { act: "review" } | { act: "wait" | "skip"; why: string };
 
+const withoutMarks = (body: string) =>
+  body
+    .split("\n")
+    .filter((l) => !l.startsWith("<!--"))
+    .join("\n");
+
 export function ownReview(comments: any[], owner: string): { id: number; sha: string; text: string } | null {
   for (const c of [...comments].reverse()) {
     const sha = MARK.exec(String(c.body))?.[1];
     const id = Number(/issuecomment-(\d+)/.exec(String(c.url))?.[1]);
-    if (sha && id && c.author?.login === owner) return { id, sha, text: String(c.body).replace(/<!--[\s\S]*?-->\n?/g, "") };
+    if (sha && id && c.author?.login === owner) return { id, sha, text: withoutMarks(String(c.body)) };
   }
   return null;
 }
@@ -63,24 +69,34 @@ function section(text: string, title: string): string[] {
 }
 
 export function checkEarlier(text: string, earlier: string) {
-  const had = section(earlier, "Findings").length;
-  const judged = section(text, "Earlier findings").filter((l) => /^\d+\.\s+\*\*(Fixed|Still open|Wrong|Accepted)\*\*/.test(l));
-  if (judged.length < had) fail("lost-findings", `the review answers for ${judged.length} of the ${had} earlier findings; the earlier review stays`);
-  const open = Math.min(had, judged.filter((l) => l.includes("**Still open**")).length);
-  const listed = section(text, "Findings").length;
-  if (listed < open) fail("lost-findings", `${open} earlier findings are still open but only ${listed} are listed; the earlier review stays`);
+  const number = (line: string) => Number.parseInt(line, 10);
+  const lost = (n: number, why: string) => fail("lost-findings", `earlier finding ${n} ${why}; the earlier review stays`);
+  const listed = new Set(section(text, "Findings").map(number));
+  const judged = section(text, "Earlier findings");
+  const carried = new Set<number>();
+  for (const n of section(earlier, "Findings").map(number)) {
+    const status = judged.filter((l) => number(l) === n).map((l) => /^\d+\.\s+\*\*(Fixed|Still open|Wrong|Accepted)\*\*(?: \(Finding (\d+)\))?/.exec(l));
+    if (status.length !== 1 || !status[0]) lost(n, "has no answer");
+    const [, verdict, now] = status[0] as RegExpExecArray;
+    if (verdict !== "Still open") continue;
+    if (!listed.has(Number(now)) || carried.has(Number(now))) lost(n, "is still open but not listed again");
+    carried.add(Number(now));
+  }
 }
 
 export function conversation(pr: any, owner: string): { from: string; at: string; body: string }[] {
   const mine = ownReview(pr.comments ?? [], owner)?.id;
-  return (pr.comments ?? [])
+  const all = (pr.comments ?? [])
     .filter((c: any) => !mine || !String(c.url).endsWith(`issuecomment-${mine}`))
-    .slice(-MAX_COMMENTS)
     .map((c: any) => ({
       from: c.author?.login === owner ? "maintainer" : c.author?.login === pr.author?.login ? "author" : "other",
       at: c.createdAt,
-      body: String(c.body).slice(0, MAX_COMMENT),
+      body: String(c.body),
     }));
+  const kept = new Set(all.filter((c: any) => c.from !== "maintainer").slice(-MAX_COMMENTS));
+  return all
+    .filter((c: any) => c.from === "maintainer" || kept.has(c))
+    .map((c: any) => (c.from === "maintainer" ? c : { ...c, body: c.body.slice(0, MAX_COMMENT) }));
 }
 
 const CODE = /(```[\s\S]*?```|`[^`\n]+`)/;
@@ -144,7 +160,7 @@ One or two sentences: what the change does and the most important thing to do be
 A numbered list, most serious first. Each: **P1**, **P2** or **P3**, \`path:line\`, what goes wrong and when, and the fix in a sentence. P1 is a bug that breaks users or security, P3 is minor. Write "None." if there are none.
 
 ### Earlier findings
-A numbered list, one line for each earlier finding, none left out and none merged. One that is both in earlier.md and in a comment is listed once. Each starts with exactly one of **Fixed**, **Still open**, **Wrong** or **Accepted**, then \`path:line\`, what it was, and what in the code shows it. Write "None." if there were none.
+A numbered list. First the findings in earlier.md, each under the number it has there, none left out and none merged. Then, with the next numbers, those only a maintainer comment lists. Each line starts with exactly one of **Fixed**, **Still open** (Finding N), **Wrong** or **Accepted**, where N is its number in Findings above, then \`path:line\`, what it was, and what in the code shows it. Write "None." if there were none.
 
 ### On cubic's findings
 One line each. Write "cubic reported nothing." if cubic.md is empty.
@@ -270,8 +286,8 @@ function reviewOne(pr: any, owner: string, cfg: any, posting: boolean, login: Re
   try {
     prepare(pr, dir, owner);
     const { text, seconds } = ask(dir, cfg, login);
-    checkEarlier(text, ownReview(pr.comments ?? [], owner)?.text ?? "");
     const body = commentBody(text, pr.headRefOid);
+    checkEarlier(body, ownReview(pr.comments ?? [], owner)?.text ?? "");
     return { pr: pr.number, sha: pr.headRefOid, seconds, ...(posting ? { url: post(pr, owner, body) } : { body }) };
   } finally {
     rmSync(dir, { recursive: true, force: true });

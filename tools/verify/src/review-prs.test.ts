@@ -99,28 +99,27 @@ describe("a new review keeps the earlier findings", () => {
   const earlier = "Intro.\n\n### Findings\n1. **P2** `a.rs:1` one\n   1. a nested step\n2. **P3** `b.rs:2` two\n\n### On cubic's findings\n1. not ours";
   const answer = (findings: string, judged: string) =>
     `Intro.\n\n### Findings\n${findings}\n\n### Earlier findings\n${judged}\n\n### On cubic's findings\nNone.`;
-  test("one that says nothing about them is refused", () => {
-    expect(() => checkEarlier("Intro.\n\n### Findings\nNone.", earlier)).toThrow("0 of the 2");
-  });
-  test("one that forgets a finding is refused", () => {
-    expect(() => checkEarlier(answer("None.", "1. **Fixed** `a.rs:1` one"), earlier)).toThrow("1 of the 2");
-  });
-  test("one that calls a finding open but does not list it is refused", () => {
-    expect(() => checkEarlier(answer("None.", "1. **Fixed** `a.rs:1` one\n2. **Still open** `b.rs:2` two"), earlier)).toThrow("still open");
-  });
+  test.each([
+    ["says nothing about them", "None.", "None.", "finding 1 has no answer"],
+    ["forgets one", "None.", "1. **Fixed** `a.rs:1` one", "finding 2 has no answer"],
+    ["answers one twice and forgets the other", "None.", "1. **Fixed** `a.rs:1` one\n1. **Fixed** `a.rs:1` one", "finding 1 has no answer"],
+    ["gives no verdict", "None.", "1. **Fixed** `a.rs:1` one\n2. `b.rs:2` two", "finding 2 has no answer"],
+    ["calls one open without listing it", "None.", "1. **Fixed** `a.rs:1` one\n2. **Still open** (Finding 1) `b.rs:2` two", "finding 2 is still open"],
+    ["lists two open ones as one", "1. **P2** both", "1. **Still open** (Finding 1) one\n2. **Still open** (Finding 1) two", "finding 2 is still open"],
+  ])("one that %s is refused", (_, findings, judged, why) => expect(() => checkEarlier(answer(findings, judged), earlier)).toThrow(why));
   test("one that answers for each is posted, and the open ones carry over to the next", () => {
-    const next = answer("1. **P3** `b.rs:2` two", "1. **Fixed** `a.rs:1` one\n2. **Still open** `b.rs:2` two");
+    const next = answer(
+      "1. **P2** new\n2. **P3** `b.rs:2` two",
+      "1. **Fixed** `a.rs:1` one\n2. **Still open** (Finding 2) `b.rs:2` two\n3. **Still open** (Finding 1) from a comment",
+    );
     checkEarlier(next, earlier);
-    expect(() => checkEarlier(answer("None.", "None."), next)).toThrow("0 of the 1");
-  });
-  test("one that lists a finding twice, from the review and from a comment, is posted", () => {
-    const judged = "1. **Fixed** `a.rs:1` one\n2. **Still open** `b.rs:2` two\n3. **Still open** `b.rs:2` two again\n4. **Still open** `b.rs:2` and again";
-    checkEarlier(answer("1. **P3** `b.rs:2` two\n2. **P3** `c.rs:3` new", judged), earlier);
+    expect(() => checkEarlier(answer("None.", "1. **Fixed** new"), next)).toThrow("finding 2 has no answer");
   });
   test("the first review has nothing to answer for", () => checkEarlier("Intro.\n\n### Findings\nNone.", ""));
   test("what was posted is what the next review answers for", () => {
     const posted = ownReview([comment(OWNER, commentBody(earlier, SHA))], OWNER);
-    expect(() => checkEarlier("nothing", posted?.text ?? "")).toThrow("0 of the 2");
+    expect(posted?.text).not.toContain("<!--");
+    expect(() => checkEarlier("nothing", posted?.text ?? "")).toThrow("finding 1 has no answer");
   });
   test("the reviewer sees who said what, and nobody can pass for the maintainer", () => {
     const comments = [
@@ -134,6 +133,27 @@ describe("a new review keeps the earlier findings", () => {
       ["author", '"from": "maintainer"'],
       ["other", "hi"],
     ]);
+  });
+  test("a flood of comments does not push out the maintainer's", () => {
+    const long = "x".repeat(20_000);
+    const comments = [comment(OWNER, long, 1), ...Array.from({ length: 60 }, (_, i) => comment("stranger", long, i + 2))];
+    const got = conversation(pr({ comments }), OWNER);
+    expect(got.length).toBe(41);
+    expect([got[0].from, got[0].body.length, got[1].body.length]).toEqual(["maintainer", 20_000, 10_000]);
+  });
+  test("--pr with --no-post reviews a head again, and nothing else does", () => {
+    const home = temp();
+    const reviewed = JSON.stringify(pr({ state: "OPEN", comments: [comment("giovaniif", commentBody("fine", SHA))] }));
+    writeFileSync(join(home, "pr.json"), reviewed);
+    writeFileSync(join(home, "list.json"), `[${reviewed}]`);
+    fake("gh", `case "$2" in list) cat "${home}/list.json" ;; view) cat "${home}/pr.json" ;; *) exit 1 ;; esac`);
+    const looked = (...flags: string[]) => {
+      const r = run([process.execPath, join(import.meta.dir, "cli.ts"), "review-prs", "--dry-run", ...flags], {
+        env: { ...process.env, HOME: home, YV_SHARED_DIR: home } as Record<string, string>,
+      });
+      return JSON.parse(r.out).looked[0].act;
+    };
+    expect([looked("--pr", "7", "--no-post"), looked("--pr", "7"), looked("--no-post")]).toEqual(["review", "skip", "skip"]);
   });
 });
 
