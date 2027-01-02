@@ -66,7 +66,7 @@ pub async fn forward(http: &reqwest::Client, url: &Url, call: &Value) -> Result<
                 request = request.header(header, value);
             }
         }
-        let status = request.send().await.map_err(|_| format!("Nothing answers at {url}. Is the app running?"))?.status();
+        let status = request.send().await.map_err(|_| "Nothing answers for that local tool. Is the app running?".to_string())?.status();
         return Ok(json!({ "status": status.as_u16(), "messages": [] }));
     }
     let mut request = http
@@ -80,7 +80,7 @@ pub async fn forward(http: &reqwest::Client, url: &Url, call: &Value) -> Result<
             request = request.header(header, value);
         }
     }
-    let mut response = request.send().await.map_err(|_| format!("Nothing answers at {url}. Is the app running?"))?;
+    let mut response = request.send().await.map_err(|_| "Nothing answers for that local tool. Is the app running?".to_string())?;
     let status = response.status();
     let header = |name: &str| response.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
     let session = header("mcp-session-id");

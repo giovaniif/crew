@@ -135,6 +135,7 @@ async fn end(app: &App, tool: &str, up: &Upstream) {
 }
 
 async fn forward(app: &App, sid: &str, tool: &str, msg: &Value) -> Result<Vec<Value>> {
+    anyhow::ensure!(app.pc.tools().iter().any(|t| t == tool), "that tool is not open on your PC");
     let bridge = app.pc.bridge(sid, tool);
     let reply = if msg["method"] == "initialize" {
         let (up, reply) = open(app, tool, msg).await?;
