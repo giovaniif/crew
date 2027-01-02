@@ -95,15 +95,18 @@ export function budgetReason(engine: string, usage: any, cfg: any): string | nul
   return null;
 }
 
-export function usageFor(account: string | null | undefined, usage: any): any {
-  return account ? { ...usage, claude: usage.accounts?.[account] } : usage;
+export function accountBudget(engine: string, account: string | null | undefined, usage: any, cfg: any): string | null {
+  if (!account) return budgetReason(engine, usage, cfg);
+  const own = usage.accounts?.[account];
+  if (!own) return `yardd has not read the usage of the account ${account} yet`;
+  return budgetReason(engine, { [engine]: own }, cfg);
 }
 
 export async function liveBudget(engine: string, cfg: any, account?: string | null): Promise<string | null> {
   if (existsSync(PAUSED())) return `loops are paused (${PAUSED()}); tools/verify/yv loop resume`;
   const { ws } = await live(cfg.yardUrl);
   try {
-    return budgetReason(engine, usageFor(account, usageOf(ws)), cfg);
+    return accountBudget(engine, account, usageOf(ws), cfg);
   } finally {
     ws.close();
   }

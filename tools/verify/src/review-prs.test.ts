@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REPO, run } from "./common";
 import { AGENT_MARK, humanReplies, latestVerdict } from "./gh";
-import { budgetReason, usageFor } from "./loop";
+import { accountBudget } from "./loop";
 import { accountEnv, ask, commentBody, decide, exportTree, ownReview, post, reviewerCommand, reviewerEnv, safeBody } from "./review-prs";
 
 const SHA = "a".repeat(40);
@@ -149,13 +149,26 @@ describe("the reviewer", () => {
   test("fails rather than use another login when the account is gone", () => {
     expect(() => accountEnv("gone", temp())).toThrow("not signed in");
   });
+  test("a missing account ends the whole run as a failure, before any review", () => {
+    const home = temp();
+    const open = JSON.stringify(pr({ state: "OPEN" }));
+    const bin = fake("gh", `case "$2" in list) echo '[${open}]' ;; view) echo '${open}' ;; *) exit 1 ;; esac`);
+    writeFileSync(join(bin, "claude"), `#!/bin/sh\ntouch "${home}/asked"\n`, { mode: 0o755 });
+    const r = run([process.execPath, join(import.meta.dir, "cli.ts"), "review-prs"], {
+      env: { ...process.env, HOME: home, YV_SHARED_DIR: home } as Record<string, string>,
+    });
+    expect(r.code).toBe(1);
+    expect(JSON.parse(r.out)).toMatchObject({ ok: false, problems: [{ code: "no-account" }] });
+    expect(existsSync(join(home, "asked"))).toBe(false);
+  });
   test("is held by the usage of its own account", () => {
     const cfg = { budget: { claude: { fiveHourMax: 70, sevenDayMax: 80 } } };
     const week = (utilization: number) => ({ windows: { seven_day: { utilization } } });
     const usage = { claude: week(0.9), accounts: { mine: week(0.1), full: week(0.95) } };
-    expect(budgetReason("claude", usageFor("mine", usage), cfg)).toBeNull();
-    expect(budgetReason("claude", usageFor("full", usage), cfg)).toContain("95%");
-    expect(budgetReason("claude", usageFor(null, usage), cfg)).toContain("90%");
+    expect(accountBudget("claude", "mine", usage, cfg)).toBeNull();
+    expect(accountBudget("claude", "full", usage, cfg)).toContain("95%");
+    expect(accountBudget("claude", null, usage, cfg)).toContain("90%");
+    expect(accountBudget("claude", "unread", usage, cfg)).toContain("not read the usage");
   });
   test("reads a copy where a symlink is plain text and no hook ran", () => {
     const repo = temp();
