@@ -75,10 +75,12 @@ login_path="$("$user_shell" -ilc 'printf "\n__PATH__%s\n" "$PATH"' </dev/null 2>
 [ -n "$login_path" ] || login_path="$PATH"
 login_path="$HOME/.local/bin:$login_path"
 
-if [ -z "${CREW_RTK:-}" ] && grep -qx 'Environment=CREW_RTK=off' \
-  "$HOME/.config/systemd/user/yardd.service" \
-  "$HOME/.config/systemd/user/yardd.service.d/rtk.conf" 2>/dev/null; then
-  CREW_RTK=off
+if [ -z "${CREW_RTK:-}" ]; then
+  kept="$HOME/.config/systemd/user/yardd.service.d/rtk.conf"
+  [ -f "$kept" ] || kept="$HOME/.config/systemd/user/yardd.service"
+  if grep -qx 'Environment=CREW_RTK=off' "$kept" 2>/dev/null; then
+    CREW_RTK=off
+  fi
 fi
 
 install_rtk() {
@@ -90,7 +92,8 @@ install_rtk() {
   fetch "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-oss-$arch-unknown-linux-musl.tar.gz" "$tmp/rtk.tar.gz" &&
     echo "$sum  $tmp/rtk.tar.gz" | sha256sum -c - >/dev/null 2>&1 &&
     mkdir -p "$HOME/.local/bin" &&
-    tar -xzf "$tmp/rtk.tar.gz" -C "$HOME/.local/bin" rtk
+    tar -xzf "$tmp/rtk.tar.gz" -C "$HOME/.local/bin" rtk &&
+    : >"$HOME/.local/bin/rtk.crew"
 }
 
 if [ "${CREW_RTK:-}" != off ] && ! PATH="$login_path" rtk gain --help >/dev/null 2>&1; then

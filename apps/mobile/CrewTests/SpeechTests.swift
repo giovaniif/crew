@@ -39,4 +39,12 @@ final class SpeechTests: XCTestCase {
         print("speech buffers:", sequence)
         XCTAssertGreaterThan(frames, 4_800, "about a second of speech at 24 kHz; voice rate(s): \(formats)")
     }
+    func testThePhoneListensInTheHostsLanguage() {
+        let here = Locale.current.language.languageCode?.identifier ?? "en"
+        let other = here == "pt" ? "es" : "pt"
+        XCTAssertEqual(SpeechIO.locale(for: nil, supported: []), .current)
+        XCTAssertEqual(SpeechIO.locale(for: here, supported: []), .current)
+        XCTAssertEqual(SpeechIO.locale(for: other, preferred: ["en-US", "\(other)-XX"], supported: []).identifier, Locale(identifier: "\(other)-XX").identifier)
+        XCTAssertEqual(SpeechIO.locale(for: "pt", preferred: [], supported: ["pt-PT", "en-US", "pt-BR"]).identifier, here == "pt" ? Locale.current.identifier : Locale(identifier: "pt-BR").identifier)
+    }
 }

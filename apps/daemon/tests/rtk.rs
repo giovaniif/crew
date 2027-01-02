@@ -11,6 +11,7 @@ async fn rtk_is_set_up_when_an_engine_starts() {
     let rtk = bin.join("rtk");
     std::fs::write(&rtk, "#!/bin/sh\necho \"$*\" >> \"$FAKE_CODEX_DIR/rtk.log\"\n").unwrap();
     std::fs::set_permissions(&rtk, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    std::fs::write(bin.join("rtk.crew"), "").unwrap();
     let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
     let daemon = sb.start_with(&[("PATH", &path), ("CREW_RTK", "")]);
     let mut c = daemon.client().await;
@@ -20,6 +21,22 @@ async fn rtk_is_set_up_when_an_engine_starts() {
     assert!(ran.lines().any(|l| l == "init -g --codex"), "{ran}");
     let turns = std::fs::read_to_string(sb.fake_state().join("turn-inputs.jsonl")).unwrap();
     assert!(turns.contains("rtk/codex/default.db"), "{turns}");
+}
+
+#[tokio::test]
+async fn an_rtk_that_crew_did_not_install_is_left_alone() {
+    let sb = Sandbox::new("rtk-foreign");
+    let bin = sb.root.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let rtk = bin.join("rtk");
+    std::fs::write(&rtk, "#!/bin/sh\necho \"$*\" >> \"$FAKE_CODEX_DIR/rtk.log\"\n").unwrap();
+    std::fs::set_permissions(&rtk, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
+    let daemon = sb.start_with(&[("PATH", &path), ("CREW_RTK", "")]);
+    let mut c = daemon.client().await;
+    let sid = c.create(&sb.folder("repo"), "hello", json!({})).await;
+    c.wait_turn_done(&sid, 0).await;
+    assert!(!sb.fake_state().join("rtk.log").exists());
 }
 
 #[tokio::test]

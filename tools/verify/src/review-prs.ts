@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Args, ensureDir, git, gitOut, REPO, ROOT, readJson, run, SHARED, str, writeJson } from "./common";
 import { AGENT_MARK, gh, ghJson, landConfig, prNumber, prView, threads } from "./gh";
-import { liveBudget, loopsConfig } from "./loop";
+import { expand, liveBudget, loopsConfig } from "./loop";
 import { fail, type Result } from "./out";
 import { SECRET_TEXT } from "./secrets";
 
@@ -187,11 +187,19 @@ export function reviewerEnv(env: Record<string, string | undefined>): Record<str
   return Object.fromEntries(keep.filter((k) => env[k] !== undefined).map((k) => [k, env[k] as string]));
 }
 
-export function ask(dir: string, cfg: any): { text: string; seconds: number } {
+export function accountEnv(account: string | null | undefined, root = expand("~/.yard/accounts")): Record<string, string> {
+  if (!account) return {};
+  const home = join(root, account);
+  if (!existsSync(join(home, ".credentials.json")))
+    fail("no-account", `the Claude account ${account} is not signed in on this server`, "set reviewPrs.account in tools/verify/loops.json");
+  return { CLAUDE_CONFIG_DIR: home };
+}
+
+export function ask(dir: string, cfg: any, login: Record<string, string> = {}): { text: string; seconds: number } {
   const started = Date.now();
   const p = Bun.spawnSync(reviewerCommand(cfg), {
     cwd: dir,
-    env: reviewerEnv(process.env),
+    env: { ...reviewerEnv(process.env), ...login },
     stdin: Buffer.from(PROMPT),
     timeout: cfg.minutes * 60_000,
   });
@@ -216,11 +224,11 @@ export function post(pr: any, owner: string, body: string): string {
   return JSON.parse(gh(args, input)).html_url;
 }
 
-function reviewOne(pr: any, owner: string, cfg: any, posting: boolean) {
+function reviewOne(pr: any, owner: string, cfg: any, posting: boolean, login: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), `crew-review-${pr.number}-`));
   try {
     prepare(pr, dir);
-    const { text, seconds } = ask(dir, cfg);
+    const { text, seconds } = ask(dir, cfg, login);
     const body = commentBody(text, pr.headRefOid);
     return { pr: pr.number, sha: pr.headRefOid, seconds, ...(posting ? { url: post(pr, owner, body) } : { body }) };
   } finally {
@@ -257,13 +265,14 @@ export async function reviewPrs(a: Args): Promise<Result> {
   save();
   if (!due.length || dry) return { ok: true, looked, reviewed: [] };
 
+  const login = accountEnv(cfg.account);
   const reviewed: object[] = [];
   const problems: { code: string; msg: string }[] = [];
   for (const pr of due) {
-    const over = await liveBudget(cfg.engine, loops);
+    const over = await liveBudget(cfg.engine, loops, cfg.account);
     if (over) return { ok: !problems.length, looked, reviewed, skipped: over, problems };
     try {
-      reviewed.push(reviewOne(pr, owner, cfg, posting));
+      reviewed.push(reviewOne(pr, owner, cfg, posting, login));
       delete next[pr.number];
     } catch (e: any) {
       next[pr.number].attempts++;

@@ -11,6 +11,6 @@
   "previews": [],
   "sessions": ["agents", "artifacts", "engines", "hosts", "notifications", "slack", "workspace"],
   "slack": ["agents", "engines", "hosts", "notifications", "sessions"],
-  "voice": [],
+  "voice": ["engines"],
   "workspace": ["engines"]
 }

@@ -136,12 +136,24 @@ pub async fn savings(listed: impl Fn(&str, &str) -> bool) -> Value {
     json!({ "installed": true, "rows": rows })
 }
 
-fn installed(bin: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(bin).is_file()))
+fn found(bin: &str) -> Option<PathBuf> {
+    std::env::var_os("PATH").and_then(|path| std::env::split_paths(&path).map(|dir| dir.join(bin)).find(|file| file.is_file()))
+}
+
+fn ours() -> bool {
+    let asked = std::env::var("CREW_RTK").is_ok_and(|v| v == "on");
+    found("rtk").is_some_and(|bin| asked || bin.with_extension("crew").is_file())
+}
+
+async fn answers_gain() -> bool {
+    let mut cmd = Command::new("rtk");
+    cmd.args(["gain", "--help"]).env("RTK_TELEMETRY_DISABLED", "1");
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+    matches!(tokio::time::timeout(SETUP_WAIT, cmd.status()).await, Ok(Ok(status)) if status.success())
 }
 
 pub async fn ready(engine: &str, account: Option<&Path>) {
-    if off() || (engine == "opencode" && !installed("opencode")) {
+    if off() || !ours() || (engine == "opencode" && found("opencode").is_none()) {
         return;
     }
     if engine == "antigravity" && account.is_some() && !run_slot("antigravity", None).await {
@@ -174,6 +186,9 @@ async fn set_up(engine: &str, account: Option<&Path>) -> bool {
         return true;
     }
     let Some(mut cmd) = setup(engine, account) else { return false };
+    if !answers_gain().await {
+        return false;
+    }
     let ran = tokio::time::timeout(SETUP_WAIT, cmd.status()).await;
     matches!(ran, Ok(Ok(status)) if status.success())
 }

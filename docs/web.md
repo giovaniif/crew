@@ -60,7 +60,7 @@ A page that calls another port from the browser (`fetch("http://localhost:3000")
 
 ## rtk
 
-The image and the release host installer (`scripts/remote-install.sh`) include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked), so command output takes fewer tokens. `scripts/install-host.sh`, which builds from a checkout, does not. The first time Crew starts an engine, it runs `rtk init` for it: once per account for Codex, Antigravity and Gemini CLI, and once for OpenCode, whose setup all its accounts share. Savings are still recorded per account.
+The image and the release host installer (`scripts/remote-install.sh`) include [rtk](https://github.com/rtk-ai/rtk) (the Apache-2.0 `rtk-oss` edition, telemetry blocked), so command output takes fewer tokens. `scripts/install-host.sh`, which builds from a checkout, does not. The first time Crew starts an engine, it runs `rtk init` for it, but only with the rtk it installed (marked by an `rtk.crew` file beside it) or when `CREW_RTK=on` is set: once per account for Codex, Antigravity and Gemini CLI, and once for OpenCode, whose setup all its accounts share. Savings are still recorded per account.
 
 | Engine | What rtk adds |
 |---|---|

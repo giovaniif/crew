@@ -2,6 +2,7 @@ export { branchKey, loginKey, mcpAuthKey, mcpKey } from "./lib/keys";
 export {
   accountsOn,
   EMPTY_MODELS,
+  hearsLive,
   historyLoaded,
   homeOn,
   hostErrorText,

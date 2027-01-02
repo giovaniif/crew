@@ -11,6 +11,7 @@ This is a monorepo: Bun workspaces and one Cargo workspace, one lockfile each, a
 | `apps/desktop` | `@crew/desktop`, crate `crew` | Tauri window that starts yardd and loads its page. |
 | `apps/mobile` | `@crew/mobile` | Native SwiftUI app for iPhone and iPad. |
 | `packages/claude-sidecar` | `@crew/claude-sidecar` | Bun/TypeScript bridge to the Claude Agent SDK, one process per Claude session. Its binary is `yard-claude`. |
+| `packages/voice` | `@crew/voice` | Live speech to text and text to speech on the host's CPU, bundled into `yard-claude`. |
 | `packages/fixtures` | `@crew/fixtures` | Data that the tests of more than one app must agree on. |
 | `tools/quality` | `@crew/quality` | The rule checker behind `bun run check`. |
 | `tools/verify` | `@crew/verify` | The verification CLI, `tools/verify/yv`. |

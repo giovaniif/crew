@@ -66,6 +66,7 @@ RUN case "$(dpkg --print-architecture)" in \
     && curl -fsSL "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-oss-${arch}-unknown-linux-musl.tar.gz" -o /tmp/rtk.tar.gz \
     && echo "$sum  /tmp/rtk.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/rtk.tar.gz -C /usr/local/bin rtk \
+    && touch /usr/local/bin/rtk.crew \
     && rm /tmp/rtk.tar.gz
 
 RUN usermod -l yard -d /home/yard -m node \

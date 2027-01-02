@@ -85,6 +85,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile --filter @crew/claude-sidecar
       - run: bun run --filter @crew/claude-sidecar test
+      - run: bun run --filter @crew/voice test
 
   verify:
     runs-on: ubuntu-24.04

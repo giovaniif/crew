@@ -297,7 +297,7 @@ struct MatesHomeView: View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 HStack(spacing: 0) {
-                    ForEach(HomeTab.allCases) { item in
+                    ForEach(HomeTab.bar) { item in
                         Button {
                             open(item)
                         } label: {

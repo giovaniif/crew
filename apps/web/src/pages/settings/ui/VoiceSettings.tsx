@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { LANGUAGES, loadReading, type Quality, qualitiesFor, type ReadingChoice, saveReading, type VoiceLike, voicesFor } from "@/entities/voice";
-import { type Actions, hostName, hostOnline, type State, type VoiceChange } from "@/entities/yard";
+import {
+  CREW_VOICES,
+  crewVoice,
+  HostReader,
+  LANGUAGES,
+  loadReading,
+  phrasesFor,
+  type Quality,
+  qualitiesFor,
+  type ReadingChoice,
+  resumeShared,
+  saveReading,
+  spokenLanguage,
+  type VoiceLike,
+  voicesFor,
+} from "@/entities/voice";
+import { type Actions, hearsLive, hostName, hostOnline, type State, type VoiceChange } from "@/entities/yard";
 import { HostPicker } from "@/features/session-setup";
 import type { VoiceInfo } from "@/shared/api";
 import { Group, Row, SelectPicker } from "@/shared/ui";
@@ -61,7 +76,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
         try {
           const reply = await actions.voiceSettings(id);
           if (first !== asked.current) return;
-          if (reply.voice.available) {
+          if (reply.voice.available || hearsLive(reply.voice)) {
             setHost(id);
             setVoice(reply.voice);
             return;
@@ -72,7 +87,8 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
     })();
   }, [state.connected]);
 
-  const downloading = voice?.download?.file;
+  const live = voice?.live;
+  const downloading = voice?.download?.file ?? (live?.download ? "live" : undefined);
   useEffect(() => {
     if (!downloading) return;
     const timer = setInterval(() => void load(host), 1000);
@@ -91,8 +107,8 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   };
   const language = voice?.language ?? "en";
   const changeLanguage = (next: string) => {
-    const keep = reading.voice && voicesFor(voices, next).some((v) => v.voiceURI === reading.voice);
-    changeReading({ lang: next, ...(keep ? { voice: reading.voice } : {}) });
+    const keep = reading.voice?.startsWith("crew:") || voicesFor(voices, next).some((v) => v.voiceURI === reading.voice);
+    changeReading({ lang: next, ...(keep ? { voice: reading.voice } : {}), ...(reading.browser ? { browser: true } : {}) });
     void load(host, { language: next });
   };
 
@@ -111,7 +127,32 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   ];
   const missing = voice && !voice.available ? voice.missing.filter((m) => m !== "a whisper model") : [];
 
-  const canListen = knowsSettings && !missing.length;
+  const speaksLive = hearsLive(voice);
+  const covered = language === "auto" || !!live?.languages.includes(language);
+  const canListen = speaksLive || (knowsSettings && !missing.length);
+  const whisper = knowsSettings && !missing.length && !speaksLive && qualities.length > 0;
+  const crew = crewVoice(reading);
+  const sample = useRef<HostReader | null>(null);
+  useEffect(() => () => sample.current?.hush(), [host, language]);
+  const hear = (chosen: number) => {
+    sample.current?.hush();
+    resumeShared();
+    const spoken = spokenLanguage(language);
+    sample.current = new HostReader(
+      actions.voiceLink(host, language),
+      chosen,
+      spoken,
+      () => {},
+      () => setProblem(`${hostName(state, host)} could not play that voice.`),
+    );
+    sample.current.add(phrasesFor(spoken).sample);
+  };
+  const pickVoice = (value: string) => {
+    const lang = reading.lang ? { lang: reading.lang } : {};
+    const own = value.startsWith("crew:");
+    changeReading({ ...lang, ...(value ? { voice: value } : {}), ...(speaksLive && !own ? { browser: true } : {}) });
+    if (own) hear(Number(value.slice(5)));
+  };
   const choose = (q: Quality) => {
     void load(host, q.model.installed ? { model: q.model.file } : { download: q.model.file });
   };
@@ -144,10 +185,10 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             )}
           </Row>
         )}
-        {missing.length > 0 && (
+        {missing.length > 0 && !live?.installed && (
           <p className="page-row muted">
-            {hostName(state, host)} can’t turn speech into text yet, so Crew uses this browser’s own speech recognition where there is one. To set it up, run
-            scripts/install-whisper.sh there. Missing: {missing.join(" and ")}.
+            {hostName(state, host)} can’t turn speech into text yet, so Crew uses this browser’s own speech recognition where there is one.
+            {live ? " Download live voice below." : ` To set it up, run scripts/install-whisper.sh there. Missing: ${missing.join(" and ")}.`}
           </p>
         )}
         {(note || problem) && (
@@ -155,8 +196,38 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             {problem || note}
           </p>
         )}
+        {live && (
+          <Row
+            label="Live voice"
+            title="Live voice"
+            detail={
+              !covered
+                ? "Doesn’t know this language yet."
+                : live.installed
+                  ? "Words appear as you speak, and answers are read as they are written."
+                  : `Words appear as you speak, and answers are read in a natural voice. ${size(live.sizeMb)} download`
+            }
+            below={
+              live.error && (
+                <span className="bad small" role="alert">
+                  Download failed: {live.error}
+                </span>
+              )
+            }
+          >
+            {live.download ? (
+              <Progress name="Live voice" percent={live.download.total ? Math.floor((live.download.received / live.download.total) * 100) : null} />
+            ) : live.installed ? (
+              covered && <span className="page-status-ok">In use</span>
+            ) : (
+              <button type="button" className="btn" aria-label="Download Live voice" onClick={() => void load(host, { download: "live" })}>
+                Download
+              </button>
+            )}
+          </Row>
+        )}
       </Group>
-      {canListen && qualities.length > 0 && (
+      {whisper && voice && (
         <Group
           title="Transcription quality"
           footer={
@@ -209,7 +280,11 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
         <Row
           title="Voice"
           detail={
-            speaking.length ? "Reads answers in voice mode, in this browser." : "This browser has no voices for this language, so it reads with its default."
+            speaksLive && crew !== null
+              ? "Reads answers in voice mode. Crew’s voices are made on the host."
+              : speaking.length
+                ? "Reads answers in voice mode, in this browser."
+                : "This browser has no voices for this language, so it reads with its default."
           }
           below={
             unsaved && (
@@ -219,11 +294,16 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             )
           }
         >
+          {speaksLive && crew !== null && (
+            <button type="button" className="btn" onClick={() => hear(crew)}>
+              Listen
+            </button>
+          )}
           <SelectPicker
             label="Reading voice"
-            value={reading.voice && speaking.some((v) => v.voiceURI === reading.voice) ? reading.voice : ""}
-            options={voiceOptions}
-            onChange={(uri) => changeReading({ ...(reading.lang ? { lang: reading.lang } : {}), ...(uri ? { voice: uri } : {}) })}
+            value={speaksLive && crew !== null ? `crew:${crew}` : reading.voice && speaking.some((v) => v.voiceURI === reading.voice) ? reading.voice : ""}
+            options={speaksLive ? [...CREW_VOICES, ...voiceOptions] : voiceOptions}
+            onChange={pickVoice}
           />
         </Row>
       </Group>
