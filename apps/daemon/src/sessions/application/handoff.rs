@@ -210,7 +210,7 @@ pub fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
 
     app.cancel_claude_resume(sid, false);
     let mut left = (String::new(), String::new());
-    let old = app.move_engine(sid, |m, spoken| {
+    let (old, old_ref) = app.move_engine(sid, |m, spoken| {
         ensure_idle(m)?;
         left = (m.engine.clone(), m.account.clone());
         m.carried = m.carried.take().or_else(|| spoken.then(|| m.engine.clone()));
@@ -221,7 +221,7 @@ pub fn switch(app: &Arc<App>, msg: &Value) -> Result<()> {
         m.service_tier = None;
         Ok(())
     })?;
-    crate::agents::discard_engine(app, sid, (&left.0, &left.1), old);
+    crate::agents::discard_engine(app, sid, (&left.0, &left.1), old, old_ref);
     app.emit(sid, json!({ "type": "note", "switched": true, "text": format!("Switched to {}.", engine_name(engine)) }));
     Ok(())
 }

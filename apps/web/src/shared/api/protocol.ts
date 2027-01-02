@@ -909,7 +909,7 @@ export type AgentEvent =
   | { type: "approval_request"; requestId: string; kind: string; title: string; detail: string; itemId?: string | null; at?: number; questions?: Question[] }
   | { type: "approval_resolved"; requestId: string; decision: Decision; at?: number; answers?: Record<string, string> }
   | { type: "error"; message: string }
-  | { type: "note"; text: string; session?: string; noted?: string; origin?: MessageOrigin; at?: number; task?: TaskMark }
+  | { type: "note"; text: string; session?: string; noted?: string; switched?: boolean; origin?: MessageOrigin; at?: number; task?: TaskMark }
   | { type: "queued"; reason: string; text?: string; attachments?: Attachment[] }
   | { type: "connector_request"; requestId: string; service: string; reason: string; at?: number }
   | { type: "connector_resolved"; requestId: string; outcome: "connected" | "skipped"; at?: number }

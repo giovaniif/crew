@@ -230,7 +230,7 @@ impl Outlet {
     }
 }
 
-const IN_ORDER: [&str; 14] = [
+const IN_ORDER: [&str; 15] = [
     "session.send",
     "session.switch",
     "task.reply",

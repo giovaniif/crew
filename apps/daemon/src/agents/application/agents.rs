@@ -1593,13 +1593,19 @@ pub async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {
     }
 }
 
-pub fn discard_engine(app: &Arc<App>, sid: &str, (engine, account): (&str, &str), old: crate::app::Backend) {
+pub fn discard_engine(app: &Arc<App>, sid: &str, (engine, account): (&str, &str), old: crate::app::Backend, old_ref: Option<String>) {
     match old {
         crate::app::Backend::Codex { thread_id, .. } => {
             let (app, account) = (app.clone(), account.to_string());
             tokio::spawn(async move { crate::engines::codex::drop_thread(&app, &account, &thread_id).await });
         }
         crate::app::Backend::Acp { session_id, epoch, .. } => crate::engines::acp::drop_session(app, sid, (engine, account), &session_id, epoch),
+        crate::app::Backend::Pending if engine == "codex" => {
+            if let Some(thread_id) = old_ref {
+                let (app, account) = (app.clone(), account.to_string());
+                tokio::spawn(async move { crate::engines::codex::drop_thread(&app, &account, &thread_id).await });
+            }
+        }
         crate::app::Backend::Claude { .. } | crate::app::Backend::Pending => {}
     }
 }

@@ -447,15 +447,15 @@ impl App {
         true
     }
 
-    pub fn move_engine(&self, sid: &str, change: impl FnOnce(&mut Meta, bool) -> anyhow::Result<()>) -> anyhow::Result<Backend> {
+    pub fn move_engine(&self, sid: &str, change: impl FnOnce(&mut Meta, bool) -> anyhow::Result<()>) -> anyhow::Result<(Backend, Option<String>)> {
         let mut map = self.sessions.lock().unwrap();
         let s = map.get_mut(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
         let spoken = s.events.iter().any(|e| e["type"] == "user_message");
         change(&mut s.meta, spoken)?;
-        s.engine_ref = None;
+        let old_ref = s.engine_ref.take();
         self.store.engine_ref(sid, "");
         self.publish_meta(&mut s.meta);
-        Ok(std::mem::replace(&mut s.backend, Backend::Pending))
+        Ok((std::mem::replace(&mut s.backend, Backend::Pending), old_ref))
     }
 
     pub fn note_meta(&self, sid: &str, f: impl FnOnce(&mut Meta) -> bool) -> anyhow::Result<()> {
