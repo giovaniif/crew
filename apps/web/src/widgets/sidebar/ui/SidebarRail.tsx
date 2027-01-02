@@ -143,7 +143,6 @@ export function SidebarRail({
           asksConnector ? dot("approval") : undefined,
         )}
         {place("Computer", SCREEN, { page: "computer" }, route.page === "computer")}
-        {place("Browser", SCREEN, { page: "browser" }, route.page === "browser")}
         {!nativeMenu && place("Settings", GEAR, { page: "settings" }, inSettings(route))}
       </div>
     </nav>

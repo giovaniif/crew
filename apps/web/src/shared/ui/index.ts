@@ -14,6 +14,7 @@ export {
   ARROW_UP,
   AT,
   BRANCH,
+  BROWSER,
   CHECK,
   CHEVRON_DOWN,
   CHEVRON_RIGHT,

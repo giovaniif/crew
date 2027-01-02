@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Browser beside a session.** A **Browser** tab next to Terminal opens Chromium on the session's host, with DevTools. Grab an element to get its source file, take screenshots, collect several comments and send them as one review.
+
 ## 0.41.0 (2027-01-02)
 
 - **Live voice.** Words appear while you speak, and answers are read in a natural voice while the agent is still writing them. It runs on your host, without a graphics card and without an account, in 25 languages that it recognizes by itself, and it hears Portuguese far better than before. Download it once per host in **Settings → Voice** (831 MB). Dictation and voice mode use it in the browser, in the Mac app and on iPhone.

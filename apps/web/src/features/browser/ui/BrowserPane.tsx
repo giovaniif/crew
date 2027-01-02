@@ -1,27 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
-import { type Actions, hostName, type State } from "@/entities/yard";
-import { ComputerSetup, ComputerView, computerPlace } from "@/features/computer";
+import type { Actions, State } from "@/entities/yard";
+import { ComputerView } from "@/features/computer";
 import type { Engine, GrabbedElement } from "@/shared/api";
-import { MenuButton, SelectPicker } from "@/shared/ui";
+import { SelectPicker } from "@/shared/ui";
 import { dataUrlToFile, elementSourceLabel, formatReviewPrompt, type ReviewItem } from "../lib/reviewFormat";
 
 type TargetKind = "session" | "mate" | "new";
 
-export function BrowserPage({ state, actions }: { state: State; actions: Actions }) {
-  const [shown, setShown] = useState<string | null>(null);
-  const place = computerPlace(state, shown);
-  const ready = place.kind === "ready" ? place.host : null;
-  useEffect(() => {
-    if (ready) setShown(ready);
-  }, [ready]);
-
+export function BrowserPane({
+  sessionId,
+  host,
+  visible,
+  state,
+  actions,
+}: {
+  sessionId: string;
+  host: string;
+  visible: boolean;
+  state: State;
+  actions: Actions;
+}) {
   const [urlInput, setUrlInput] = useState("");
   const [currentUrl, setCurrentUrl] = useState("");
   const [status, setStatus] = useState("");
   const [grabbing, setGrabbing] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [sending, setSending] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [draftNote, setDraftNote] = useState("");
   const [draftElement, setDraftElement] = useState<GrabbedElement | undefined>();
@@ -29,7 +34,7 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
   const [items, setItems] = useState<ReviewItem[]>([]);
 
   const [targetKind, setTargetKind] = useState<TargetKind>("session");
-  const [targetId, setTargetId] = useState("");
+  const [targetId, setTargetId] = useState(sessionId);
   const [newCwd, setNewCwd] = useState("");
 
   const liveSessions = useMemo(
@@ -48,14 +53,13 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
   );
 
   useEffect(() => {
-    if (!ready) return;
-    actions.browserOpen(ready).then((res) => {
+    actions.browserOpen(host).then((res) => {
       if (res.url) {
         setCurrentUrl(res.url);
         setUrlInput(res.url);
       }
     });
-  }, [ready]);
+  }, [host]);
 
   useEffect(() => {
     if (targetKind === "session" && !liveSessions.some((s) => s.id === targetId)) {
@@ -70,13 +74,12 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
   }, [targetKind, liveSessions, mates, targetId, newCwd]);
 
   const navigate = async (action: "goto" | "back" | "forward" | "reload", nextUrl?: string) => {
-    if (!ready) return;
     let target = nextUrl?.trim();
     if (action === "goto" && target && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(target)) {
       target = `http://${target}`;
     }
     setStatus("");
-    const res = await actions.browserNavigate(ready, action, target);
+    const res = await actions.browserNavigate(host, action, target);
     if (res.error) return setStatus(res.error);
     if (res.url) {
       setCurrentUrl(res.url);
@@ -85,10 +88,10 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
   };
 
   const grab = async () => {
-    if (!ready || grabbing) return;
+    if (grabbing) return;
     setGrabbing(true);
     setStatus("Click an element in the browser (Esc to cancel)…");
-    const res = await actions.browserGrab(ready);
+    const res = await actions.browserGrab(host);
     setGrabbing(false);
     if (res.error) return setStatus(res.error);
     if (res.cancelled) return setStatus("");
@@ -102,10 +105,10 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
   };
 
   const takeScreenshot = async () => {
-    if (!ready || capturing) return;
+    if (capturing) return;
     setCapturing(true);
     setStatus("");
-    const res = await actions.browserScreenshot(ready);
+    const res = await actions.browserScreenshot(host);
     setCapturing(false);
     if (res.error) return setStatus(res.error);
     if (res.dataUrl) {
@@ -147,7 +150,6 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
       const prompt = formatReviewPrompt(all, currentUrl || undefined);
       const shots = all.map((it, idx) => (it.screenshot ? { idx, shot: it.screenshot } : null)).filter(Boolean) as { idx: number; shot: string }[];
       if (targetKind === "new") {
-        const host = ready ?? "local";
         const uploaded = await Promise.all(shots.map(({ idx, shot }) => actions.upload(dataUrlToFile(shot, `browser-${idx + 1}.jpg`), { host })));
         const engine = (state.defaults.engine ?? "claude") as Engine;
         const model = state.defaults.model ?? "";
@@ -177,7 +179,7 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
           prompt,
           uploaded.map((a) => a.id),
         );
-        actions.go({ page: "session", id: targetId });
+        if (targetId !== sessionId) actions.go({ page: "session", id: targetId });
       }
       setItems([]);
       setDraftNote("");
@@ -190,50 +192,14 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
     }
   };
 
-  const title = (
-    <>
-      <MenuButton />
-      <h1>Browser</h1>
-      {place.kind === "ready" && place.hosts.length > 1 && (
-        <SelectPicker
-          label="Browser host"
-          value={place.host}
-          onChange={setShown}
-          options={place.hosts.map((host) => ({ value: host, label: hostName(state, host) }))}
-        />
-      )}
-    </>
-  );
-
-  if (place.kind !== "ready") {
-    return (
-      <div className="computer-page">
-        <header className="bar">{title}</header>
-        <div className="computer-setups">
-          {place.kind === "looking" && <p className="muted">Looking for a browser host…</p>}
-          {place.kind === "setup" && place.hosts.map((host) => <ComputerSetup key={host} host={host} state={state} actions={actions} />)}
-          {place.kind === "needs-linux" && (
-            <section className="computer-setup">
-              <h2>{place.offline.length ? "No browser host is connected" : "The in-app browser runs on Linux"}</h2>
-              <p className="muted">
-                {place.offline.length
-                  ? `It runs on a Linux host, and ${place.offline.map((host) => hostName(state, host)).join(", ")} can't be reached right now.`
-                  : `${hostName(state, "local")} can't run it. Add a Linux server with Computer set up.`}
-              </p>
-              <button type="button" className="btn-primary" onClick={() => actions.go({ page: "hosts" })}>
-                {place.offline.length ? "Open hosts" : "Add a server"}
-              </button>
-            </section>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="computer-page" style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <header className="bar" style={{ gap: 8, flexWrap: "wrap" }}>
-        {title}
+    <section
+      aria-label="Browser"
+      className="pane-body"
+      hidden={!visible}
+      style={visible ? { display: "flex", flexDirection: "column", padding: 0 } : undefined}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 8 }}>
         <button type="button" className="btn" onClick={() => navigate("back")} title="Back">
           ←
         </button>
@@ -267,21 +233,21 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
         <button type="button" className={panelOpen ? "btn-primary" : "btn"} onClick={() => setPanelOpen((v) => !v)}>
           Review{items.length ? ` (${items.length})` : ""}
         </button>
-      </header>
+      </div>
       {status && (
         <p className="muted small" style={{ margin: "4px 16px" }}>
           {status}
         </p>
       )}
-      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-          <ComputerView key={place.host} state={state} host={place.host} />
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>
+          {visible && <ComputerView key={host} state={state} host={host} />}
         </div>
         {panelOpen && (
           <aside
             style={{
-              width: 340,
-              borderLeft: "1px solid var(--border)",
+              maxHeight: "55%",
+              borderTop: "1px solid var(--border)",
               display: "flex",
               flexDirection: "column",
               padding: 12,
@@ -385,6 +351,6 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
           </aside>
         )}
       </div>
-    </div>
+    </section>
   );
 }

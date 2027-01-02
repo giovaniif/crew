@@ -42,6 +42,7 @@ export const TERMINAL = "M5 7l5 5-5 5M12 18h7";
 export const SUBAGENTS = "M6 4v12a3 3 0 0 0 3 3h8M6 10h11M19 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4";
 export const PROCESSES = "M3 12h4l3-8 4 16 3-8h4";
 export const TUNNEL = "M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18";
+export const BROWSER = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18c-3-3-3-15 0-18";
 export const SCREEN = "M4 5h16v11H4zM9 20h6M12 16v4";
 export const SERVER = "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01";
 export const SLIDERS = "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4";
