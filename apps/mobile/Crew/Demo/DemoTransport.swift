@@ -183,7 +183,7 @@ final class DemoTransport: YardTransport {
             setStatus(sid, "idle", after: 1.7)
         case "session.interrupt":
             emit(sid, ["type": "turn_completed", "status": "interrupted", "at": now], after: 0.2)
-            setStatus(sid, "idle", after: 0.2)
+            setStatus(sid, "idle", turn: "interrupted", after: 0.2)
         case "session.create":
             next += 1
             let id = "demo-new-\(next)"
@@ -390,12 +390,12 @@ final class DemoTransport: YardTransport {
         deliver(after: after) { ["op": "event", "sessionId": .string(sid), "seq": .number(Double(seq)), "event": event] }
     }
 
-    private func setStatus(_ sid: String, _ status: String, after: Double = 0.05) {
+    private func setStatus(_ sid: String, _ status: String, turn: String = "completed", after: Double = 0.05) {
         guard var s = sessions[sid]?.object else { return }
         s["status"] = .string(status)
         s["updatedAt"] = now
         if status == "idle" {
-            s["lastTurn"] = "completed"
+            s["lastTurn"] = .string(turn)
             s["turnEndedAt"] = now
             s["seenAt"] = s["seenAt"] ?? 0
         }

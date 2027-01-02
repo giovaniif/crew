@@ -132,8 +132,8 @@ describe("what another device read", () => {
   test("when this browser was first used does not hide an unread answer", () => {
     expect(mark({ seenAt: 0 }, undefined, 500)).toBe("answered");
   });
-  test("an answer read here is read before the host says so", () => {
-    expect(mark({ seenAt: 0 }, 200)).toBe("idle");
+  test("an answer the host never heard was read stays answered, as it does elsewhere", () => {
+    expect(mark({ seenAt: 0 }, 200)).toBe("answered");
   });
   test("unread is what the host says, not what this browser kept", () => {
     expect(mark({ seenAt: 200, unread: true }, 200)).toBe("unread");

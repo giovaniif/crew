@@ -4,6 +4,7 @@ struct MateSlackThread: Identifiable {
     let key: String
     let name: String
     let session: SessionMeta?
+    let at: Double
 
     var id: String { key }
 }
@@ -14,9 +15,10 @@ extension Yard {
             guard place["agentId"].string == agent.id, let key = place["key"].string else { return nil }
             let parts = key.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
             guard parts.count >= 2 else { return nil }
-            return MateSlackThread(key: key, name: place["name"].string ?? "#\(parts[1])", session: place["sessionId"].string.flatMap { sessions[$0] })
+            return MateSlackThread(key: key, name: place["name"].string ?? "#\(parts[1])", session: place["sessionId"].string.flatMap { sessions[$0] },
+                                   at: place["at"].double ?? 0)
         }
-        .sorted { ($0.session?.updatedAt ?? 0) > ($1.session?.updatedAt ?? 0) }
+        .sorted { $0.at > $1.at }
     }
 }
 

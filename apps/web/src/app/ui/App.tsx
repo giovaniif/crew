@@ -4,7 +4,7 @@ import { hiddenFromSidebar } from "@/entities/automation";
 import { accountOf } from "@/entities/engine";
 import { shownHosts, useHiddenHosts } from "@/entities/host";
 import { rowState, sidebarLayout, useSeen } from "@/entities/session";
-import { type Actions, accountsOn, hostName, hostOnline, usageOn } from "@/entities/yard";
+import { type Actions, accountsOn, hostName, hostOnline, hostShownOnline, usageOn } from "@/entities/yard";
 import { HostStatusChip } from "@/features/host-status";
 import { SlackIcons } from "@/features/slack-icons";
 import { type UsageAccount, UsageBar } from "@/features/usage-meters";
@@ -38,16 +38,13 @@ export function App() {
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
-  const seen = useSeen(
-    state.sessions,
-    actions.setSeen,
-    route.page === "session" ? route.id : route.page === "slack" ? (route.work ?? null) : (agentChat ?? null),
-    state.restore,
-    state.connected,
-  );
+  const openId = route.page === "session" ? route.id : route.page === "slack" ? (route.work ?? null) : (agentChat ?? null);
+  const openSession = openId ? state.sessions[openId] : undefined;
+  const reachesOpen = hostOnline(state, openSession ? hostOf(openSession) : "local");
+  const seen = useSeen(state.sessions, actions.setSeen, openId, state.restore, reachesOpen);
   const away = useAway(state.connected);
-  const shown = away || state.connected ? state : { ...state, connected: true };
-  const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostOnline(shown, hostOf(session)), seen.isUnread(session.id));
+  const shown = { ...state, reconnecting: !away && !state.connected };
+  const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostShownOnline(shown, hostOf(session)), seen.isUnread(session.id));
   const attentionFor = (session: SessionMeta): Attention | undefined => {
     const mark = markFor(session);
     const online = mark !== "offline";
@@ -68,7 +65,7 @@ export function App() {
       usage: usageOn(state, host),
       accounts: accountsOn(state, host),
       engines: state.engines[host],
-      online: hostOnline(shown, host),
+      online: hostShownOnline(shown, host),
     })),
     selected: selectedUsageAccount,
     onManageAccounts: () => actions.go({ page: "subscriptions" }),
@@ -176,7 +173,7 @@ export function App() {
               draggedSession={draggedSession}
               onUsageAccount={setDraftUsageAccount}
             />
-            <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
+            <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={shown} actions={actions} id={id} />)} />
           </div>
         </div>
         {overlays.navigating && (

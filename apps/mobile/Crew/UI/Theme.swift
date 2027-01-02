@@ -138,7 +138,7 @@ struct SessionMark: View {
     var body: some View {
         EngineBadge(engine: session.engine, size: size)
             .overlay(alignment: .bottomTrailing) {
-                if state != .idle {
+                if state != .idle, state != .offline {
                     badge
                         .frame(width: dot ? 12 : 18, height: dot ? 12 : 18)
                         .background(state.color, in: .circle)

@@ -43,7 +43,7 @@ pub fn error_for(host: &str, op: &Value, why: &anyhow::Error) -> String {
 }
 
 pub fn only_reads(op: &Value) -> bool {
-    op["op"] == "agent.seen" || op["op"] == "session.seen"
+    op["op"] == "agent.seen" || (op["op"] == "session.seen" && op["unread"] != true)
 }
 
 pub fn agent_ref(msg: &Value) -> Option<&str> {
@@ -151,5 +151,12 @@ mod tests {
         assert!(check_destination("-oProxyCommand=evil").is_err());
         assert!(check_destination("devbox -v").is_err());
         assert!(check_destination("user@100.64.0.1").is_ok());
+    }
+
+    #[test]
+    fn marking_a_session_unread_is_an_action_that_can_fail() {
+        assert!(only_reads(&json!({ "op": "session.seen", "turnEndedAt": 5 })));
+        assert!(!only_reads(&json!({ "op": "session.seen", "unread": true })));
+        assert!(!only_reads(&json!({ "op": "session.update" })));
     }
 }

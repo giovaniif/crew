@@ -44,12 +44,12 @@ struct AgentStatus: Equatable {
     init(_ agent: AgentInfo, chat: SessionMeta?, tasks: [OpenTask] = [], now: Double, offline: String?) {
         if let offline { self.init(.offline, "\(offline) is offline"); return }
         if agent.asks, chat?.status != .needsApproval { self.init(.needsYou, "Asks you for something"); return }
-        if let call = chat?.needsYou, chat?.status != .needsApproval {
-            self.init(.needsYou, "Needs you · " + call.split(whereSeparator: \.isWhitespace).joined(separator: " "))
-            return
-        }
         if chat?.status != .needsApproval, let asking = tasks.first(where: \.state.needsOwner) {
             self.init(.approval, "\(asking.state.label) · \(asking.title)")
+            return
+        }
+        if let call = chat?.needsYou, chat?.status != .needsApproval {
+            self.init(.needsYou, "Needs you · " + call.split(whereSeparator: \.isWhitespace).joined(separator: " "))
             return
         }
         if !tasks.isEmpty, chat?.status != .needsApproval, chat?.status != .running { self.init(.live, OpenTask.workingOn(tasks)); return }

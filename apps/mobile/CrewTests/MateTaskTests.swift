@@ -60,6 +60,14 @@ final class MateTaskTests: XCTestCase {
         XCTAssertTrue(asking.needsYou)
     }
 
+    func testATasksApprovalIsNamedBeforeTheMatesOwnCall() throws {
+        let (yard, _) = connected([task("Deploy", ["status": "needs_approval"])])
+        let chat = try XCTUnwrap(SessionMeta(["id": "chat", "needsYou": ["message": "Pick a plan", "at": 1]]))
+        func text(_ tasks: [OpenTask]) -> String { AgentStatus(yard.agents[0], chat: chat, tasks: tasks, now: 2, offline: nil).text }
+        XCTAssertEqual(text(yard.openTasks(yard.agents[0])), "Needs approval · Deploy")
+        XCTAssertEqual(text([]), "Needs you · Pick a plan")
+    }
+
     func testTheSameServiceIsAskedForOnce() throws {
         func wants(_ service: String) -> JSON { ["needsConnector": [["requestId": .string("r-\(service)"), "service": .string(service), "reason": "Read the ticket"]]] }
         let (yard, _) = connected([task("a", wants("Linear").object!), task("b", wants("linear").object!), task("c", wants("Sentry").object!)])

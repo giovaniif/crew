@@ -49,7 +49,7 @@ struct MateEntry: Identifiable {
     var mood: MateMood { state.mood }
     var needsYou: Bool { state.needsOwner }
     var pinned: Bool { chat?.pinned == true }
-    var line: String { status.tone == .offline || !tasks.isEmpty ? status.text : state.matePhrase }
+    var line: String { status.tone == .offline || state == .queued || !tasks.isEmpty ? status.text : state.matePhrase }
     var updatedAt: Double { chat?.updatedAt ?? 0 }
     var route: FeedRoute { chat.map { .session($0.id) } ?? .agent(agent.id) }
     var preview: String? {

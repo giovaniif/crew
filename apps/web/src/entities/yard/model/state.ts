@@ -54,6 +54,7 @@ export interface State {
   slackPages: Record<string, SlackPage>;
   agents: Agent[];
   connected: boolean;
+  reconnecting?: boolean;
   route: Route;
   restore: string | null;
   sessions: Record<string, SessionMeta>;

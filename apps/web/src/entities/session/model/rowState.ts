@@ -44,8 +44,7 @@ export function markSeen(seen: Seen, s: SessionMeta, ids: Set<string>): Seen {
 
 export const sharesSeen = (s: SessionMeta | undefined): s is SessionMeta & { seenAt: number } => typeof s?.seenAt === "number";
 
-export const seenAt = (s: SessionMeta | undefined, seen: number | undefined, since: number): number =>
-  sharesSeen(s) ? Math.max(s.seenAt, seen ?? 0) : Math.max(seen ?? 0, since);
+export const seenAt = (s: SessionMeta | undefined, seen: number | undefined, since: number): number => (sharesSeen(s) ? s.seenAt : Math.max(seen ?? 0, since));
 
 export const isUnread = (s: SessionMeta | undefined, seen: number | undefined): boolean => (sharesSeen(s) ? !!s.unread : seen === -1);
 
@@ -83,7 +82,10 @@ export function useSeen(sessions: Record<string, SessionMeta>, tell: TellSeen, o
     set({ seen: next, since });
   };
   const see = (session: SessionMeta) => {
-    if (newlySeen(session)) tell(session.id, { turnEndedAt: session.turnEndedAt ?? 0 });
+    if (sharesSeen(session)) {
+      if (newlySeen(session)) tell(session.id, { turnEndedAt: session.turnEndedAt ?? 0 });
+      return;
+    }
     const next = markSeen(seen, session, new Set(Object.keys(sessions)));
     if (next !== seen) save(next);
   };
