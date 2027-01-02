@@ -12,11 +12,28 @@ use crate::cookies;
 
 const ASK: &str = "crew:browser";
 const VIEW: &str = "browser";
+const DEFAULT_PROFILE: &str = "default";
 const INSPECTOR: &str = include_str!("../../../daemon/src/previews/infra/inspect.js");
 const GRAB_FOR: Duration = Duration::from_secs(120);
 const GRAB_EVERY: Duration = Duration::from_millis(200);
 
 static AREA: Mutex<Option<(f64, f64, f64, f64)>> = Mutex::new(None);
+static PROFILE: Mutex<String> = Mutex::new(String::new());
+
+fn profile_id(asked: &Value) -> String {
+    let id = asked.as_str().unwrap_or_default();
+    let plain = !id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    if plain { id } else { DEFAULT_PROFILE }.to_string()
+}
+
+fn label(profile: &str) -> String {
+    format!("{VIEW}-{profile}")
+}
+
+fn current(app: &AppHandle) -> Option<Webview> {
+    let profile = PROFILE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    app.get_webview(&label(&profile))
+}
 
 fn crews_page(app: &AppHandle) -> Option<Webview> {
     let page = app.get_webview("main")?;
@@ -49,18 +66,22 @@ fn address(ask: &Value) -> Option<Url> {
 }
 
 fn at(view: &Webview) {
+    if current(view.app_handle()).is_none_or(|shown| shown.label() != view.label()) {
+        return;
+    }
     if let Ok(url) = view.url() {
         tell(view.app_handle(), json!({ "type": "at", "url": url.as_str() }));
     }
 }
 
-fn profile(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_local_data_dir().ok().map(|dir| dir.join("browser"))
+fn folder(app: &AppHandle, profile: &str) -> Option<PathBuf> {
+    let name = if profile == DEFAULT_PROFILE { VIEW.to_string() } else { label(profile) };
+    app.path().app_local_data_dir().ok().map(|dir| dir.join(name))
 }
 
-fn create(app: &AppHandle, url: Url, place: (f64, f64, f64, f64)) -> Result<(), String> {
+fn create(app: &AppHandle, profile: &str, url: Url, place: (f64, f64, f64, f64)) -> Result<Webview, String> {
     let window = app.get_window("main").ok_or("Crew's window is gone")?;
-    let mut builder = WebviewBuilder::new(VIEW, WebviewUrl::External(url))
+    let mut builder = WebviewBuilder::new(label(profile), WebviewUrl::External(url))
         .on_navigation(|url| matches!(url.scheme(), "http" | "https" | "about" | "data" | "blob"))
         .on_new_window(|url, _| {
             open_here(url);
@@ -72,11 +93,67 @@ fn create(app: &AppHandle, url: Url, place: (f64, f64, f64, f64)) -> Result<(), 
             }
         })
         .on_document_title_changed(|view, _| at(&view));
-    if let Some(dir) = profile(app) {
+    if let Some(dir) = folder(app, profile) {
         builder = builder.data_directory(dir);
     }
+    #[cfg(target_os = "macos")]
+    if profile != DEFAULT_PROFILE {
+        let mut store = [0; 16];
+        store.iter_mut().zip(profile.bytes()).for_each(|(to, from)| *to = from);
+        builder = builder.data_store_identifier(store);
+    }
     let (x, y, w, h) = place;
-    window.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)).map(drop).map_err(|e| e.to_string())
+    window.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)).map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+fn appearance(view: &Webview, theme: &str) -> tauri::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_13, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
+    };
+    use windows_core::Interface;
+    let scheme = match theme {
+        "light" => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
+        "dark" => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK,
+        _ => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO,
+    };
+    view.with_webview(move |platform| {
+        let set = unsafe {
+            platform
+                .controller()
+                .CoreWebView2()
+                .and_then(|core| core.cast::<ICoreWebView2_13>())
+                .and_then(|core| core.Profile())
+                .and_then(|profile| profile.SetPreferredColorScheme(scheme))
+        };
+        if let Err(e) = set {
+            eprintln!("crew: could not change the page's appearance: {e}");
+        }
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn appearance(view: &Webview, theme: &str) -> tauri::Result<()> {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_foundation::NSString;
+    let name = match theme {
+        "light" => Some("NSAppearanceNameAqua"),
+        "dark" => Some("NSAppearanceNameDarkAqua"),
+        _ => None,
+    };
+    view.with_webview(move |platform| unsafe {
+        let webview = platform.inner().cast::<AnyObject>();
+        let appearance: Option<Retained<AnyObject>> = match name {
+            Some(name) => msg_send![class!(NSAppearance), appearanceNamed: &*NSString::from_str(name)],
+            None => None,
+        };
+        let () = msg_send![webview, setAppearance: appearance.as_deref()];
+    })
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn appearance(_view: &Webview, _theme: &str) -> tauri::Result<()> {
+    Ok(())
 }
 
 static OPEN_HERE: Mutex<Option<AppHandle>> = Mutex::new(None);
@@ -87,14 +164,14 @@ fn open_here(url: Url) {
         return;
     }
     tauri::async_runtime::spawn(async move {
-        if let Some(view) = app.get_webview(VIEW) {
+        if let Some(view) = current(&app) {
             let _ = view.navigate(url);
         }
     });
 }
 
 pub fn hide(app: &AppHandle) {
-    if let Some(view) = app.get_webview(VIEW) {
+    if let Some(view) = current(app) {
         let _ = view.hide();
     }
 }
@@ -105,21 +182,43 @@ fn show(app: &AppHandle, ask: &Value) -> Result<(), String> {
         return Err("The page sent no place for the browser".into());
     };
     *AREA.lock().unwrap_or_else(|e| e.into_inner()) = Some((x, y, w, h));
-    match app.get_webview(VIEW) {
+    let profile = profile_id(&ask["profile"]);
+    let switched = *PROFILE.lock().unwrap_or_else(|e| e.into_inner()) != profile;
+    if switched {
+        hide(app);
+        PROFILE.lock().unwrap_or_else(|e| e.into_inner()).clone_from(&profile);
+    }
+    let view = match current(app) {
         Some(view) => {
             view.set_position(LogicalPosition::new(x, y)).map_err(|e| e.to_string())?;
             view.set_size(LogicalSize::new(w, h)).map_err(|e| e.to_string())?;
-            view.show().map_err(|e| e.to_string())
+            view.show().map_err(|e| e.to_string())?;
+            if switched {
+                at(&view);
+            }
+            view
         }
         None => match address(ask) {
-            Some(url) => create(app, url, (x, y, w, h)),
-            None => Ok(()),
+            Some(url) => create(app, &profile, url, (x, y, w, h))?,
+            None => return Ok(()),
         },
+    };
+    view.set_zoom(ask["zoom"].as_f64().unwrap_or(1.0).clamp(0.25, 4.0)).map_err(|e| e.to_string())?;
+    appearance(&view, ask["theme"].as_str().unwrap_or_default()).map_err(|e| e.to_string())
+}
+
+fn forget(app: &AppHandle, profile: &str) -> Result<(), String> {
+    if profile == DEFAULT_PROFILE {
+        return Ok(());
     }
+    if let Some(view) = app.get_webview(&label(profile)) {
+        view.clear_all_browsing_data().and_then(|()| view.close()).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 async fn grab(app: AppHandle) {
-    let Some(view) = app.get_webview(VIEW) else { return };
+    let Some(view) = current(&app) else { return };
     if let Err(e) = view.eval(INSPECTOR).and_then(|()| view.eval("window.__crewInspect?.grab()")) {
         return failed(&app, e);
     }
@@ -193,7 +292,7 @@ fn import(app: &AppHandle) {
     app.dialog().file().set_title("Import cookies").add_filter("Cookie file", &["txt", "json"]).pick_file(move |picked| {
         let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return };
         tauri::async_runtime::spawn(async move {
-            let Some(view) = handle.get_webview(VIEW) else { return failed(&handle, "Open a page first, then import.") };
+            let Some(view) = current(&handle) else { return failed(&handle, "Open a page first, then import.") };
             let text = match std::fs::read_to_string(&path) {
                 Ok(text) => text,
                 Err(e) => return failed(&handle, e),
@@ -206,7 +305,7 @@ fn import(app: &AppHandle) {
 }
 
 async fn answer(app: AppHandle, ask: Value) {
-    let view = app.get_webview(VIEW);
+    let view = current(&app);
     let done: Result<(), String> = match (ask["op"].as_str().unwrap_or_default(), view) {
         ("show", _) => show(&app, &ask),
         ("hide", _) => {
@@ -232,6 +331,7 @@ async fn answer(app: AppHandle, ask: Value) {
         ("external", Some(view)) => view.url().map(|url| crate::open_outside(&url)).map_err(|e| e.to_string()),
         ("zoom", Some(view)) => view.set_zoom(ask["factor"].as_f64().unwrap_or(1.0).clamp(0.25, 4.0)).map_err(|e| e.to_string()),
         ("clear", Some(view)) => view.clear_all_browsing_data().and_then(|()| view.reload()).map_err(|e| e.to_string()),
+        ("forget", _) => forget(&app, &profile_id(&ask["profile"])),
         ("capture", _) => capture(&app).map(|data| tell(&app, json!({ "type": "shot", "dataUrl": data }))),
         ("import", _) => {
             import(&app);

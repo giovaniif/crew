@@ -4,7 +4,7 @@ import { tellNative } from "../lib/native";
 const left = new Map<string, string>();
 let holder = "";
 
-export const leftAt = (sessionId: string) => left.get(sessionId) ?? "";
+export const leftAt = (place: string) => left.get(place) ?? "";
 
 const ACROSS = [0, 0.25, 0.5, 0.75, 1];
 const INSET = 12;
@@ -19,25 +19,29 @@ function covered(slot: Element, box: DOMRect): boolean {
   );
 }
 
-export function useNativePlace(slot: RefObject<HTMLDivElement | null>, sessionId: string, url: string, shown: boolean) {
+export function useNativePlace(
+  slot: RefObject<HTMLDivElement | null>,
+  { place, url, shown, look }: { place: string; url: string; shown: boolean; look: { profile: string; theme: string; zoom: number } },
+) {
   const sent = useRef("");
+  const { profile, theme, zoom } = look;
   useEffect(() => {
-    if (url) left.set(sessionId, url);
-    const place = () => {
+    if (url) left.set(place, url);
+    const put = () => {
       const box = slot.current?.getBoundingClientRect();
       const visible = shown && !!url && !!box && box.width > 20 && box.height > 20 && !!slot.current && !covered(slot.current, box);
-      const next = visible ? JSON.stringify([box.x, box.y, box.width, box.height]) : "";
+      const next = visible ? JSON.stringify([box.x, box.y, box.width, box.height, place, theme]) : "";
       if (next === sent.current) return;
       sent.current = next;
       if (!visible) return tellNative("hide");
-      tellNative("show", { url, x: box.x, y: box.y, width: box.width, height: box.height });
-      if (holder && holder !== sessionId) tellNative("go", { url });
-      holder = sessionId;
+      tellNative("show", { url, profile, theme, zoom, x: box.x, y: box.y, width: box.width, height: box.height });
+      if (holder && holder !== place && holder.endsWith(`:${profile}`)) tellNative("go", { url });
+      holder = place;
     };
-    place();
-    const timer = setInterval(place, 150);
+    put();
+    const timer = setInterval(put, 150);
     return () => clearInterval(timer);
-  }, [slot, sessionId, url, shown]);
+  }, [slot, place, url, shown, profile, theme, zoom]);
   useEffect(
     () => () => {
       sent.current = "";

@@ -8,6 +8,7 @@ export { Dialog } from "./Dialog";
 export { HeaderMenu, HeaderMenuItem } from "./HeaderMenu";
 export { Icon } from "./Icon";
 export {
+  APPEARANCE,
   APPROVE,
   ARCHIVE,
   ARROW_DOWN,
@@ -34,6 +35,7 @@ export {
   GAUGE,
   GEAR,
   IMPORT,
+  IMPORT_BOX,
   LAPTOP,
   LEFT_PANEL,
   MIC,
@@ -49,6 +51,7 @@ export {
   PLUS,
   PROCESSES,
   REFRESH,
+  RELOAD,
   REPLY,
   RIGHT_PANEL,
   SCREEN,
@@ -62,7 +65,10 @@ export {
   THREAD_ICON,
   TRASH,
   TUNNEL,
+  UNDO_ZOOM,
+  VIEWPORT,
   WAVES,
+  ZOOM_IN,
 } from "./icons";
 export { MenuAction } from "./MenuAction";
 export { DrawerContext, HistoryContext, MenuButton } from "./MenuButton";

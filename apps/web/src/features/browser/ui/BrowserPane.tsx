@@ -6,8 +6,11 @@ import { localAddress, localTarget, parseTarget, tunnelOrigin, webAddress } from
 import { canCapture, captureArea } from "../lib/capture";
 import { hasNativeBrowser, hearNative, tellNative } from "../lib/native";
 import { dataUrlToFile, elementSourceLabel, formatReviewPrompt, type ReviewItem } from "../lib/reviewFormat";
+import { addProfile, type BrowserSettings, loadSettings, removeProfile, saveSettings } from "../lib/settings";
+import { BrowserSettingsPage } from "./BrowserSettingsPage";
 import { BrowserToolbar } from "./BrowserToolbar";
 import { DrawOnShot } from "./DrawOnShot";
+import { StartPage } from "./StartPage";
 import { leftAt, useNativePlace } from "./useNativePlace";
 
 type TargetKind = "session" | "mate" | "new";
@@ -20,13 +23,30 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
   const frame = useRef<HTMLIFrameElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<{ port: number; src: string; nonce: number } | null>(null);
-  const [urlInput, setUrlInput] = useState(() => (native ? leftAt(sessionId) : ""));
-  const [currentUrl, setCurrentUrl] = useState(() => (native ? leftAt(sessionId) : ""));
+  const [settings, setSettings] = useState(loadSettings);
+  const [configuring, setConfiguring] = useState(false);
+  const place = `${sessionId}:${settings.profile}`;
+  const [urlInput, setUrlInput] = useState(() => (native ? leftAt(place) : ""));
+  const [currentUrl, setCurrentUrl] = useState(() => (native ? leftAt(place) : ""));
   const [drawing, setDrawing] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [viewport, setViewport] = useState(0);
   const pageUrl = native ? currentUrl : (opened?.src ?? "");
-  useNativePlace(slot, sessionId, native ? currentUrl : "", visible && !drawing);
+  useNativePlace(slot, {
+    place,
+    url: native ? currentUrl : "",
+    shown: visible && !drawing && !configuring,
+    look: { profile: settings.profile, theme: settings.theme, zoom },
+  });
+  const keep = (next: BrowserSettings) => {
+    if (next.profile !== settings.profile) {
+      const url = leftAt(`${sessionId}:${next.profile}`);
+      setCurrentUrl(url);
+      setUrlInput(url);
+    }
+    saveSettings(next);
+    setSettings(next);
+  };
   const [status, setStatus] = useState("");
   const [grabbing, setGrabbing] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -147,7 +167,7 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
   const go = () => {
     if (!urlInput.trim()) return;
     if (native) {
-      const url = webAddress(urlInput);
+      const url = webAddress(urlInput, settings.search);
       const local = localTarget(url);
       const remote = !["localhost", "127.0.0.1"].includes(location.hostname);
       if (local && remote && template) open(local.port, local.path);
@@ -165,6 +185,11 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
     setGrabbing(!grabbing);
     frame.current?.focus();
   };
+
+  const home = settings.home.trim();
+  useEffect(() => {
+    if (native && home && !currentUrl) visit(webAddress(home, settings.search));
+  }, [settings.profile]);
 
   const draw = async () => {
     if (capturing) return;
@@ -267,10 +292,16 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
         comments={items.length}
         commenting={panelOpen}
         onComments={() => setPanelOpen((v) => !v)}
-        onDraw={native || canCapture() ? draw : undefined}
+        canDraw={native || canCapture()}
+        onDraw={draw}
         onDevtools={() => tellNative("devtools")}
         onExternal={() => (native ? tellNative("external") : window.open(opened?.src, "_blank", "noopener"))}
         onImport={() => tellNative("import")}
+        settings={settings}
+        onProfile={(profile) => keep({ ...settings, profile })}
+        onNewProfile={(name) => keep(addProfile(settings, name))}
+        onTheme={(theme) => keep({ ...settings, theme })}
+        onSettings={() => setConfiguring(true)}
         zoom={zoom}
         onZoom={(next) => {
           const factor = Math.min(3, Math.max(0.5, Math.round(next * 10) / 10));
@@ -279,16 +310,23 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
         }}
         viewport={viewport}
         onViewport={setViewport}
-        onClear={() => tellNative("clear")}
       />
-      {status && (
-        <p className="muted small" style={{ margin: "4px 16px" }}>
-          {status}
-        </p>
-      )}
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-        <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>
-          {drawing ? (
+      {status && <p className="browser-status">{status}</p>}
+      <div className="browser-body">
+        <div className="browser-view">
+          {configuring ? (
+            <BrowserSettingsPage
+              native={native}
+              settings={settings}
+              onChange={keep}
+              onRemoveProfile={(id) => {
+                tellNative("forget", { profile: id });
+                keep(removeProfile(settings, id));
+              }}
+              onClear={() => tellNative("clear")}
+              onDone={() => setConfiguring(false)}
+            />
+          ) : drawing ? (
             <DrawOnShot
               shot={drawing}
               onCancel={() => setDrawing(null)}
@@ -312,88 +350,56 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
               style={{ width: viewport || "100%" }}
             />
           ) : (
-            <div className="workspace-empty">
-              <p>{native ? "Search or type an address above." : "Type the port of a dev server to open it here."}</p>
-              {running.map((p) => (
-                <button type="button" className="btn" key={p.port} onClick={() => open(p.port, "/")}>
-                  localhost:{p.port}
-                </button>
-              ))}
-            </div>
+            <StartPage
+              native={native}
+              servers={running.map((p) => ({ port: p.port, mine: p.sessions.includes(sessionId) }))}
+              onOpen={(port) => open(port, "/")}
+            />
           )}
         </div>
         {panelOpen && (
-          <aside
-            style={{
-              maxHeight: "55%",
-              borderTop: "1px solid var(--border)",
-              display: "flex",
-              flexDirection: "column",
-              padding: 12,
-              gap: 10,
-              overflowY: "auto",
-            }}
-          >
+          <aside className="browser-review">
             <strong>Review comments</strong>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 8, border: "1px solid var(--border)", borderRadius: 8 }}>
+            <div className="browser-note">
               {draftElement && (
-                <div className="small" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                  <code style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {elementSourceLabel(draftElement) ?? draftElement.selector ?? draftElement.tag}
-                  </code>
+                <div className="browser-chip">
+                  <code>{elementSourceLabel(draftElement) ?? draftElement.selector ?? draftElement.tag}</code>
                   <button type="button" className="btn" onClick={() => setDraftElement(undefined)}>
                     ×
                   </button>
                 </div>
               )}
               {draftShot && (
-                <div style={{ position: "relative" }}>
-                  <img src={draftShot} alt="Browser screenshot" style={{ width: "100%", borderRadius: 6, display: "block" }} />
-                  <button type="button" className="btn" onClick={() => setDraftShot(undefined)} style={{ position: "absolute", top: 4, right: 4 }}>
+                <div className="browser-shot">
+                  <img src={draftShot} alt="Browser screenshot" />
+                  <button type="button" className="btn" onClick={() => setDraftShot(undefined)}>
                     ×
                   </button>
                 </div>
               )}
-              <textarea
-                rows={3}
-                value={draftNote}
-                onChange={(e) => setDraftNote(e.target.value)}
-                placeholder="Add a review comment…"
-                style={{ width: "100%", resize: "vertical" }}
-              />
+              <textarea rows={3} value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder="Add a review comment…" />
               <button type="button" className="btn" onClick={addComment} disabled={!draftNote.trim() && !draftElement && !draftShot}>
                 Add comment
               </button>
             </div>
             {items.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="browser-notes">
                 {items.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    style={{ padding: 8, border: "1px solid var(--border)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 4 }}
-                  >
-                    <div className="small" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div key={item.id} className="browser-note">
+                    <div className="browser-chip">
                       <strong>#{idx + 1}</strong>
                       <button type="button" className="btn" onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}>
                         Remove
                       </button>
                     </div>
-                    {item.element && (
-                      <code className="small" style={{ wordBreak: "break-all" }}>
-                        {elementSourceLabel(item.element) ?? item.element.selector}
-                      </code>
-                    )}
-                    {item.screenshot && <img src={item.screenshot} alt={`Comment ${idx + 1}`} style={{ width: "100%", borderRadius: 4 }} />}
-                    {item.note && (
-                      <p className="small" style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                        {item.note}
-                      </p>
-                    )}
+                    {item.element && <code>{elementSourceLabel(item.element) ?? item.element.selector}</code>}
+                    {item.screenshot && <img src={item.screenshot} alt={`Comment ${idx + 1}`} />}
+                    {item.note && <p>{item.note}</p>}
                   </div>
                 ))}
               </div>
             )}
-            <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 8, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+            <div className="browser-send">
               <SelectPicker
                 label="Send to"
                 value={targetKind}
@@ -415,9 +421,7 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
               {targetKind === "mate" && (
                 <SelectPicker label="Mate" value={targetId} onChange={setTargetId} options={mates.map((s) => ({ value: s.id, label: s.title || s.id }))} />
               )}
-              {targetKind === "new" && (
-                <input type="text" value={newCwd} onChange={(e) => setNewCwd(e.target.value)} placeholder="Project folder path" style={{ width: "100%" }} />
-              )}
+              {targetKind === "new" && <input type="text" value={newCwd} onChange={(e) => setNewCwd(e.target.value)} placeholder="Project folder path" />}
               <button
                 type="button"
                 className="btn-primary"

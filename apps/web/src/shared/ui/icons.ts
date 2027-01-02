@@ -53,11 +53,18 @@ export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
 export const SLACK_MARK = "M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15";
 export const PLAY = "M7 5v14l11-7Z";
-export const ARROW_LEFT = "M19 12H5M11 6l-6 6 6 6";
-export const ARROW_RIGHT = "M5 12h14M13 6l6 6-6 6";
-export const CROSSHAIR = "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 2v5M12 17v5M2 12h5M17 12h5";
-export const COMMENT_ADD = "M4 5h16v11H9l-5 4zM12 8v5M9.5 10.5h5";
-export const DRAW = "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4";
-export const DEVTOOLS = "M4 4h16v16H4zM10 9l-3 3 3 3M14 9l3 3-3 3";
-export const OPEN_OUTSIDE = "M18 13v6H5V6h6M14 4h6v6M20 4l-9 9";
+export const ARROW_LEFT = "M19 12H5M12 19l-7-7 7-7";
+export const ARROW_RIGHT = "M5 12h14M12 5l7 7-7 7";
+export const CROSSHAIR = "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M22 12h-4M6 12H2M12 6V2M12 22v-4";
+export const COMMENT_ADD = "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM12 7v6M9 10h6";
+export const DRAW = "M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.6 7.6M11 9a2 2 0 1 0 0 4 2 2 0 1 0 0-4";
+export const DEVTOOLS = "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 9l-3 3 3 3M14 9l3 3-3 3";
+export const OPEN_OUTSIDE = "M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6";
 export const DOTS = "M5 12h.01M12 12h.01M19 12h.01";
+export const RELOAD = "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M3 21v-5h5";
+export const IMPORT_BOX = "M12 3v11M8 10l4 4 4-4M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4";
+export const ZOOM_IN = "M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16M21 21l-4.3-4.3M11 8v6M8 11h6";
+export const UNDO_ZOOM = "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5";
+export const APPEARANCE =
+  "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4";
+export const VIEWPORT = "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8M12 17v4";
