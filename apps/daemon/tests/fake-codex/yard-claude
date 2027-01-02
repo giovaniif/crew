@@ -20,6 +20,10 @@ const out = (msg) => process.stdout.write(JSON.stringify(msg) + "\n");
 const emit = (event) => out({ type: "event", event });
 
 const mode = process.argv[2];
+if (mode === "voice") {
+  const { scriptedVoice } = await import("./voice.mjs");
+  await scriptedVoice(process.argv[3], process.argv[4], out);
+}
 const spentFile = dir ? `${dir}/claude-resets-used` : "";
 const spent = () => (spentFile && existsSync(spentFile) ? readFileSync(spentFile, "utf8").split("\n").filter(Boolean) : []);
 const RESETS = [

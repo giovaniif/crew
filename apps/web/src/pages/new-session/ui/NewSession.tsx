@@ -194,7 +194,7 @@ export function NewSession({
           skills={{ host: target, cwd, load: actions.listSkills }}
           upload={actions.upload}
           transcribe={actions.transcribe}
-          voiceReady={actions.voiceReady}
+          voiceHost={actions.voiceHost}
           onSubmit={start}
           voice={{ scope: draftKey, cue: null, approval: false, carry: true }}
           mentions={parent ? undefined : state.agents}
