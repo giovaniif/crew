@@ -1,10 +1,10 @@
 use std::{
-    collections::HashSet,
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
     process::Stdio,
-    sync::LazyLock,
-    time::Duration,
+    sync::{Arc, LazyLock},
+    time::{Duration, Instant},
 };
 
 use tokio::{process::Command, sync::Mutex};
@@ -15,7 +15,16 @@ use crate::engines::domain::accounts::env_var;
 
 const SETUP_WAIT: Duration = Duration::from_secs(20);
 
-static DONE: LazyLock<Mutex<HashSet<(String, Option<PathBuf>)>>> = LazyLock::new(Default::default);
+const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+
+enum Setup {
+    Done,
+    Failed(Instant),
+}
+
+type Slot = Arc<Mutex<Option<Setup>>>;
+
+static SETUPS: LazyLock<std::sync::Mutex<HashMap<(String, Option<PathBuf>), Slot>>> = LazyLock::new(Default::default);
 
 fn setup(engine: &str, account: Option<&Path>) -> Option<Command> {
     let how: &[&str] = match engine {
@@ -136,23 +145,30 @@ pub async fn ready(engine: &str, account: Option<&Path>) {
         return;
     }
     let key = (engine.to_string(), account.map(Path::to_path_buf));
-    let mut done = DONE.lock().await;
-    if done.contains(&key) {
-        return;
+    let slot = SETUPS.lock().unwrap().entry(key).or_default().clone();
+    let mut state = slot.lock().await;
+    match *state {
+        Some(Setup::Done) => return,
+        Some(Setup::Failed(at)) if at.elapsed() < RETRY_AFTER => return,
+        _ => {}
     }
-    let Some(mut cmd) = setup(engine, account) else { return };
+    *state = Some(if set_up(engine, account).await { Setup::Done } else { Setup::Failed(Instant::now()) });
+}
+
+async fn set_up(engine: &str, account: Option<&Path>) -> bool {
+    let Some(mut cmd) = setup(engine, account) else { return false };
     let ran = tokio::time::timeout(SETUP_WAIT, cmd.status()).await;
     if !matches!(ran, Ok(Ok(status)) if status.success()) {
-        return;
+        return false;
     }
     if let (Some(dir), Some(home), "antigravity") = (account, std::env::var_os("HOME"), engine) {
         let plugin = Path::new("config").join("plugins").join("rtk");
         if let Err(e) = share_plugin(&Path::new(&home).join(".gemini").join(&plugin), &dir.join(&plugin)) {
             eprintln!("rtk for this Antigravity account: {e}");
-            return;
+            return false;
         }
     }
-    done.insert(key);
+    true
 }
 
 #[cfg(test)]

@@ -74,7 +74,7 @@ Commands show as `rtk git status`, so your own permission rules and allowlists h
 
 **Settings → Savings** shows what it saved, per subscription. Crew gives each account its own record (`RTK_DB_PATH`, under the data folder).
 
-Set `CREW_RTK=off` to stop Crew setting it up. To remove what was added, run `rtk init -g --uninstall` with the engine's flag.
+Set `CREW_RTK=off` to stop Crew setting it up. Hosts and WSL installs keep that choice; `CREW_RTK=on` turns it back on there. To remove what was added, run `rtk init -g --uninstall` with the engine's flag.
 
 ## With Docker Compose
 
