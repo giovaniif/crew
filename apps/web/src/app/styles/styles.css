@@ -1776,6 +1776,9 @@ button.task-ref:hover .task-ref-text { text-decoration: underline; }
 .file-tab .tab svg { flex: none; color: var(--muted); }
 .file-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-tabs .file-tab-close { width: 22px; height: 22px; border-radius: 6px; }
+.workspace-tabs .file-tab { align-self: center; height: 32px; border-radius: var(--item-radius); }
+.workspace-tabs .file-tab.active { padding-right: 4px; background: var(--fill); }
+.workspace-tabs .file-tab .tab.active, .workspace-tabs .file-tab .tab:hover { background: transparent; }
 
 .file-view { flex: 1 1 0; min-height: 0; gap: 0; padding: 0; overflow: hidden; }
 .file-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "badge name reload download" "badge meta meta meta" ". path path path"; column-gap: 10px; align-items: center; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
