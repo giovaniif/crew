@@ -24,8 +24,11 @@ export function BrowserSettingsPage({
           Done
         </button>
       </header>
-      <SelectPicker label="Search engine" value={settings.search} onChange={(search) => onChange({ ...settings, search })} options={SEARCH_ENGINES} />
-      <label>
+      <div className="browser-field">
+        <span>Search engine</span>
+        <SelectPicker label="Search engine" value={settings.search} onChange={(search) => onChange({ ...settings, search })} options={SEARCH_ENGINES} />
+      </div>
+      <label className="browser-field">
         <span>Home page</span>
         <input value={settings.home} placeholder="https://example.com" onChange={(e) => onChange({ ...settings, home: e.target.value })} />
       </label>
