@@ -34,7 +34,6 @@ export {
   GAUGE,
   GEAR,
   IMPORT,
-  IMPORT,
   LAPTOP,
   LEFT_PANEL,
   MIC,

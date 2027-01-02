@@ -198,7 +198,7 @@ fn import(app: &AppHandle) {
                 Ok(text) => text,
                 Err(e) => return failed(&handle, e),
             };
-            let count = cookies::read(&text).into_iter().filter(|c| view.set_cookie(c.cookie()).is_ok()).count();
+            let count = cookies::read(&text).into_iter().map(|c| view.set_cookie(c.cookie())).filter(Result::is_ok).count();
             let _ = view.reload();
             tell(&handle, json!({ "type": "imported", "count": count }));
         });
