@@ -43,7 +43,8 @@ export function App() {
   const reachesOpen = hostOnline(state, openSession ? hostOf(openSession) : "local");
   const seen = useSeen(state.sessions, actions.setSeen, openId, state.restore, reachesOpen);
   const away = useAway(state.connected);
-  const shown = { ...state, reconnecting: !away && !state.connected };
+  const reconnecting = !away && !state.connected;
+  const shown = useMemo(() => ({ ...state, reconnecting }), [state, reconnecting]);
   const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostShownOnline(shown, hostOf(session)), seen.isUnread(session.id));
   const attentionFor = (session: SessionMeta): Attention | undefined => {
     const mark = markFor(session);
@@ -164,7 +165,7 @@ export function App() {
           <div className="main" inert={panel.drawer || undefined}>
             <Banners state={state} away={away} onDismiss={actions.dismissError} />
             <RoutePage
-              state={state}
+              state={shown}
               actions={actions}
               personal={personal}
               seen={seen}
