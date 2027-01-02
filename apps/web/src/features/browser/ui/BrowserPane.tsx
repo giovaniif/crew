@@ -241,9 +241,7 @@ export function BrowserPane({
         </p>
       )}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-        <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>
-          {visible && screen}
-        </div>
+        <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>{visible && screen}</div>
         {panelOpen && (
           <aside
             style={{
