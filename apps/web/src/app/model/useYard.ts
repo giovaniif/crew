@@ -398,9 +398,9 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         const session = stateRef.current.sessions[sessionId];
         if (session) rememberSession({ ...session, engine, model, effort });
         void ask({ op: "session.switch", sessionId, engine, model, effort, account }, 30_000).then((reply) => {
-          if (reply.op !== "error") return;
-          const error = /unknown op/.test(reply.error) ? "Update Crew on that host to switch without handing off." : reply.error;
-          dispatch({ t: "server", msg: { ...reply, error } });
+          if (!reply.error) return;
+          const message = /unknown op/.test(reply.error) ? "Update Crew on that host to switch without handing off." : reply.error;
+          dispatch({ t: "server", msg: { op: "error", for: "session.switch", message } });
         });
       },
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
