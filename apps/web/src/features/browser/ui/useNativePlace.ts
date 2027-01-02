@@ -6,10 +6,17 @@ let holder = "";
 
 export const leftAt = (sessionId: string) => left.get(sessionId) ?? "";
 
+const ACROSS = [0, 0.25, 0.5, 0.75, 1];
+const INSET = 12;
+
 function covered(slot: Element, box: DOMRect): boolean {
-  const xs = [box.left + 8, box.left + box.width / 2, box.right - 8];
-  const ys = [box.top + 8, box.top + box.height / 2, box.bottom - 8];
-  return xs.some((x) => ys.some((y) => !slot.contains(document.elementFromPoint(x, y))));
+  return ACROSS.some((across) =>
+    ACROSS.some((down) => {
+      const x = box.left + INSET + across * (box.width - 2 * INSET);
+      const y = box.top + INSET + down * (box.height - 2 * INSET);
+      return !slot.contains(document.elementFromPoint(x, y));
+    }),
+  );
 }
 
 export function useNativePlace(slot: RefObject<HTMLDivElement | null>, sessionId: string, url: string, shown: boolean) {
