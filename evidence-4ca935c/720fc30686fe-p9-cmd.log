@@ -1,0 +1,26 @@
+$ tools/verify/yv map run sidebar --recipe reading-on-one-device-reads-on-all
+# exit 0 after 18442 ms at 4ca935c4b25fefd389b780589655174ae120efea
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "sidebar",
+      "at": "2027-01-02T10:55:35.079Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "reading-on-one-device-reads-on-all",
+          "status": "pass",
+          "ms": 17594
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

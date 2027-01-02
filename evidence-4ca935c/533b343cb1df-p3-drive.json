@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "b4ee9a21a9a90c5e803501919853212c5689954c",
+    "short": "b4ee9a2",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2027-01-02T05:08:12.001Z"
+  },
+  "dir": ".verify/p/base/mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 24859,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/p/base/mobile/other-device-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

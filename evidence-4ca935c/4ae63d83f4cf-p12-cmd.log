@@ -1,0 +1,11 @@
+$ bun run --filter @crew/web test
+# exit 0 after 651 ms at 4ca935c4b25fefd389b780589655174ae120efea
+
+@crew/web test: bun test v1.4.4 (38afee6c8)
+@crew/web test: 
+@crew/web test:  791 pass
+@crew/web test:  0 fail
+@crew/web test:  6923 expect() calls
+@crew/web test: Ran 791 tests across 87 files. [624.00ms]
+@crew/web test: Exited with code 0
+

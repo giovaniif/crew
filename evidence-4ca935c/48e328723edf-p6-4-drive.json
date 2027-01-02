@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "4ca935c4b25fefd389b780589655174ae120efea",
+    "short": "4ca935c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2027-01-02T10:53:54.573Z"
+  },
+  "dir": ".verify/p/head/reload",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3258,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/p/head/reload/reload-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(async () => { const f = document.createElement(\"iframe\"); f.style.cssText = \"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\"; f.src = \"/\"; const blank = f.contentWindow; document.body.append(f); const end = performance.now() + 5000; while (performance.now() < end && !(f.contentWindow.location.pathname === \"/\" && f.contentDocument.documentElement)) await new Promise(r => setTimeout(r, 0)); const Real = f.contentWindow.WebSocket; f.contentWindow.WebSocket = class extends Real { set onopen(fn) { this.addEventListener(\"open\", (e) => setTimeout(() => fn.call(this, e), 1500)); } set onmessage(fn) { this.addEventListener(\"message\", (e) => setTimeout(() => fn.call(this, e), 1500)); } }; await new Promise(r => setTimeout(r, 900)); return [...f.contentDocument.querySelectorAll(\".banner\")].map(b => b.textContent).join(\"|\"); })()",
+          "value": ""
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4238,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/p/head/reload/reload-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(async () => { const f = document.createElement(\"iframe\"); f.style.cssText = \"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\"; f.src = \"/\"; const blank = f.contentWindow; document.body.append(f); const end = performance.now() + 5000; while (performance.now() < end && !(f.contentWindow.location.pathname === \"/\" && f.contentDocument.documentElement)) await new Promise(r => setTimeout(r, 0)); const Real = f.contentWindow.WebSocket; f.contentWindow.WebSocket = class extends Real { set onopen(fn) { this.addEventListener(\"open\", (e) => setTimeout(() => fn.call(this, e), 1500)); } set onmessage(fn) { this.addEventListener(\"message\", (e) => setTimeout(() => fn.call(this, e), 1500)); } }; await new Promise(r => setTimeout(r, 900)); return [...f.contentDocument.querySelectorAll(\".banner\")].map(b => b.textContent).join(\"|\"); })()",
+          "value": ""
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

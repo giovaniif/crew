@@ -1,0 +1,26 @@
+$ tools/verify/yv map run persistence --recipe reload-never-says-unreachable
+# exit 0 after 7552 ms at 4ca935c4b25fefd389b780589655174ae120efea
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "persistence",
+      "at": "2027-01-02T10:55:42.682Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "reload-never-says-unreachable",
+          "status": "pass",
+          "ms": 6686
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+
