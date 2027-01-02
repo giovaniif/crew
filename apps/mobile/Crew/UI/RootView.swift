@@ -23,12 +23,13 @@ struct MainView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @State private var columns = NavigationSplitViewVisibility.all
-    @State private var compact = NavigationSplitViewColumn.sidebar
     @Environment(\.horizontalSizeClass) private var size
 
     var body: some View {
         @Bindable var app = app
-        split
+        Group {
+            if size == .regular { split } else { stack }
+        }
         .sheet(item: Binding(get: { app.showConnect ? nil : app.signIn }, set: { app.signIn = $0 })) { SignInView(host: $0.host) }
         .sheet(item: $app.agentForm) { route in
             AgentFormView(yard: yard, id: route.id)
@@ -64,52 +65,68 @@ struct MainView: View {
         }
     }
 
-    private var split: some View {
-        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
+    private var stack: some View {
+        @Bindable var app = app
+        return NavigationStack(path: $app.steps) {
             MatesHomeView(yard: yard)
-        } detail: {
-            detail
-        }
-        .navigationSplitViewStyle(.balanced)
-        .onChange(of: app.selection, initial: true) { _, route in
-            compact = route == nil ? .sidebar : .detail
-        }
-        .onChange(of: app.notificationOpen) {
-            if app.selected != nil { compact = .detail }
-        }
-        .onChange(of: compact) { _, column in
-            if column == .sidebar, size == .compact { app.selection = nil }
+                .navigationDestination(for: Step.self) { step in
+                    switch step {
+                    case .detail(let route): detail(route).id(route)
+                    case .task(let task): SessionView(yard: yard, id: task.id).id(task.id)
+                    case .thread(let route): thread(route)
+                    }
+                }
         }
     }
 
-    @ViewBuilder private var detail: some View {
+    private var split: some View {
         @Bindable var app = app
-        switch app.selection {
-        case .session(let id) where yard.sessions[id] != nil:
-            NavigationStack(path: $app.taskPath) {
-                SessionView(yard: yard, id: id)
-                    .navigationDestination(for: TaskRoute.self) { SessionView(yard: yard, id: $0.id).id($0.id) }
+        return NavigationSplitView(columnVisibility: $columns) {
+            MatesHomeView(yard: yard)
+        } detail: {
+            switch app.selection {
+            case .session(let id) where yard.sessions[id] != nil:
+                NavigationStack(path: $app.taskPath) {
+                    detail(.session(id))
+                        .navigationDestination(for: TaskRoute.self) { SessionView(yard: yard, id: $0.id).id($0.id) }
+                }
+                .id(id)
+            case .slack:
+                NavigationStack(path: $app.slackPath) {
+                    detail(app.selection)
+                        .navigationDestination(for: SlackRoute.self) { thread($0) }
+                }
+                .id(app.selection)
+                .tint(.primary)
+            default:
+                detail(app.selection).id(app.selection)
             }
-            .id(id)
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    @ViewBuilder private func detail(_ route: FeedRoute?) -> some View {
+        switch route {
+        case .session(let id) where yard.sessions[id] != nil:
+            SessionView(yard: yard, id: id)
         case .agent(let id):
             if let agent = yard.agents.first(where: { $0.id == id }) {
-                AgentStartView(yard: yard, agent: agent).id(id)
+                AgentStartView(yard: yard, agent: agent)
             }
         case .slack(let team, let channel):
-            NavigationStack(path: $app.slackPath) {
-                SlackConversationView(yard: yard, team: team, channel: channel)
-                    .navigationDestination(for: SlackRoute.self) { route in
-                        switch route {
-                        case .thread(let team, let channel, let ts):
-                            SlackThreadView(yard: yard, team: team, channel: channel, ts: ts)
-                        }
-                    }
-            }
-            .id(app.selection)
-            .tint(.primary)
+            SlackConversationView(yard: yard, team: team, channel: channel)
+                .tint(.primary)
         default:
             ContentUnavailableView("Open a conversation", systemImage: "bubble.left.and.text.bubble.right",
                                    description: Text("Choose a session or a mate."))
+        }
+    }
+
+    @ViewBuilder private func thread(_ route: SlackRoute) -> some View {
+        switch route {
+        case .thread(let team, let channel, let ts):
+            SlackThreadView(yard: yard, team: team, channel: channel, ts: ts)
+                .tint(.primary)
         }
     }
 }

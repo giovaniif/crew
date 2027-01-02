@@ -304,6 +304,27 @@ final class HomeFeedUITests: XCTestCase {
         page.buttons["BackButton"].tap()
         XCTAssertTrue(install.waitForExistence(timeout: 5))
         XCTAssertFalse(app.segmentedControls["mate-view-switch"].exists)
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(app.staticTexts["All mates"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testATaskOrThreadOpenedFromOutsideGoesBackOneStepAtATime() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:t-install"]
+        app.launch()
+        let task = app.navigationBars["Rewrite the install guide"]
+        XCTAssertTrue(task.waitForExistence(timeout: 15), app.debugDescription)
+        task.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["task-t-install"].waitForExistence(timeout: 5))
+
+        app.launchArguments = ["-demo", "-screen", "slack:T01/C01/1799998500.000100"]
+        app.launch()
+        let thread = app.navigationBars["Thread"]
+        XCTAssertTrue(thread.waitForExistence(timeout: 15), app.debugDescription)
+        thread.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["#deploys"].waitForExistence(timeout: 5))
     }
 
     @MainActor

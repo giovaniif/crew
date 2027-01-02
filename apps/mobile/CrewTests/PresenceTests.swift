@@ -109,4 +109,22 @@ final class PresenceTests: XCTestCase {
         XCTAssertTrue(alone.tasks.isEmpty)
         XCTAssertNil(yard.chatOfTask("chat"))
     }
+
+    func testThePhoneGoesBackOneStepAtATime() async throws {
+        let app = AppModel(arguments: ["-demo"])
+        let yard = try XCTUnwrap(app.yard)
+        let connected = expectation(description: "demo snapshot")
+        yard.onConnected = { connected.fulfill() }
+        await fulfillment(of: [connected], timeout: 5)
+        app.selected = "t-install"
+        XCTAssertEqual(app.steps, [.detail(.session("a2")), .task(TaskRoute(id: "t-install"))])
+        app.steps.removeLast()
+        XCTAssertEqual(app.selected, "a2")
+        app.steps.removeLast()
+        XCTAssertNil(app.selection)
+        app.selection = .slack(team: "T01", channel: "C01")
+        app.slackPath.append(.thread(team: "T01", channel: "C01", ts: "1"))
+        app.steps.removeLast()
+        XCTAssertEqual(app.steps, [.detail(.slack(team: "T01", channel: "C01"))])
+    }
 }

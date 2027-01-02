@@ -191,6 +191,7 @@ struct SlackSeparator: View {
 }
 
 struct SlackMessageRow: View {
+    @Environment(AppModel.self) private var app
     let m: SlackMessage
     let head: Bool
     let name: String
@@ -236,7 +237,9 @@ struct SlackMessageRow: View {
                 if !m.files.isEmpty { files }
                 if !m.reactions.isEmpty { reactions }
                 if let thread, m.replyCount > 0 {
-                    NavigationLink(value: thread) {
+                    Button {
+                        app.slackPath.append(thread)
+                    } label: {
                         HStack(spacing: 6) {
                             Text(m.replyCount == 1 ? "1 reply" : "\(m.replyCount) replies").font(.footnote.weight(.semibold))
                             Text("View thread").font(.footnote).foregroundStyle(.secondary)
@@ -266,7 +269,7 @@ struct SlackMessageRow: View {
             }
         }
         if let thread {
-            NavigationLink(value: thread) { Label("Reply in thread", systemImage: "bubble.left.and.bubble.right") }
+            Button("Reply in thread", systemImage: "bubble.left.and.bubble.right") { app.slackPath.append(thread) }
         }
         if !m.text.isEmpty {
             Button("Copy text", systemImage: "doc.on.doc") { UIPasteboard.general.string = SlackText.plain(m.text, names: users) }

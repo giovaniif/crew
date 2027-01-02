@@ -34,6 +34,17 @@ final class AppModel {
         get { place.tasks }
         set { place.tasks = newValue }
     }
+    var steps: [Step] {
+        get { (selection.map { [Step.detail($0)] } ?? []) + taskPath.map(Step.task) + slackPath.map(Step.thread) }
+        set {
+            guard case .detail(let root)? = newValue.first else { selection = nil; return }
+            selection = root
+            let tasks = newValue.compactMap { step -> TaskRoute? in if case .task(let task) = step { task } else { nil } }
+            let threads = newValue.compactMap { step -> SlackRoute? in if case .thread(let thread) = step { thread } else { nil } }
+            if taskPath != tasks { taskPath = tasks }
+            if slackPath != threads { slackPath = threads }
+        }
+    }
     var selected: String? {
         get { place.session }
         set {
@@ -510,4 +521,10 @@ final class AppModel {
         selected = session.id
         yard.resume()
     }
+}
+
+enum Step: Hashable {
+    case detail(FeedRoute)
+    case task(TaskRoute)
+    case thread(SlackRoute)
 }
