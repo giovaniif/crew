@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { localAddress, parseTarget, tunnelOrigin } from "./address";
+import { localAddress, localTarget, parseTarget, tunnelOrigin, webAddress } from "./address";
 
 const template = "https://crew-{port}.example.com";
 
@@ -18,4 +18,16 @@ test("other sites are not opened", () => {
 test("the tunnel address is shown as the local one", () => {
   expect(tunnelOrigin(template, 5173)).toBe("https://crew-5173.example.com");
   expect(localAddress("https://crew-5173.example.com/a?b=1#c", 5173)).toBe("localhost:5173/a?b=1#c");
+});
+
+test("what is typed becomes a page or a search", () => {
+  expect(webAddress("5173/a")).toBe("http://localhost:5173/a");
+  expect(webAddress("github.com/x")).toBe("https://github.com/x");
+  expect(webAddress("http://example.com")).toBe("http://example.com");
+  expect(webAddress("how to center")).toBe("https://www.google.com/search?q=how%20to%20center");
+});
+
+test("only a local address with a port can go through a tunnel", () => {
+  expect(localTarget("http://localhost:5173/a?b=1")).toEqual({ port: 5173, path: "/a?b=1" });
+  expect(localTarget("https://example.com/")).toBeNull();
 });

@@ -1,8 +1,13 @@
 (() => {
   const crew = document.currentScript?.dataset.crew;
-  if (!crew || window.parent === window) return;
+  const framed = !!crew && window.parent !== window;
+  if (!framed && (window.parent !== window || window.__crewInspect)) return;
 
-  const tell = (message) => window.parent.postMessage({ crew: "inspect", ...message }, crew);
+  let kept = null;
+  const tell = (message) => {
+    if (framed) window.parent.postMessage({ crew: "inspect", ...message }, crew);
+    else if (message.op !== "at") kept = message;
+  };
   const where = () => tell({ op: "at", url: location.href, title: document.title });
 
   const sourceOf = (el) => {
@@ -99,6 +104,19 @@
       stop = null;
     };
   };
+
+  if (!framed) {
+    window.__crewInspect = {
+      grab,
+      cancel: () => stop?.(),
+      take: () => {
+        const message = kept;
+        kept = null;
+        return message;
+      },
+    };
+    return;
+  }
 
   addEventListener("message", (e) => {
     if (e.origin !== crew || e.source !== window.parent || e.data?.crew !== "inspect") return;

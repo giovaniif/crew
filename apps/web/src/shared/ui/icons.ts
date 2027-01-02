@@ -53,3 +53,11 @@ export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
 export const SLACK_MARK = "M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15";
 export const PLAY = "M7 5v14l11-7Z";
+export const ARROW_LEFT = "M19 12H5M11 6l-6 6 6 6";
+export const ARROW_RIGHT = "M5 12h14M13 6l6 6-6 6";
+export const CROSSHAIR = "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 2v5M12 17v5M2 12h5M17 12h5";
+export const COMMENT_ADD = "M4 5h16v11H9l-5 4zM12 8v5M9.5 10.5h5";
+export const DRAW = "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4";
+export const DEVTOOLS = "M4 4h16v16H4zM10 9l-3 3 3 3M14 9l3 3-3 3";
+export const OPEN_OUTSIDE = "M18 13v6H5V6h6M14 4h6v6M20 4l-9 9";
+export const DOTS = "M5 12h.01M12 12h.01M19 12h.01";

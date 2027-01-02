@@ -2319,3 +2319,7 @@ its engine framing and one arm in `origins::reply`.
 ### Personal Slack compatibility
 
 The default Crew interface shows Slack bots, their permissions and their threads. It leaves stored accounts and sync jobs intact. Set `YARD_PERSONAL_SLACK=1` on the hub to expose the legacy personal inbox in web search and Connectors, including its disconnect controls. There is no new-DM action in either mode.
+
+### The desktop browser
+
+In the Mac and Windows apps the Browser tab is a second webview (`browser`) laid over the page's placeholder, so any site loads, framed or not. The page asks with the Tauri event `crew:browser` and the app answers with a DOM event of the same name; the app listens only while its window shows Crew. The Tauri capabilities name the webview `main`, not the window, so a browsed site gets no app permission. Cookies come from an exported file, because Chrome and Edge on Windows encrypt their own store against other programs.

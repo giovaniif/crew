@@ -3,7 +3,7 @@
   "identifier": "macos-titlebar",
   "description": "The Mac window's sidebar title bar can drag and maximize its window.",
   "platforms": ["macOS"],
-  "windows": ["main"],
+  "webviews": ["main"],
   "local": false,
   "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": [

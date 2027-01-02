@@ -3,7 +3,7 @@ import { FileView, fileLabel } from "@/entities/file";
 import { sessionSubagents } from "@/entities/session";
 import { type Actions, homeOn, type State } from "@/entities/yard";
 import { ArtifactView, artifactKinds } from "@/features/artifact";
-import { BrowserPane } from "@/features/browser";
+import { BrowserPane, hasNativeBrowser } from "@/features/browser";
 import { ComputerView } from "@/features/computer";
 import { ProcPane } from "@/features/processes";
 import { TerminalPane } from "@/features/terminal";
@@ -115,7 +115,7 @@ export function WorkPane({
   }, [artifactOnly]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const [browserUsed, setBrowserUsed] = useState(false);
-  const browserOffered = !!state.previews && hostOf(meta) === "local" && !artifactOnly;
+  const browserOffered = (hasNativeBrowser() || (!!state.previews && hostOf(meta) === "local")) && !artifactOnly;
   useEffect(() => {
     if (tab === "browser" && !browserOffered) setTab(firstTab);
   }, [tab, browserOffered]);
