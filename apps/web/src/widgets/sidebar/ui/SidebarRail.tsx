@@ -3,7 +3,7 @@ import { AgentAvatar, agentOf } from "@/entities/agent";
 import { hiddenFromSidebar, runsAttention } from "@/entities/automation";
 import { EngineIcon } from "@/entities/engine";
 import { ROW_LABEL, RowMark, rowState, type sidebarLayout, type useSeen } from "@/entities/session";
-import { type Actions, hostOnline, type State } from "@/entities/yard";
+import { type Actions, hostShownOnline, type State } from "@/entities/yard";
 import { approvalCount } from "@/features/approvals";
 import { hostOf } from "@/shared/api";
 import { inSettings, type Route } from "@/shared/config";
@@ -101,7 +101,7 @@ export function SidebarRail({
           <div className="rail-group" role="group" aria-label="Sessions">
             {sessions.map((s) => {
               const host = hostOf(s);
-              const mark = rowState(s, seen.seenAt(s.id), host === "local" || hostOnline(state, host), seen.isUnread(s.id));
+              const mark = rowState(s, seen.seenAt(s.id), host === "local" || hostShownOnline(state, host), seen.isUnread(s.id));
               const active = (route.page === "session" || route.page === "review") && route.id === s.id;
               const label = `${s.title} · ${ROW_LABEL[mark]}`;
               return (

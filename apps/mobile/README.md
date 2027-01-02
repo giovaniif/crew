@@ -24,11 +24,11 @@ and stores no engine credentials.
   button): it listens, sends after a pause, reads the answer aloud and listens
   again; talk over it or say "stop". Approvals are announced and answered on
   screen. Voice mode started on New session goes on in the session it opens.
-- **Slack** on a mate’s chat lists threads handled by that bot. Tap a thread
-  to open its Crew session. You do not need a personal Slack connection.
 - **Tasks** a mate works on are listed above the message box, each with Stop.
-  Tap one to see its steps. A finished task's result comes back to the chat;
-  **Reply** under it goes to that task. Approvals, questions and connector
+  Tap one to see its steps; Back returns to the chat. Slack threads are tasks
+  too, without Stop: the mate's profile (tap its name) lists them all. A
+  finished task's result comes back to the chat; **Reply** under it goes to that
+  task. Approvals, questions and connector
   requests from every task are answered in the chat.
 - **Agents** open their conversation or a first-message page. The app can create,
   edit and delete agents, and pick the connectors each may use.
@@ -112,7 +112,15 @@ A dropped connection is retried after 0.25 s, then less often up to every 10 s.
 When the phone changes network (`NetworkWatch`), or comes back to the front, the
 app asks the host for a sign of life and reconnects if none comes, instead of
 waiting for the old socket to time out. After 15 s in the background it reconnects
-without asking.
+without asking. The app says **Offline** only after 4 s without a connection
+while it is open (`Yard.away`), and until it is back, not on every retry. That
+is the connection to the host the app is set up with; a server connected to that
+host shows Offline as soon as the host reports it gone.
+
+Opening an answer marks it read on every device (`session.seen`), and one read
+elsewhere loses its mark here. A host on an older Crew does not keep this
+(its sessions have no `seenAt`), so the app shows no Answered mark for it. `Core/RowState.swift` and the web's `rowState`
+follow the same table, `packages/fixtures/row-states.json`, tested in both.
 
 ### A host behind a sign-in page
 
@@ -190,7 +198,7 @@ name or session title (which can be the first line of a prompt), or also the
 start of the reply, command, question or error.
 Lock the phone, finish a turn on another device, and tap the alert to open
 its chat. Repeat with a remote approval and a question. Check a cold launch,
-a different open chat and a mate showing Slack. Repeat on each Alerts show level.
+a different open chat and a mate’s task. Repeat on each Alerts show level.
 With previews on, reply from the lock screen and allow a command from it, then
 try both in airplane mode: a second alert must say it did not go through. Confirm that the open
 chat stays quiet while reading it and that turning alerts off stops delivery.

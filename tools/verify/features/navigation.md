@@ -58,9 +58,8 @@ The empty palette puts pending approvals first and unseen answers before recent
 sessions. A conversation whose answer was already seen stays under Sessions.
 
 ```sh
+yv api '{"op":"session.seen","sessionId":"{{sid_echo}}","turnEndedAt":9999999999999}'
 yv drive new --steps '[
-  {"eval":"localStorage.setItem(\"yard.seen.since\", \"1\"); localStorage.setItem(\"yard.seen\", JSON.stringify({\"{{sid_echo}}\": Date.now()})); true","equals":true},
-  {"reload":true},
   {"press":"Meta+k"},
   {"expect":{"css":".navigation-results .list-head","exact":true,"hasText":"Needs attention"}},
   {"expect":{"css":".navigation-option[aria-selected=true]","hasText":"TEST-run the migration"}},
@@ -79,10 +78,6 @@ off screen. Constrain the list height in both viewports to exercise the same
 overflow condition on a large desktop window.
 
 ```sh
-STEPS='[
-  {"eval":"localStorage.setItem(\"yard.seen.since\", \"1\"); true","equals":true},
-  {"reload":true}
-]'
 CHECK='[
   {"eval":"document.querySelector(\".session-list\").style.maxHeight = \"100px\"; true","equals":true},
   {"expect":"css:.unread-pill-bottom","text":"Unread","inViewport":true},
@@ -90,8 +85,8 @@ CHECK='[
   {"click":"css:.unread-pill-bottom"},
   {"eval":"(async () => { const list = document.querySelector(\".session-list\"); for (let i = 0; i < 60 && list.scrollTop === 0; i++) await new Promise(requestAnimationFrame); return list.scrollTop > 0; })()","equals":true}
 ]'
-yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson check "$CHECK" '$steps + $check')"
-yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson check "$CHECK" '$steps + [{"click":"role:button:Open sessions"}] + $check')"
+yv drive new --viewport desktop --steps "$CHECK"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson check "$CHECK" '[{"click":"role:button:Open sessions"}] + $check')"
 ```
 
 ### command-k-finds-agents
@@ -113,6 +108,7 @@ under yardd's data dir, which cut off before the branch (#212). Its path still
 matches a search.
 
 ```sh
+yv api '{"op":"session.seen","sessionId":"{{sid_edit}}","turnEndedAt":9999999999999}'
 yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-fix the greeting"},{"expect":{"css":".navigation-option","hasText":"TEST-fix the greeting"}},{"eval":"/^Codex · iso-host · TEST-demo-app · yard\\/edit-test-fix-the-greeting-[0-9a-f]+$/.test(document.querySelector(\".navigation-option .navigation-detail\").textContent)","equals":true},{"shot":"repo-and-branch"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"wt/TEST-demo-app/yard-edit"},{"expect":{"css":".navigation-option","hasText":"TEST-fix the greeting"}}]'
 ```
 

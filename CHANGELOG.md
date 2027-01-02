@@ -5,6 +5,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - **Use tools on your PC from your server.** The Windows app has **Local Tools…** under the Crew icon by the clock: add an MCP server running on your PC, such as Figma desktop's, and your sessions can use it while Crew is open. See [docs/windows.md](docs/windows.md).
+- **Working, answered, failed and unread are the same on every device.** Open an answer on your phone and its mark goes away on your computer, and the other way round. Marking a conversation unread follows you too. Before, each browser kept its own record and the iPhone said Done for everything. A host needs this version for it.
+- **No more "not reachable" flash** when you reload Crew or come back to the app: it says so only when the host really stays away. On the web and on iPhone.
+- **iPhone: one way back from a task.** The second Back button is gone: the usual one, or a swipe, returns to the mate's chat, and the task's title is at the top.
+- **iPhone: the Slack tab on mates is gone.** Its threads are tasks in the chat; tap the mate's name to see them all and open one.
+- **iPhone: the robot face has eyes again.** They were black on a black screen.
 
 ## 0.40.1 (2027-01-01)
 

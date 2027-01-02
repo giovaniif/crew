@@ -117,13 +117,31 @@ yv drive new --viewport mobile --steps '[
 Each row's mark and label say its state: a turning ring while running, an amber
 "!" while it waits for approval, a blue dot and "Answered" for a finished turn
 not opened yet (bold title), red "Failed". Opening an answered session clears
-it, and it stays cleared after a reload; the others stay answered. Which answers
-were seen is per browser; turns that ended before it first kept track count as
-seen, so the recipe moves that point back to the start.
+it, and it stays cleared after a reload; the others stay answered. yardd keeps
+which answers were seen, so a new answer comes between the two drives: what the
+first one opened is read in the second too.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.seen.since\",\"1\");localStorage.removeItem(\"yard.seen\");return 1})()"},{"reload":true},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Answered"},{"expect":{"css":".session-row.unread .mark-answered"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"text":"Needs approval"},{"expect":{"css":".mark-approval"}},{"expect":{"css":".session-row","hasText":"[fail] TEST-failing turn"},"text":"Failed"},{"shot":"marks"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"TEST-say hello"},{"wait":300},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"reload":true},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"expect":{"css":".session-row","hasText":"[edit] TEST-fix the greeting"},"text":"Answered"}]'
-yv drive new --viewport mobile --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.seen.since\",\"1\");localStorage.removeItem(\"yard.seen\");return 1})()"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Answered"},{"expect":{"css":".session-row.unread .mark-answered"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"text":"Needs approval"},{"expect":{"css":".mark-approval"}},{"expect":{"css":".session-row","hasText":"[fail] TEST-failing turn"},"text":"Failed"},{"shot":"marks"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"TEST-say hello"},{"wait":300},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"expect":{"css":".session-row","hasText":"[edit] TEST-fix the greeting"},"text":"Answered"}]'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Answered"},{"expect":{"css":".session-row.unread .mark-answered"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"text":"Needs approval"},{"expect":{"css":".mark-approval"}},{"expect":{"css":".session-row","hasText":"[fail] TEST-failing turn"},"text":"Failed"},{"shot":"marks"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"TEST-say hello"},{"wait":300},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"reload":true},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"expect":{"css":".session-row","hasText":"[edit] TEST-fix the greeting"},"text":"Answered"}]'
+yv api '{"op":"session.send","sessionId":"{{sid_echo}}","text":"TEST-say hello again"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Answered"},{"expect":{"css":".session-row.unread .mark-answered"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"text":"Needs approval"},{"expect":{"css":".mark-approval"}},{"expect":{"css":".session-row","hasText":"[fail] TEST-failing turn"},"text":"Failed"},{"shot":"marks"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"TEST-say hello"},{"wait":300},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"expect":{"css":".session-row","hasText":"[edit] TEST-fix the greeting"},"text":"Answered"}]'
+```
+
+### reading-on-one-device-reads-on-all
+
+What is read or marked unread on one device shows on every other. Each drive is
+a browser that has never opened Crew: an answer opened on the phone is read on
+the desktop, and a chat marked unread on the desktop is unread on the phone.
+
+```sh
+yv api '{"op":"session.send","sessionId":"{{sid_think}}","text":"TEST-read me once"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+row=$(yv state | jq -r --arg id "$(v sid_think)" '.sessions[] | select(.id == $id) | .title')
+on() { jq -nc --arg row "$row" --arg text "$1" '{expect:{css:".session-row",hasText:$row},text:$text}'; }
+open=$(jq -nc --arg row "$row" '{click:{css:".session-row",hasText:$row}}')
+yv drive new --viewport desktop --steps "[$(on Answered),{\"shot\":\"answered-on-the-desktop\"}]"
+yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\"},$(on Answered),$open,{\"expect\":\"css:.thread\",\"text\":\"TEST-read me once\"},{\"click\":\"role:button:Open sessions\"},$(on Idle),{\"shot\":\"read-on-the-phone\"}]"
+yv drive new --viewport desktop --steps "[$(on Idle),{\"shot\":\"read-on-the-desktop-too\"},{\"click\":\"role:button:Actions for $row\"},{\"click\":\"role:menuitem:Mark as unread\"},$(on Unread)]"
+yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\"},$(on Unread),{\"shot\":\"unread-on-the-phone-too\"},$open,{\"click\":\"role:button:Open sessions\"},$(on Idle)]"
 ```
 
 ### mark-chat-unread
@@ -132,6 +150,7 @@ Marking a chat unread persists across reloads, including the open chat. Opening
 it deliberately or choosing Mark as read clears it.
 
 ```sh
+yv api '{"op":"session.seen","sessionId":"{{sid_echo}}","turnEndedAt":9999999999999}'
 yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as unread"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"reload":true},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"shot":"marked-unread"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"Echo: TEST-say hello"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as unread"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"reload":true},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as read"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as unread"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"shot":"marked-unread"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"Echo: TEST-say hello"},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as unread"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as read"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"}]'
 ```

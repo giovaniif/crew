@@ -2,11 +2,12 @@ import SwiftUI
 
 struct SessionRow: View {
     let session: SessionMeta
+    let state: RowState
     let hostLabel: String?
 
     var body: some View {
         HStack(spacing: 14) {
-            SessionMark(session: session)
+            SessionMark(session: session, state: state)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(session.displayTitle)
@@ -25,7 +26,7 @@ struct SessionRow: View {
                         .monospacedDigit()
                 }
                 HStack(spacing: 5) {
-                    if let state = session.markState {
+                    if state != .idle {
                         Text(state.label)
                             .fontWeight(.semibold)
                             .foregroundStyle(state.color)
@@ -114,11 +115,8 @@ struct HostMenu: View {
     }
 
     private var dot: Color {
-        switch yard.link {
-        case .online: .yardOk
-        case .connecting: .yardWarn
-        case .offline: .yardBad
-        }
+        if yard.away != nil { return .yardBad }
+        return yard.met ? .yardOk : .gray
     }
 
     private var linkText: String {
