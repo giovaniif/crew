@@ -637,6 +637,36 @@ export interface ComputerInstallMsg {
   ok?: boolean;
 }
 
+export interface BrowserPageReply {
+  url?: string;
+  title?: string;
+  error?: string;
+}
+
+export interface BrowserScreenshotReply {
+  dataUrl?: string;
+  url?: string;
+  title?: string;
+  error?: string;
+}
+
+export interface GrabbedElement {
+  cancelled?: boolean;
+  url?: string;
+  title?: string;
+  tag?: string;
+  id?: string | null;
+  classes?: string[];
+  selector?: string;
+  text?: string;
+  html?: string;
+  sourceFile?: string | null;
+  sourceLine?: number | null;
+  componentName?: string | null;
+  rect?: { x: number; y: number; width: number; height: number };
+  error?: string;
+}
+
 export interface EngineState {
   installed: boolean;
   loggedIn: boolean | null;

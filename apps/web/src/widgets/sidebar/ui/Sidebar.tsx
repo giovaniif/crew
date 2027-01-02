@@ -336,6 +336,10 @@ export function Sidebar({
           <Icon d={SCREEN} />
           Computer
         </button>
+        <button type="button" className={`nav-row ${route.page === "browser" ? "active" : ""}`} onClick={() => actions.go({ page: "browser" })}>
+          <Icon d={SCREEN} />
+          Browser
+        </button>
         {!nativeMenu && (
           <button type="button" className={`nav-row ${inSettings(route) ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
             <Icon d={GEAR} />

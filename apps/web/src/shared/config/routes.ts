@@ -9,6 +9,7 @@ export type Route =
   | { page: "agentEdit"; id: string }
   | { page: "settings"; section?: "voice" | "phone" }
   | { page: "computer" }
+  | { page: "browser" }
   | { page: "preview"; port: number; path: string }
   | { page: "session"; id: string }
   | { page: "review"; id: string }
@@ -48,6 +49,8 @@ export function routeHash(route: Route): string {
       return `#/preview/${route.port}${route.path}`;
     case "computer":
       return "#/computer";
+    case "browser":
+      return "#/browser";
     case "automations":
       return "#/automations";
     case "connectors":
@@ -117,6 +120,7 @@ export function parseHash(hash: string): Route {
   if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
   if (hash === "#/settings/phone") return { page: "settings", section: "phone" };
   if (hash === "#/computer") return { page: "computer" };
+  if (hash === "#/browser") return { page: "browser" };
   const preview = /^#\/preview\/(\d{4,5})(\/.*)?$/.exec(hash);
   if (preview) return { page: "preview", port: Number(preview[1]), path: preview[2] ?? "/" };
   if (hash === "#/connectors" || hash === "#/settings/connectors") return { page: "connectors" };

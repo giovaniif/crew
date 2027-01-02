@@ -471,6 +471,31 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 crate::engines::login::broadcast_status(&app).await;
             });
         }
+        "browser.open" => {
+            let mut answer = crate::computer::browser::open(app, msg["url"].as_str()).await?;
+            answer["op"] = json!("browser.open");
+            answer["ref"] = msg["ref"].clone();
+            let _ = direct.send(answer.to_string());
+        }
+        "browser.navigate" => {
+            let action = msg["action"].as_str().unwrap_or("goto");
+            let mut answer = crate::computer::browser::navigate(app, action, msg["url"].as_str()).await?;
+            answer["op"] = json!("browser.navigate");
+            answer["ref"] = msg["ref"].clone();
+            let _ = direct.send(answer.to_string());
+        }
+        "browser.screenshot" => {
+            let mut answer = crate::computer::browser::screenshot(app).await?;
+            answer["op"] = json!("browser.screenshot");
+            answer["ref"] = msg["ref"].clone();
+            let _ = direct.send(answer.to_string());
+        }
+        "browser.grab" => {
+            let mut answer = crate::computer::browser::grab(app).await?;
+            answer["op"] = json!("browser.grab");
+            answer["ref"] = msg["ref"].clone();
+            let _ = direct.send(answer.to_string());
+        }
         "preview.open" => {
             let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
             let url = app.previews.open(port, msg["path"].as_str().unwrap_or("/"), msg["reopen"] == true)?;
