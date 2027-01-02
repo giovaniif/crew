@@ -201,7 +201,7 @@ struct MatesHomeView: View {
     }
 
     @ViewBuilder private var offlineRow: some View {
-        if case .offline(let why) = yard.link {
+        if let why = app.awayReason {
             OfflineRow(reason: why, yard: yard)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
@@ -225,7 +225,7 @@ struct MatesHomeView: View {
     }
 
     private func sessionRow(_ session: SessionMeta) -> some View {
-        SessionRow(session: session, hostLabel: session.isRemote ? yard.hostLabel(session.host) : nil)
+        SessionRow(session: session, state: yard.rowState(session), hostLabel: session.isRemote ? yard.hostLabel(session.host) : nil)
             .tag(FeedRoute.session(session.id))
             .accessibilityIdentifier("session-row-\(session.id)")
             .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
@@ -238,7 +238,7 @@ struct MatesHomeView: View {
             .swipeActions(edge: .trailing) {
                 Button(session.archived ? "Unarchive" : "Archive", systemImage: "archivebox") {
                     yard.setArchived(session.id, !session.archived)
-                    if !session.archived, app.selected == session.id { app.selected = nil }
+                    if !session.archived { app.close(session.id) }
                 }
                 .tint(.indigo)
             }
@@ -400,18 +400,5 @@ struct MateRow: View {
         .padding(.vertical, 9)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-extension MateMood {
-    var phrase: String {
-        switch self {
-        case .idle: "Idle"
-        case .thinking: "Thinking…"
-        case .working: "Working…"
-        case .waiting: "Waiting for you"
-        case .blocked: "Blocked"
-        case .done: "Done"
-        }
     }
 }

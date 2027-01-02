@@ -275,7 +275,7 @@ fn lost(name: &str) -> String {
 impl Pending {
     pub(in crate::hosts) fn awaited(&mut self, op: &Value) -> Option<(Value, Awaited)> {
         let kind = op["op"].as_str()?;
-        if kind == "agent.seen" {
+        if crate::hosts::domain::remote::only_reads(op) {
             return None;
         }
         let text = |key: &str| op[key].as_str().unwrap_or_default().trim().to_string();
@@ -376,10 +376,10 @@ impl Drop for Pending {
 pub fn refusal(host: &str, op: &Value, why: &str) -> Option<String> {
     let voice = |reply: &str| Some(json!({ "op": reply, "id": op["id"], "kind": "error", "message": why, "hostId": host }).to_string());
     match op["op"].as_str() {
-        Some("agent.seen" | "voice.live.warm" | "voice.live.audio" | "voice.live.stop" | "voice.live.cancel" | "voice.speak.cancel") => None,
+        Some("voice.live.warm" | "voice.live.audio" | "voice.live.stop" | "voice.live.cancel" | "voice.speak.cancel") => None,
         Some("voice.live.start") => voice("voice.live"),
         Some("voice.speak") => voice("voice.audio"),
-        _ => Some(error_for(host, op, &anyhow::Error::msg(why.to_string()))),
+        _ => (!crate::hosts::domain::remote::only_reads(op)).then(|| error_for(host, op, &anyhow::Error::msg(why.to_string()))),
     }
 }
 

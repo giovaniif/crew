@@ -15,12 +15,12 @@ struct ThreadFeed: View, Equatable {
     let mate: AgentInfo?
     let tasks: [OpenTask]
     let online: Bool
-    @Binding var mateTab: MateTab
+    let away: Bool
     let actions: ThreadActions
 
     nonisolated static func == (a: ThreadFeed, b: ThreadFeed) -> Bool {
         MainActor.assumeIsolated {
-            a.id == b.id && a.conversation === b.conversation && a.session == b.session && a.mate == b.mate && a.tasks == b.tasks && a.online == b.online && a.mateTab == b.mateTab
+            a.id == b.id && a.conversation === b.conversation && a.session == b.session && a.mate == b.mate && a.tasks == b.tasks && a.online == b.online && a.away == b.away
         }
     }
 
@@ -34,11 +34,7 @@ struct ThreadFeed: View, Equatable {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     if let session, mate == nil { SessionHeader(session: session, yard: yard) }
-                    if let mate, mateTab == .slack {
-                        MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
-                    } else {
-                        thread
-                    }
+                    thread
                     Color.clear.frame(height: 4).id("end")
                 }
                 .padding(.horizontal, 16)
@@ -46,8 +42,8 @@ struct ThreadFeed: View, Equatable {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
-            .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
-            .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
+            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .scrollDismissesKeyboard(.interactively)
             .onScrollPhaseChange { old, new, context in
                 if new == .interacting {
@@ -69,7 +65,7 @@ struct ThreadFeed: View, Equatable {
     }
 
     private func showEnd(_ proxy: ScrollViewProxy) {
-        guard mate != nil, mateTab == .chat else { return }
+        guard mate != nil else { return }
         proxy.scrollTo("end", anchor: .bottom)
     }
 
@@ -119,7 +115,7 @@ struct ThreadFeed: View, Equatable {
                 Text(preview).lineLimit(5).foregroundStyle(.secondary)
             }
             HStack {
-                if online {
+                if !away {
                     ProgressView().controlSize(.small)
                     Text("Loading conversation…")
                 } else {

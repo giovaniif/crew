@@ -84,6 +84,7 @@ struct TaskListView: View {
 
     let tasks: [OpenTask]
     let online: Bool
+    let away: Bool
     let open: (String) -> Void
     let stop: (String) -> Void
     @State private var all = false
@@ -163,7 +164,7 @@ struct TaskListView: View {
                         .contentShape(Rectangle())
                 }
                 .disabled(!online)
-                .opacity(online ? 1 : 0.4)
+                .opacity(away ? 0.4 : 1)
                 .accessibilityLabel("Stop: \(task.title)")
             }
         }
@@ -273,39 +274,5 @@ struct ReplyingToBar: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 18))
         .padding(.horizontal, 12)
         .frame(maxWidth: 760)
-    }
-}
-
-struct TaskPageBar: View {
-    let title: String
-    let mate: AgentInfo
-    let back: (() -> Void)?
-
-    var body: some View {
-        HStack(spacing: 10) {
-            if let back {
-                Button(action: back) {
-                    Label("Chat", systemImage: "chevron.left")
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .frame(height: 36)
-                        .background(.fill.tertiary, in: .capsule)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Back to \(mate.name)’s chat")
-            }
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(2)
-                .accessibilityIdentifier("task-page-title")
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: 728)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 2)
-        .frame(maxWidth: .infinity)
-        .background(.background)
     }
 }

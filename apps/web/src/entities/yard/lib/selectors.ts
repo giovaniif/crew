@@ -25,6 +25,8 @@ export function hearsLive(voice: VoiceInfo | null): boolean {
   return !!live?.installed && !live.download && (voice?.language === "auto" || live.languages.includes(voice?.language ?? ""));
 }
 
+export const hostShownOnline = (state: State, host: string): boolean => hostOnline(state.reconnecting ? { ...state, connected: true } : state, host);
+
 export function voiceHostOrder(state: State, own: string): string[] {
   return [...new Set([own, "local", ...state.hosts.map((h) => h.id)])].filter((id) => hostOnline(state, id));
 }

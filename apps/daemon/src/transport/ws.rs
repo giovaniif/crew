@@ -145,7 +145,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
                             },
                         };
                         if let Err(e) = sent {
-                            if msg["op"] != "agent.seen" {
+                            if !crate::hosts::remote::only_reads(&msg) {
                                 let _ = direct.send(crate::hosts::remote::error_for(&host, &msg, &e));
                             }
                         }
@@ -233,7 +233,7 @@ impl Outlet {
     }
 }
 
-const IN_ORDER: [&str; 13] = [
+const IN_ORDER: [&str; 14] = [
     "session.send",
     "task.reply",
     "artifact.get",
@@ -247,6 +247,7 @@ const IN_ORDER: [&str; 13] = [
     "session.rename",
     "session.link",
     "session.update",
+    "session.seen",
 ];
 
 fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
@@ -898,6 +899,15 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                     }
                 }
             });
+        }
+        "session.seen" => {
+            let sid = str_field(msg, "sessionId")?;
+            if msg["unread"] == true {
+                app.note_meta(sid, |m| !std::mem::replace(&mut m.unread, true))?;
+            } else {
+                let turn_end = msg["turnEndedAt"].as_u64().unwrap_or(0);
+                app.note_meta(sid, |m| m.see(turn_end))?;
+            }
         }
         other => bail!("unknown op `{other}`"),
     }

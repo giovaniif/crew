@@ -12,7 +12,8 @@ final class Yard {
 
     let host: URL
     let demo: Bool
-    private(set) var link: Link = .connecting
+    private(set) var link: Link = .connecting { didSet { watchLink() } }
+    private(set) var away: String?
     private(set) var ready = false
     private(set) var met = false
     private(set) var light = false
@@ -77,6 +78,10 @@ final class Yard {
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var started = false
+    @ObservationIgnored private let patience: Duration
+    @ObservationIgnored private var awayTimer: Task<Void, Never>?
+    @ObservationIgnored private var asleep = false
+    @ObservationIgnored private var lastProblem: String?
     @ObservationIgnored private let cache: YardCache?
     @ObservationIgnored private let eventPause: Duration?
     @ObservationIgnored private var heldEvents: [(id: String, event: JSON, seq: Int)] = []
@@ -99,12 +104,13 @@ final class Yard {
     @ObservationIgnored var onConnected: (() -> Void)?
     @ObservationIgnored var onAttention: ((SessionMeta) -> Void)?
 
-    init(host: URL, transport: YardTransport, demo: Bool = false, cache: YardCache? = nil, eventPause: Duration? = nil) {
+    init(host: URL, transport: YardTransport, demo: Bool = false, cache: YardCache? = nil, eventPause: Duration? = nil, patience: Duration = .seconds(4)) {
         self.host = host
         self.transport = transport
         self.demo = demo
         self.cache = cache
         self.eventPause = eventPause
+        self.patience = patience
         transport.onMessage = { [weak self] in self?.receive($0) }
         transport.onClosed = { [weak self] in self?.closed($0) }
         connectors.send = { [weak self] in self?.send($0) }
@@ -120,6 +126,45 @@ final class Yard {
         link = .connecting
         restore()
         transport.start()
+    }
+
+    private func watchLink() {
+        switch link {
+        case .online:
+            stopWaiting()
+        case .connecting:
+            waitForLink()
+        case .offline(let why):
+            lastProblem = why
+            if away != nil { away = why } else { waitForLink() }
+        }
+    }
+
+    private func waitForLink() {
+        guard started, !asleep, away == nil, awayTimer == nil else { return }
+        awayTimer = Task { [weak self, patience = self.patience] in
+            try? await Task.sleep(for: patience)
+            guard let self, !Task.isCancelled else { return }
+            self.awayTimer = nil
+            self.away = self.lastProblem ?? "Can’t reach the host yet."
+        }
+    }
+
+    private func stopWaiting() {
+        awayTimer?.cancel()
+        awayTimer = nil
+        away = nil
+        lastProblem = nil
+    }
+
+    func sleep() {
+        asleep = true
+        stopWaiting()
+    }
+
+    func wake() {
+        asleep = false
+        if link != .online { waitForLink() }
     }
 
     private func restore() {
@@ -172,6 +217,7 @@ final class Yard {
         eventTimer = nil
         heldEvents.removeAll()
         started = false
+        stopWaiting()
         retry?.cancel()
         if pushAvailable && !demo && link == .online {
             transport.finish(with: registration(nil))
@@ -558,6 +604,20 @@ final class Yard {
         _ = conversation(id)
         guard case .online = link, opened.insert(id).inserted else { return }
         requestHistory(id)
+    }
+
+    func see(_ id: String, arriving: Bool) {
+        guard met, var session = sessions[id], isOnline(session.host) else { return }
+        if session.needsYou != nil, let mate = agentOf(session), mate.chat == id {
+            send(["op": "agent.seen", "agentId": .string(mate.id)])
+        }
+        guard let seen = session.seenAt else { return }
+        let end = session.turnEndedAt ?? 0
+        guard session.unread ? arriving : end > seen else { return }
+        session.seenAt = max(seen, end)
+        session.unread = false
+        sessions[id] = session
+        send(["op": "session.seen", "sessionId": .string(id), "turnEndedAt": .number(end)])
     }
 
     func leave(_ id: String) {

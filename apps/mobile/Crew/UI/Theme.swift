@@ -132,14 +132,15 @@ struct EngineBadge: View {
 
 struct SessionMark: View {
     let session: SessionMeta
+    let state: RowState
     var size: CGFloat = 44
 
     var body: some View {
         EngineBadge(engine: session.engine, size: size)
             .overlay(alignment: .bottomTrailing) {
-                if let state = session.markState {
-                    badge(state)
-                        .frame(width: 18, height: 18)
+                if state != .idle, state != .offline {
+                    badge
+                        .frame(width: dot ? 12 : 18, height: dot ? 12 : 18)
                         .background(state.color, in: .circle)
                         .overlay { Circle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: 2).padding(-2) }
                         .offset(x: 4, y: 4)
@@ -148,9 +149,13 @@ struct SessionMark: View {
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder private func badge(_ state: SessionMeta.MarkState) -> some View {
+    private var dot: Bool { state == .answered || state == .unread }
+
+    @ViewBuilder private var badge: some View {
         if state == .working {
             WorkingRing().padding(4)
+        } else if dot {
+            Color.clear
         } else {
             Image(systemName: state.symbol)
                 .font(.system(size: 9, weight: .black))
@@ -171,45 +176,23 @@ struct WorkingRing: View {
     }
 }
 
-extension SessionMeta {
-    enum MarkState {
-        case working, waiting, queued, failed
-
-        var symbol: String {
-            switch self {
-            case .working: "circle"
-            case .waiting: "hand.raised.fill"
-            case .queued: "hourglass"
-            case .failed: "exclamationmark"
-            }
-        }
-
-        var color: Color {
-            switch self {
-            case .working: .yardInfo
-            case .waiting: .yardWarn
-            case .queued: .gray
-            case .failed: .yardBad
-            }
-        }
-
-        var label: String {
-            switch self {
-            case .working: "Working"
-            case .waiting: "Needs you"
-            case .queued: "Queued"
-            case .failed: "Failed"
-            }
+extension RowState {
+    var symbol: String {
+        switch self {
+        case .approval, .connector: "hand.raised.fill"
+        case .queued: "hourglass"
+        case .failed: "exclamationmark"
+        case .offline: "wifi.slash"
+        case .working, .answered, .unread, .idle: "circle.fill"
         }
     }
 
-    var markState: MarkState? {
-        switch rowStatus {
-        case .running: .working
-        case .queued: .queued
-        case .needsApproval: .waiting
-        case .error: .failed
-        case .idle: lastTurn == "failed" ? .failed : nil
+    var color: Color {
+        switch self {
+        case .working, .answered, .unread: .yardInfo
+        case .approval, .connector: .yardWarn
+        case .queued, .idle, .offline: .gray
+        case .failed: .yardBad
         }
     }
 }

@@ -145,6 +145,11 @@ extension Yard {
             .sorted { ($0.state.rawValue, $0.session.createdAt, $0.id) < ($1.state.rawValue, $1.session.createdAt, $1.id) }
     }
 
+    func chatOfTask(_ id: String) -> String? {
+        guard let task = sessions[id], task.isTask, let chat = agentOf(task)?.chat, chat != id, sessions[chat] != nil else { return nil }
+        return chat
+    }
+
     func replyToTask(_ reply: TaskReply, text: String, attachments: [Attachment]) async -> String? {
         var msg: [String: JSON] = ["op": "task.reply", "sessionId": .string(reply.task.id), "text": .string(text), "message": .string(reply.messageId)]
         if !attachments.isEmpty { msg["attachments"] = JSON(attachments.map(\.id)) }

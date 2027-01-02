@@ -79,6 +79,10 @@ pub struct Meta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_turn: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen_at: Option<u64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unread: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_resume_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_resume_hold: Option<ClaudeResumeHold>,
@@ -150,6 +154,17 @@ impl Meta {
 
     pub fn waits_in_line(&self) -> bool {
         self.task.is_some() && self.status == "idle" && !self.pending.is_empty() && !self.archived
+    }
+
+    pub fn track_seen(&mut self) {
+        self.seen_at.get_or_insert(self.turn_ended_at.unwrap_or(0));
+    }
+
+    pub fn see(&mut self, turn_end: u64) -> bool {
+        let before = (self.seen_at, self.unread);
+        self.seen_at = Some(turn_end.min(self.turn_ended_at.unwrap_or(0)).max(self.seen_at.unwrap_or(0)));
+        self.unread = false;
+        before != (self.seen_at, self.unread)
     }
 
     pub fn holds_place(&self, key: &str) -> bool {

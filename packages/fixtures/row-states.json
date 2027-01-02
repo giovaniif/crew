@@ -1,0 +1,36 @@
+{
+  "sessions": [
+    {"name": "never talked", "session": {}, "online": true, "state": "idle"},
+    {"name": "working", "session": {"status": "running"}, "online": true, "state": "working"},
+    {"name": "needs approval", "session": {"status": "needs_approval"}, "online": true, "state": "approval"},
+    {"name": "queued", "session": {"status": "queued"}, "online": true, "state": "queued"},
+    {"name": "turn over, background work left", "session": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 0, "background": ["tool-1"]}, "online": true, "state": "working"},
+    {"name": "asks for a connector", "session": {"needsConnector": [{"requestId": "r1", "service": "Linear", "at": 1}]}, "online": true, "state": "connector"},
+    {"name": "connector answered", "session": {"needsConnector": [{"requestId": "r1", "service": "Linear", "at": 1, "outcome": "connected"}]}, "online": true, "state": "idle"},
+    {"name": "finished, not read", "session": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 0}, "online": true, "state": "answered"},
+    {"name": "finished, read on any device", "session": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200}, "online": true, "state": "idle"},
+    {"name": "a newer answer than the one read", "session": {"turnEndedAt": 300, "lastTurn": "completed", "seenAt": 200}, "online": true, "state": "answered"},
+    {"name": "failed, not read", "session": {"turnEndedAt": 200, "lastTurn": "failed", "seenAt": 0}, "online": true, "state": "failed"},
+    {"name": "failed, read on any device", "session": {"turnEndedAt": 200, "lastTurn": "failed", "seenAt": 200}, "online": true, "state": "idle"},
+    {"name": "stopped", "session": {"turnEndedAt": 200, "lastTurn": "interrupted", "seenAt": 0}, "online": true, "state": "idle"},
+    {"name": "engine error", "session": {"status": "error", "seenAt": 200, "turnEndedAt": 200}, "online": true, "state": "failed"},
+    {"name": "marked unread", "session": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200, "unread": true}, "online": true, "state": "unread"},
+    {"name": "marked unread, working again", "session": {"status": "running", "seenAt": 200, "unread": true}, "online": true, "state": "working"},
+    {"name": "host away", "session": {"status": "running"}, "online": false, "state": "offline"}
+  ],
+  "mates": [
+    {"name": "no chat yet", "agent": {}, "chat": null, "tasks": [], "state": "idle"},
+    {"name": "asks for a folder", "agent": {"request": {"cwd": "/home/me/www"}}, "chat": null, "tasks": [], "state": "approval"},
+    {"name": "calls the owner", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200, "needsYou": {"message": "Pick a plan", "at": 1}}, "tasks": [], "state": "approval"},
+    {"name": "chat works", "agent": {}, "chat": {"status": "running"}, "tasks": [], "state": "working"},
+    {"name": "chat asks for a connector", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200, "needsConnector": [{"requestId": "r1", "service": "Linear", "at": 1}]}, "tasks": [], "state": "connector"},
+    {"name": "a task works", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200}, "tasks": [{"id": "t1", "title": "Fix the login", "agent": "mate", "task": {}, "createdAt": 1, "updatedAt": 1, "status": "running"}], "state": "working"},
+    {"name": "a task waits in line", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200}, "tasks": [{"id": "t1", "title": "Fix the login", "agent": "mate", "task": {}, "createdAt": 1, "updatedAt": 1, "status": "idle", "pending": [{"id": "q", "text": "x"}]}], "state": "working"},
+    {"name": "a task needs approval while the chat works", "agent": {}, "chat": {"status": "running"}, "tasks": [{"id": "t1", "title": "Fix the login", "agent": "mate", "task": {}, "createdAt": 1, "updatedAt": 1, "status": "needs_approval"}], "state": "approval"},
+    {"name": "answered, a task still works", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 0}, "tasks": [{"id": "t1", "title": "Fix the login", "agent": "mate", "task": {}, "createdAt": 1, "updatedAt": 1, "status": "running"}], "state": "answered"},
+    {"name": "answered, not read", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 0}, "tasks": [], "state": "answered"},
+    {"name": "answered, read on any device", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200}, "tasks": [], "state": "idle"},
+    {"name": "marked unread", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "completed", "seenAt": 200, "unread": true}, "tasks": [], "state": "unread"},
+    {"name": "failed, not read", "agent": {}, "chat": {"turnEndedAt": 200, "lastTurn": "failed", "seenAt": 0}, "tasks": [], "state": "failed"}
+  ]
+}

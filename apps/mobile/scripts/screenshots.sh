@@ -70,6 +70,7 @@ if [ -n "$ipad" ]; then
   xcrun simctl install "$udid" "$app"
   xcrun simctl ui "$udid" appearance light
   shoot light-ipad-slack-split slack:T01/C01 12
+  shoot light-ipad-task-page session:t-install 12
   shoot light-ipad-canvas-board artifact:d-canvas:architecture 12
   xcrun simctl terminate "$udid" "$bundle" || true
 fi

@@ -19,6 +19,28 @@ enum FeedRoute: Hashable {
     case slack(team: String, channel: String)
 }
 
+struct TaskRoute: Hashable {
+    let id: String
+}
+
+struct Place: Equatable {
+    var root: FeedRoute?
+    var tasks: [TaskRoute] = []
+
+    init(root: FeedRoute? = nil) { self.root = root }
+
+    init(opening id: String, from chat: String?) {
+        root = .session(chat ?? id)
+        tasks = chat == nil ? [] : [TaskRoute(id: id)]
+    }
+
+    var session: String? {
+        if let task = tasks.last { return task.id }
+        if case .session(let id) = root { return id }
+        return nil
+    }
+}
+
 enum FeedItem: Identifiable {
     case session(SessionMeta)
     case agent(AgentInfo, chat: SessionMeta?)

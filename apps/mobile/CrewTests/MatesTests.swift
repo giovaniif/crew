@@ -17,15 +17,15 @@ final class MatesTests: XCTestCase {
             "sessions": [["id": "place", "title": "Thread", "updatedAt": 6000, "status": "running"]],
             "agents": [["id": "reviewer", "name": "Reviewer"]],
             "slack": ["places": [
-                ["key": "T/C/123", "agentId": "reviewer", "sessionId": "place", "name": "#dev · thread · Review"],
+                ["key": "T/C/123", "agentId": "reviewer", "sessionId": "place", "name": "#dev · thread · Review", "at": 5],
+                ["key": "T/C/789", "agentId": "reviewer", "sessionId": "gone", "name": "#ops", "at": 9],
                 ["key": "T/C/456", "agentId": "else", "sessionId": "place", "name": "Other"]
             ]]
         ])
         guard let mate = yard.agents.first else { return XCTFail("Missing mate") }
-        let threads = yard.mateSlackThreads(mate).active
-        XCTAssertEqual(threads.count, 1)
-        XCTAssertEqual(threads.first?.route, .session("place"))
-        XCTAssertEqual(threads.first?.label, "#dev · thread · Review")
+        let threads = yard.mateSlackThreads(mate)
+        XCTAssertEqual(threads.map(\.name), ["#ops", "#dev · thread · Review"], "the thread written to last comes first")
+        XCTAssertEqual(threads.last?.session?.id, "place")
     }
 
     func testMatesCarryTheirFaceStateAndLastLine() {
@@ -36,7 +36,8 @@ final class MatesTests: XCTestCase {
                  "lastMessage": "  Should I\nmerge it?  "],
                 ["id": "a2", "title": "Docs chat", "updatedAt": 5_000, "status": "running"],
                 ["id": "a3", "title": "Triage chat", "updatedAt": 4_000, "status": "idle", "lastTurn": "failed"],
-                ["id": "a4", "title": "Home chat", "updatedAt": 3_000, "status": "idle"],
+                ["id": "a4", "title": "Home chat", "updatedAt": 3_000, "status": "idle",
+                 "lastTurn": "completed", "turnEndedAt": 3_000, "seenAt": 0],
                 ["id": "a5", "title": "Queue chat", "updatedAt": 2_000, "status": "queued"],
                 ["id": "s1", "title": "Plain session", "updatedAt": 7_000]
             ],
@@ -56,8 +57,9 @@ final class MatesTests: XCTestCase {
         XCTAssertEqual(mood("reviewer"), .waiting)
         XCTAssertEqual(mood("docs"), .working)
         XCTAssertEqual(mood("triage"), .blocked, "a failed turn is a block")
-        XCTAssertEqual(mood("homelab"), .done)
+        XCTAssertEqual(mood("homelab"), .done, "an answer nobody read yet")
         XCTAssertEqual(mood("queue"), .thinking, "a queued turn is thinking")
+        XCTAssertEqual(entries.first { $0.id == "queue" }?.line, "Waiting for room on the host")
         XCTAssertEqual(mood("idle"), .idle, "a mate that never talked is idle")
         XCTAssertEqual(mood("away"), .blocked, "a mate on a host that is not connected is blocked")
 

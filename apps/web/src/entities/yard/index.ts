@@ -8,6 +8,7 @@ export {
   hostErrorText,
   hostName,
   hostOnline,
+  hostShownOnline,
   modelsOn,
   usageOn,
   voiceHostOrder,

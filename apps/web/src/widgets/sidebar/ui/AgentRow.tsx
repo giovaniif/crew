@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { AgentAvatar, agentHost, agentStatus, conversationOf, needsOwner, openTasks } from "@/entities/agent";
 import { ROW_LABEL, RowMark, type RowState, rowState, type useSeen } from "@/entities/session";
-import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
+import { type Actions, hostName, hostShownOnline, type State } from "@/entities/yard";
 import type { Agent } from "@/shared/api";
 import type { SidebarReadAction } from "./SidebarPlacementMenu";
 
 export function agentRowInfo(state: State, agent: Agent, seen: ReturnType<typeof useSeen>) {
   const host = agentHost(agent);
-  const online = host === "local" || hostOnline(state, host);
+  const online = host === "local" || hostShownOnline(state, host);
   const chat = conversationOf(agent, state.sessions);
   const status = agentStatus(agent, state.sessions, Date.now(), chat ? seen.seenAt(chat.id) : Infinity, online ? undefined : hostName(state, host));
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack) || !!chat?.needsYou;
