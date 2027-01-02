@@ -168,7 +168,7 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .command-button kbd { flex: none; color: var(--muted); font: 11px/1.5 var(--mono); font-weight: 400; }
 @media (hover: none) and (pointer: coarse) { .command-button kbd { display: none; } }
 .sidebar-top { padding: 0 8px 8px; }
-.sidebar-create { display: flex; align-items: center; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: var(--item-radius); }
+.sidebar-create { display: flex; align-items: center; margin-top: 4px; border-radius: var(--item-radius); }
 .sidebar-create.active { background: var(--fill-strong); }
 .sidebar-create .nav-row { flex: 1; min-width: 0; }
 .sidebar-create .btn-icon { flex: none; }

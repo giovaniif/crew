@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { loadReading, readingFor } from "../lib/readingVoice";
+import type { VoiceLink } from "@/shared/api";
+import { chime, resumeShared } from "../lib/audioContext";
+import { hostSpeaks, spokenLanguage } from "../lib/language";
+import { canStream, LiveRecognition } from "../lib/liveRecognition";
+import { HostReader } from "../lib/reader";
+import { crewVoice, loadReading, readingFor } from "../lib/readingVoice";
 import { canRecord, ServerRecognition, type Transcribe } from "../lib/serverRecognition";
+import { usedVoice, usesVoice } from "../lib/used";
 import {
   type Cue,
   type Heard,
@@ -12,9 +18,11 @@ import {
   markEnd,
   noRecognitionText,
   recognitionProblem,
+  type Saying,
   SILENCE_MS,
   START,
   speechChunks,
+  unsaid,
   VOICE_OFF,
   type VoiceEffect,
   type VoiceInput,
@@ -30,8 +38,11 @@ const macAppWindow = () => (window as any).__CREW_APP_MENU__ === true;
 
 const recordsHere = (transcribe?: Transcribe) => !!transcribe && canRecord();
 
-export function micUnavailable(transcribe?: Transcribe): string | null {
+const streams = (link?: VoiceLink | null): link is VoiceLink => !!link && canStream();
+
+export function micUnavailable(transcribe?: Transcribe, link?: VoiceLink | null): string | null {
   if (!window.isSecureContext) return "Voice input needs a secure page (https or this computer).";
+  if (streams(link)) return null;
   if (recordsHere(transcribe)) return null;
   if (!recognitionClass()) return noRecognitionText(inAppWindow() ? (macAppWindow() ? "macApp" : "app") : "browser");
   return null;
@@ -39,15 +50,19 @@ export function micUnavailable(transcribe?: Transcribe): string | null {
 
 const MAX_RESTARTS = 5;
 const QUICK_END_MS = 1500;
+const SETTLED_MS = 200;
+const UNSETTLED_MS = 6000;
 
 export interface VoiceOptions {
   text(): string;
   setText(text: string): void;
   submit(): void;
-  cue?: { n: number; cue: Cue } | null;
+  cue?: { n: number; turn: string; cue: Cue } | null;
+  saying?: Saying;
   scope?: string;
   carry?: boolean;
   transcribe?: Transcribe;
+  link?: VoiceLink | null;
 }
 
 const CARRY_MS = 30_000;
@@ -59,7 +74,7 @@ export function useVoice(opts: VoiceOptions) {
   const [dictating, setDictating] = useState(false);
   const [mode, setMode] = useState<VoiceMode>(VOICE_OFF);
   const [error, setError] = useState<string | null>(null);
-  const unavailable = micUnavailable(opts.transcribe);
+  const unavailable = micUnavailable(opts.transcribe, opts.link);
 
   const modeRef = useRef<VoiceMode>(VOICE_OFF);
   const want = useRef<"none" | "dictate" | "voice">("none");
@@ -74,6 +89,10 @@ export function useVoice(opts: VoiceOptions) {
   const speaking = useRef("");
   const speechGen = useRef(0);
   const utterances = useRef<SpeechSynthesisUtterance[]>([]);
+  const reader = useRef<HostReader | null>(null);
+  const settled = useRef(false);
+  const said = useRef<Saying>({ turn: "", text: "" });
+  const skipped = useRef("");
 
   const dispatch = (input: VoiceInput) => {
     const step = voiceStep(modeRef.current, input);
@@ -95,6 +114,9 @@ export function useVoice(opts: VoiceOptions) {
       case "speak":
         say(effect.text);
         return;
+      case "add":
+        add(effect.text);
+        return;
       case "hush":
         hush();
         return;
@@ -103,7 +125,7 @@ export function useVoice(opts: VoiceOptions) {
         timer.current = setTimeout(() => {
           timer.current = null;
           dispatch({ type: "silence", hasText: o.current.text().trim() !== "" });
-        }, SILENCE_MS);
+        }, pauseMs());
         return;
       case "disarm":
         if (timer.current) clearTimeout(timer.current);
@@ -115,24 +137,32 @@ export function useVoice(opts: VoiceOptions) {
     }
   };
 
+  const pauseMs = () => {
+    if (!rec.current?.live) return SILENCE_MS;
+    return settled.current ? SETTLED_MS : UNSETTLED_MS;
+  };
+
   const onResults = (list: Heard[]) => {
     results.current = list;
+    settled.current = list.every((r) => r.final);
     const spoken = heardText(list, from.current);
     if (!spoken) return;
     const phase = modeRef.current.phase;
     if (want.current === "voice" && phase === "speaking") {
       if (isEcho(spoken, speaking.current)) {
-        from.current = markEnd(list);
+        if (!rec.current?.live || settled.current) from.current = markEnd(list);
         return;
       }
       if (isStopWord(spoken)) {
         if (list.slice(from.current.i).every((r) => r.final)) {
           from.current = markEnd(list);
-          dispatch({ type: "stop" });
+          stopReading();
         }
         return;
       }
+      if (rec.current?.live && !settled.current && !/\s/.test(spoken)) return;
       base.current = o.current.text();
+      skipped.current = said.current.turn;
       dispatch({ type: "heard" });
     } else if (want.current === "voice") {
       if (phase !== "listening") return;
@@ -151,12 +181,13 @@ export function useVoice(opts: VoiceOptions) {
 
   const listen = () => {
     if (rec.current) return;
-    const transcribe = o.current.transcribe;
-    const Rec = recordsHere(transcribe) ? null : recognitionClass();
-    if (!Rec && !recordsHere(transcribe)) return fail(micUnavailable(transcribe) ?? "Voice input is not available.");
+    const { transcribe, link } = o.current;
+    const live = streams(link) ? link : null;
+    const Rec = live || recordsHere(transcribe) ? null : recognitionClass();
+    if (!live && !Rec && !recordsHere(transcribe)) return fail(micUnavailable(transcribe) ?? "Voice input is not available.");
     let r: any;
     try {
-      r = Rec ? new Rec() : new ServerRecognition((audio) => transcribe!(audio));
+      r = live ? new LiveRecognition(live) : Rec ? new Rec() : new ServerRecognition((audio) => transcribe!(audio));
       r.continuous = true;
       r.interimResults = true;
     } catch (e) {
@@ -216,7 +247,35 @@ export function useVoice(opts: VoiceOptions) {
     } catch {}
   };
 
+  const hostVoice = (): number | null => (o.current.link ? crewVoice(loadReading()) : null);
+
   const say = (text: string) => {
+    hush();
+    const voice = hostVoice();
+    if (voice === null) return sayHere(text);
+    speaking.current = text;
+    const mine: HostReader = new HostReader(
+      o.current.link!,
+      voice,
+      spokenLanguage(o.current.link!.language),
+      () => {
+        if (reader.current === mine) dispatch({ type: "spoken" });
+      },
+      (unread) => {
+        if (reader.current === mine) sayHere(unread);
+      },
+    );
+    reader.current = mine;
+    mine.add(text);
+  };
+
+  const add = (text: string) => {
+    if (!reader.current) return say(text);
+    speaking.current = `${speaking.current} ${text}`;
+    reader.current.add(text);
+  };
+
+  const sayHere = (text: string) => {
     hush();
     const gen = speechGen.current;
     const synth = synthesis();
@@ -250,10 +309,17 @@ export function useVoice(opts: VoiceOptions) {
   const hush = () => {
     speechGen.current++;
     speaking.current = "";
+    reader.current?.hush();
+    reader.current = null;
     utterances.current = [];
     try {
       synthesis()?.cancel();
     } catch {}
+  };
+
+  const stopReading = () => {
+    skipped.current = said.current.turn;
+    dispatch({ type: "stop" });
   };
 
   const stopAll = () => {
@@ -301,13 +367,39 @@ export function useVoice(opts: VoiceOptions) {
     const c = opts.cue;
     if (!c || c.n === lastCue.current) return;
     lastCue.current = c.n;
-    if (modeRef.current.phase !== "off") dispatch({ type: "cue", cue: c.cue });
+    if (modeRef.current.phase === "off") return;
+    const saying = o.current.saying;
+    if (c.cue.kind !== "answer" || hostVoice() === null || saying?.turn !== c.turn) return dispatch({ type: "cue", cue: c.cue });
+    if (skipped.current === c.turn) return dispatch({ type: "rest", text: "" });
+    const before = said.current.turn === c.turn ? said.current.text : "";
+    said.current = saying;
+    dispatch({ type: "rest", text: unsaid(saying.text, before, true) || (before ? "" : c.cue.text) });
   }, [opts.cue?.n]);
+
+  useEffect(() => {
+    const saying = opts.saying;
+    const { phase, after } = modeRef.current;
+    if (!saying || hostVoice() === null || skipped.current === saying.turn) return;
+    if (phase !== "waiting" && !(phase === "speaking" && after === "more")) return;
+    const before = said.current.turn === saying.turn ? said.current.text : "";
+    const text = unsaid(saying.text, before, false);
+    if (!text) return;
+    said.current = saying;
+    dispatch({ type: "saying", text });
+  }, [opts.saying?.turn, opts.saying?.text]);
+
+  useEffect(() => {
+    const link = opts.link;
+    if (!link) return;
+    hostSpeaks(link.language);
+    if (usesVoice()) link.warm(true);
+  }, [opts.link]);
 
   const startDictation = () => {
     setError(null);
-    const why = micUnavailable(o.current.transcribe);
+    const why = micUnavailable(o.current.transcribe, o.current.link);
     if (why) return setError(why);
+    usedVoice();
     want.current = "dictate";
     restarts.current = 0;
     setDictating(true);
@@ -323,11 +415,20 @@ export function useVoice(opts: VoiceOptions) {
   const toggleVoice = () => {
     setError(null);
     if (voiceOn) return dispatch({ type: "off" });
-    const why = micUnavailable(o.current.transcribe);
+    const why = micUnavailable(o.current.transcribe, o.current.link);
     if (why) return setError(why);
+    usedVoice();
     if (dictating) stopDictation();
     restarts.current = 0;
-    dispatch({ type: "on" });
+    said.current = o.current.saying ?? { turn: "", text: "" };
+    skipped.current = "";
+    resumeShared();
+    const quiet = streams(o.current.link);
+    if (quiet) {
+      o.current.link?.warm(true);
+      chime();
+    }
+    dispatch({ type: "on", quiet });
   };
 
   useEffect(() => {
@@ -335,7 +436,7 @@ export function useVoice(opts: VoiceOptions) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (dictating) stopDictation();
-      else if (modeRef.current.phase === "speaking") dispatch({ type: "stop" });
+      else if (modeRef.current.phase === "speaking") stopReading();
       else dispatch({ type: "off" });
     };
     window.addEventListener("keydown", onKey);
@@ -344,15 +445,18 @@ export function useVoice(opts: VoiceOptions) {
 
   return {
     unavailable,
-    away: inAppWindow() && !recordsHere(opts.transcribe) ? "Open in a browser" : null,
+    away: inAppWindow() && !streams(opts.link) && !recordsHere(opts.transcribe) ? "Open in a browser" : null,
     error,
     dictating,
     toggleDictation: () => (dictating ? stopDictation() : startDictation()),
     mode,
-    canSpeak: !!synthesis(),
+    canSpeak: !!opts.link || !!synthesis(),
     toggleVoice,
-    stopSpeaking: () => dispatch({ type: "stop" }),
+    warm: () => opts.link?.warm(true),
+    stopSpeaking: stopReading,
     sent: () => {
+      said.current = o.current.saying ?? { turn: "", text: "" };
+      skipped.current = "";
       if (modeRef.current.phase !== "off") return dispatch({ type: "sent" });
       if (want.current === "dictate") want.current = "none";
       setDictating(false);

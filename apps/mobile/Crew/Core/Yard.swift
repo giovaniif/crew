@@ -63,6 +63,7 @@ final class Yard {
     var slack = SlackState() { didSet { if slack.agentBySession != oldValue.agentBySession { listsAt &+= 1 } } }
     let connectors = ConnectorStore()
     let work = WorkspaceStore()
+    let voice = HostVoice()
     var returned: [String: String] = [:]
     var problem: String?
     var drafts: [String: String] = [:]
@@ -108,6 +109,9 @@ final class Yard {
         transport.onClosed = { [weak self] in self?.closed($0) }
         connectors.send = { [weak self] in self?.send($0) }
         connectors.onConnected = { [weak self] in self?.answerAsks(on: $0, $1) }
+        voice.send = { [weak self] in self?.send($0) }
+        voice.ask = { [weak self] in await self?.ask($0, timeout: 10) ?? .null }
+        voice.others = { [weak self] in self?.hosts.filter(\.connected).map(\.id) ?? [] }
     }
 
     func start() {
@@ -211,6 +215,7 @@ final class Yard {
         flushEvents()
         letGo()
         connectors.closed()
+        voice.lost()
         guard started else { return }
         failures += 1
         let delay = Self.retryDelay(after: failures)
@@ -290,7 +295,7 @@ final class Yard {
         }
         if msg["op"].string == "event" { hear(msg); return }
         flushEvents()
-        if work.take(msg) || connectors.take(msg) { return }
+        if work.take(msg) || connectors.take(msg) || voice.take(msg) { return }
         switch msg["op"].text {
         case "mobile.push":
             pushRegistered = msg["enabled"].bool == true
@@ -344,6 +349,7 @@ final class Yard {
             onSessionsChanged?()
         case "hosts":
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
+            for host in hosts where !host.connected { voice.lost(host: host.id) }
             let known = Set(["local"] + hosts.map(\.id))
             sessions = sessions.filter { known.contains($0.value.host) }
             archivedCounts = archivedCounts.filter { known.contains($0.key) }

@@ -26,7 +26,7 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
     private var observers: [NSObjectProtocol] = []
     let playFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
 
-    var isListening: Bool { task != nil }
+    var isListening: Bool { task != nil || tap.stream != nil }
     var isSpeaking: Bool { speaking }
 
     override init() {
@@ -46,13 +46,17 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
         })
     }
 
-    static func authorize() async -> String? {
+    static func authorizeRecognition() async -> String? {
         let speech = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
             SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
         }
         guard speech == .authorized else {
             return "Speech Recognition is off for Crew. Turn it on in Settings › Privacy & Security › Speech Recognition."
         }
+        return nil
+    }
+
+    static func authorizeMicrophone() async -> String? {
         let mic = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
             AVAudioApplication.requestRecordPermission { c.resume(returning: $0) }
         }
@@ -93,15 +97,37 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
         engine.inputNode.removeTap(onBus: 0)
         let wasListening = task != nil
         if speaking { hush(); onSpoken?() }
-        do { try startEngine() } catch { endRun(gen: listenGen, problem: "The microphone stopped.") ; return }
+        do { try startEngine() } catch {
+            let streaming = tap.stream != nil
+            tap.stream = nil
+            if streaming { onListenEnded?("The microphone stopped.") } else { endRun(gen: listenGen, problem: "The microphone stopped.") }
+            return
+        }
         if wasListening { endRun(gen: listenGen, problem: nil) }
     }
 
     func idle() {
-        if task == nil, !speaking { stopEngine() }
+        if !isListening, !speaking { stopEngine() }
     }
 
-    func startListening(locale: Locale = .current) throws {
+    func startStreaming(_ send: @escaping (String) -> Void) throws {
+        try startEngine()
+        tap.stream = MicStream { data in DispatchQueue.main.async { send(data) } }
+    }
+
+    func stopStreaming() { tap.stream = nil }
+
+    nonisolated static func locale(for language: String?, preferred: [String] = Locale.preferredLanguages, supported: [String]) -> Locale {
+        guard let language, Locale.current.language.languageCode?.identifier != language else { return .current }
+        func speaks(_ id: String) -> Bool { Locale(identifier: id).language.languageCode?.identifier == language }
+        if let mine = preferred.first(where: speaks) { return Locale(identifier: mine) }
+        let common = ["pt": "pt-BR", "en": "en-US", "es": "es-ES", "fr": "fr-FR", "de": "de-DE", "zh": "zh-CN", "ar": "ar-SA"][language]
+        let known = supported.filter(speaks).sorted()
+        return Locale(identifier: known.first { $0.replacingOccurrences(of: "_", with: "-") == common } ?? known.first ?? language)
+    }
+
+    func startListening(language: String?) throws {
+        let locale = Self.locale(for: language, supported: SFSpeechRecognizer.supportedLocales().map(\.identifier))
         guard task == nil else { return }
         guard let recognizer = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US")) else {
             throw VoiceProblem("Speech recognition doesn't support your language.")
@@ -179,12 +205,12 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
         return "Voice input stopped: \(text)"
     }
 
-    func speak(_ text: String, rate: Float) {
+    func speak(_ text: String, rate: Float, language: String?) {
         hush()
         speechGen += 1
         let gen = speechGen
         speaking = true
-        let utterance = Self.utterance(text, rate: rate)
+        let utterance = Self.utterance(text, rate: rate, language: language)
         do { try startEngine() } catch {
             fallback.speak(utterance)
             return
@@ -205,15 +231,71 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
             try? await Task.sleep(for: .seconds(4))
             guard let self, self.speechGen == gen, self.scheduled == 0, !self.written else { return }
             self.writer.stopSpeaking(at: .immediate)
-            self.fallback.speak(Self.utterance(text, rate: rate))
+            self.fallback.speak(Self.utterance(text, rate: rate, language: language))
         }
     }
 
-    private static func utterance(_ text: String, rate: Float) -> AVSpeechUtterance {
+    private static func utterance(_ text: String, rate: Float, language: String?) -> AVSpeechUtterance {
         let u = AVSpeechUtterance(string: text)
-        u.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
+        u.voice = voice(for: language)
         u.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * rate))
         return u
+    }
+
+    private static func voice(for language: String?) -> AVSpeechSynthesisVoice? {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let wanted = locale(for: language, supported: voices.map(\.language)).identifier.replacingOccurrences(of: "_", with: "-")
+        let code = wanted.prefix(2)
+        let near = voices.filter { $0.language.hasPrefix(code) && !$0.voiceTraits.contains(.isNoveltyVoice) }
+        let best = near.max { a, b in
+            (a.quality.rawValue, a.language == wanted ? 1 : 0) < (b.quality.rawValue, b.language == wanted ? 1 : 0)
+        }
+        guard let best, best.quality != .default else { return AVSpeechSynthesisVoice(language: wanted) ?? best }
+        return best
+    }
+
+    func chime() {
+        do { try startEngine() } catch { return }
+        let rate = playFormat.sampleRate
+        let samples = (0..<Int(rate * 0.25)).map { i -> Float in
+            [(660.0, 0.0), (880.0, 0.09)].reduce(0) { sum, tone in
+                let t = Double(i) / rate - tone.1
+                guard t >= 0, t < 0.15 else { return sum }
+                return sum + Float(sin(2 * .pi * tone.0 * t) * 0.08 * min(1, t / 0.015) * exp(-t * 30))
+            }
+        }
+        guard let buffer = buffer(samples) else { return }
+        player.scheduleBuffer(buffer)
+        player.play()
+    }
+
+    private func buffer(_ samples: [Float]) -> AVAudioPCMBuffer? {
+        guard !samples.isEmpty, let buffer = AVAudioPCMBuffer(pcmFormat: playFormat, frameCapacity: AVAudioFrameCount(samples.count)) else { return nil }
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { from in
+            if let base = from.baseAddress { buffer.floatChannelData?[0].update(from: base, count: samples.count) }
+        }
+        return buffer
+    }
+
+    func startReading() throws {
+        hush()
+        try startEngine()
+        speechGen += 1
+        speaking = true
+        scheduled = 0
+        played = 0
+        written = false
+    }
+
+    func read(_ samples: [Float]) {
+        guard speaking, let buffer = buffer(samples) else { return }
+        schedule(buffer, gen: speechGen)
+    }
+
+    func caughtUp(_ done: Bool) {
+        written = done
+        if done { finishIfPlayed(speechGen) }
     }
 
     private func wrote(gen: Int, _ buffer: AVAudioPCMBuffer?, done: Bool) {
@@ -227,7 +309,12 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
             return
         }
         written = false
-        guard let buffer, engineOn else { return }
+        guard let buffer else { return }
+        schedule(buffer, gen: gen)
+    }
+
+    private func schedule(_ buffer: AVAudioPCMBuffer, gen: Int) {
+        guard engineOn else { return }
         scheduled += 1
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             DispatchQueue.main.async {
@@ -256,6 +343,7 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     func shutdown() {
+        stopStreaming()
         stopListening(abort: true)
         hush()
         stopEngine()
@@ -277,9 +365,28 @@ struct VoiceProblem: Error {
     init(_ message: String) { self.message = message }
 }
 
+private final class MicStream: @unchecked Sendable {
+    private let send: (String) -> Void
+    private var rate = 0.0
+    private var down = Downsampler(from: Downsampler.rate)
+
+    init(_ send: @escaping (String) -> Void) { self.send = send }
+
+    func feed(_ buffer: AVAudioPCMBuffer) {
+        guard let data = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+        if rate != buffer.format.sampleRate {
+            rate = buffer.format.sampleRate
+            down = Downsampler(from: rate)
+        }
+        let samples = down.push(UnsafeBufferPointer(start: data, count: Int(buffer.frameLength)))
+        if !samples.isEmpty { send(Pcm.encode(samples)) }
+    }
+}
+
 private final class TapBox: @unchecked Sendable {
     private let lock = NSLock()
     private var _request: SFSpeechAudioBufferRecognitionRequest?
+    private var _stream: MicStream?
     private var count = 0
     var onLevel: ((Float) -> Void)?
 
@@ -288,8 +395,14 @@ private final class TapBox: @unchecked Sendable {
         set { lock.lock(); _request = newValue; lock.unlock() }
     }
 
+    var stream: MicStream? {
+        get { lock.lock(); defer { lock.unlock() }; return _stream }
+        set { lock.lock(); _stream = newValue; lock.unlock() }
+    }
+
     func feed(_ buffer: AVAudioPCMBuffer) {
         request?.append(buffer)
+        stream?.feed(buffer)
         count += 1
         guard count % 3 == 0, let data = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
         let n = Int(buffer.frameLength)

@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(VoiceController.self) private var voice
     @Environment(\.dismiss) private var dismiss
     @State private var rate: Double = 1
+    @State private var readerVoice = 0
 
     var body: some View {
         NavigationStack {
@@ -38,6 +39,22 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    LiveVoiceRow(host: yard.voice)
+                    if yard.voice.place != nil {
+                        HStack {
+                            Picker("Reading voice", selection: $readerVoice) {
+                                ForEach(0..<VoiceController.hostVoices, id: \.self) { i in
+                                    Text(i < 5 ? "Crew · female \(i + 1)" : "Crew · male \(i - 4)").tag(i)
+                                }
+                                Text("iPhone voice").tag(VoiceController.phoneVoice)
+                            }
+                            .pickerStyle(.menu)
+                            .onChange(of: readerVoice) { _, picked in voice.readerVoice = picked }
+                            Button("Listen", systemImage: "play.fill") { voice.sample() }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                        }
+                    }
                     VStack(alignment: .leading) {
                         LabeledContent("Speaking rate", value: rate.formatted(.number.precision(.fractionLength(1))) + "×")
                         Slider(value: $rate, in: 0.6...1.6, step: 0.1) { Text("Speaking rate") }
@@ -46,7 +63,9 @@ struct SettingsView: View {
                 } header: {
                     Text("Voice")
                 } footer: {
-                    Text("Pause to send a voice message. Only text reaches your host. Answer approvals on screen.")
+                    Text(yard.voice.place == nil
+                        ? "Pause to send a voice message. Only text reaches your host. Answer approvals on screen."
+                        : "Pause to send a voice message. Your host listens and reads; the audio goes nowhere else. Answer approvals on screen.")
                 }
                 Section("Services") {
                     Button("Connectors", systemImage: "powerplug") {
@@ -89,7 +108,11 @@ struct SettingsView: View {
                 }
             }
             .task { await app.refreshNotificationPermission() }
-            .onAppear { rate = Double(voice.rate) }
+            .task { await yard.voice.refresh(force: true) }
+            .onAppear {
+                rate = Double(voice.rate)
+                readerVoice = voice.readerVoice
+            }
         }
     }
 
@@ -105,5 +128,43 @@ struct SettingsView: View {
         case .names: return when + " Alerts carry the mate’s name or session title through Apple."
         case .preview: return when + " Alerts carry the reply or command through Apple. You can answer and approve from the Lock Screen after unlocking."
         }
+    }
+}
+
+struct LiveVoiceRow: View {
+    let host: HostVoice
+
+    var body: some View {
+        if let status = host.here, let live = status.live {
+            VStack(alignment: .leading, spacing: 4) {
+                LabeledContent("Live voice") {
+                    if let progress = live.progress {
+                        Text(progress.formatted(.percent.precision(.fractionLength(0))))
+                            .monospacedDigit()
+                    } else if live.installed {
+                        Text(status.covered ? "In use" : "Off")
+                            .foregroundStyle(status.covered ? Color.yardOk : .secondary)
+                    } else {
+                        Button("Download") { Task { await host.download() } }
+                            .buttonStyle(.borderless)
+                    }
+                }
+                Text(detail(status, live))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let error = live.error {
+                    Text("Download failed: \(error)")
+                        .font(.footnote)
+                        .foregroundStyle(Color.yardBad)
+                }
+            }
+            .accessibilityIdentifier("live-voice")
+        }
+    }
+
+    private func detail(_ status: VoiceStatus, _ live: VoiceStatus.Live) -> String {
+        if !status.covered { return "Doesn’t know this language yet, so this phone listens and reads." }
+        if live.installed { return "Words appear as you speak, and answers are read as they are written." }
+        return "Words appear as you speak, and answers are read in a natural voice. \(live.sizeMb) MB download on the host."
     }
 }

@@ -86,7 +86,7 @@ struct SessionView: View {
             ThreadWatcher(conversation: conversation, sessionId: id, awaiting: pendingArtifactID, found: { artifact in
                 pendingArtifactID = nil
                 selectedArtifact = artifact
-            }, cueChanged: { key, cue in voice.observe(cueKey: key, cue: cue, for: id) })
+            }, changed: { voice.observe($0, for: id) })
         }
         .task(id: yard.loaded(id)) {
             guard yard.loaded(id), yard.demo,
@@ -171,7 +171,7 @@ struct SessionView: View {
         }
         .onAppear {
             yard.view(id)
-            voice.attach(VoiceTarget(id: id, text: { yard.drafts[id] ?? "" }, setText: { yard.drafts[id] = $0 }, submit: send), cueKey: VoiceRules.cue(yard.items(id))?.key)
+            voice.attach(VoiceTarget(id: id, text: { yard.drafts[id] ?? "" }, setText: { yard.drafts[id] = $0 }, submit: send), items: yard.items(id))
         }
         .onDisappear {
             yard.unview(id)
@@ -388,13 +388,12 @@ struct ThreadWatcher: View {
     let sessionId: String
     let awaiting: String?
     let found: (ArtifactReference) -> Void
-    let cueChanged: (String?, VoiceRules.Cue?) -> Void
+    let changed: ([Item]) -> Void
 
     var body: some View {
         let items = conversation.state.items
-        let cue = VoiceRules.cue(items)
         Color.clear
-            .onChange(of: cue?.key) { _, key in cueChanged(key, cue?.cue) }
+            .onChange(of: items) { _, items in changed(items) }
             .onChange(of: artifact(items)) { _, artifact in if let artifact { found(artifact) } }
     }
 

@@ -143,8 +143,8 @@ final class HomeFeedUITests: XCTestCase {
 
         let bar = app.buttons["Mates"]
         let sessions = app.buttons["Sessions"]
-        let automations = app.buttons["Automations"]
-        XCTAssertTrue(bar.exists && sessions.exists && automations.exists)
+        XCTAssertTrue(bar.exists && sessions.exists)
+        XCTAssertFalse(app.buttons["Automations"].exists, "automations open from the menu, not the bar")
         XCTAssertTrue(app.buttons["Search"].exists)
         XCTAssertEqual(bar.frame.midY, sessions.frame.midY, accuracy: 1)
         XCTAssertEqual(app.frame.maxX - app.buttons["Search"].frame.maxX, 16, accuracy: 2)
@@ -174,10 +174,13 @@ final class HomeFeedUITests: XCTestCase {
         app.navigationBars["New session"].buttons["Close"].tap()
         XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
 
+        app.buttons["compose-menu"].tap()
+        let automations = app.buttons["Automations"]
+        XCTAssertTrue(automations.waitForExistence(timeout: 5))
         automations.tap()
-        XCTAssertTrue(app.staticTexts["Automations"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["new-automation"].exists)
-        XCTAssertTrue(automations.isSelected)
+        XCTAssertTrue(app.buttons["new-automation"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Automations"].exists)
+        XCTAssertFalse(bar.isSelected || sessions.isSelected)
         XCTAssertTrue(bar.isHittable && sessions.isHittable)
         XCTAssertFalse(app.buttons["Home"].exists)
         sessions.tap()

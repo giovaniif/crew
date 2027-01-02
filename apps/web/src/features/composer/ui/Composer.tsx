@@ -2,15 +2,17 @@ import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { AgentAvatar, handleOf, insertMention, leadingMention, matchAgents, mentionAt } from "@/entities/agent";
 import { draftOf, keepDraft, lineCount, onAppend, type Quote, type Snippet, withQuotes } from "@/entities/draft";
 import { EngineIcon } from "@/entities/engine";
-import { type Cue, useVoice } from "@/entities/voice";
+import { type Cue, type Saying, useVoice } from "@/entities/voice";
 import type { Actions, PromptSkill, UploadTarget } from "@/entities/yard";
-import type { Agent, Attachment } from "@/shared/api";
+import type { Agent, Attachment, VoiceHost } from "@/shared/api";
 import { capitalize, dragHasFiles, pastedFiles, tooLarge, tooMany } from "@/shared/lib";
 import { AnchoredPopover, ARROW_UP, CHEVRON_DOWN, Icon, MIC, PAPERCLIP, STOP, WAVES } from "@/shared/ui";
 import type { ComposerDraft, PendingFile, Upload } from "../model/draft";
 import { PendingChip } from "./PendingChip";
 import { QuoteCard, showQuoted, useQuoteMarks } from "./QuoteCard";
 import { VOICE_PHASE, VoiceBar } from "./VoiceBar";
+
+const NO_VOICE_HOST: VoiceHost = { transcribes: false, link: null };
 
 export function Composer(props: {
   placeholder: string;
@@ -25,10 +27,10 @@ export function Composer(props: {
   target: UploadTarget;
   upload?(file: File, target: UploadTarget): Promise<Attachment>;
   transcribe?(audio: Blob, target: UploadTarget): Promise<string>;
-  voiceReady?(target: UploadTarget): Promise<boolean>;
+  voiceHost?(target: UploadTarget): Promise<VoiceHost>;
   maxLength?: number;
   onSubmit(text: string, attachments: Attachment[]): void | boolean | Promise<void | boolean>;
-  voice?: { scope: string; cue: { n: number; cue: Cue } | null; approval: boolean; carry?: boolean };
+  voice?: { scope: string; cue: { n: number; turn: string; cue: Cue } | null; saying?: Saying; approval: boolean; carry?: boolean };
   settings?: { label: string; model: string; effort: string; full: boolean };
   setupTitle?: string;
   mentions?: Agent[];
@@ -215,18 +217,18 @@ export function Composer(props: {
   textNow.current = text;
   const targetNow = useRef(props.target);
   targetNow.current = props.target;
-  const [hostVoice, setHostVoice] = useState(false);
+  const [hostVoice, setHostVoice] = useState<VoiceHost>(NO_VOICE_HOST);
   const voiceTargetKey = `${props.target.host ?? ""}\n${props.target.sessionId ?? ""}`;
   useEffect(() => {
-    if (!props.voiceReady || !props.transcribe) return setHostVoice(false);
+    if (!props.voiceHost || !props.transcribe) return setHostVoice(NO_VOICE_HOST);
     let live = true;
     let tries = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const check = () => {
-      void props.voiceReady!(targetNow.current).then((ok) => {
+      void props.voiceHost!(targetNow.current).then((found) => {
         if (!live) return;
-        setHostVoice(ok);
-        if (!ok) timer = setTimeout(check, ++tries < 10 ? 1_000 : 60_000);
+        setHostVoice(found);
+        if (!found.transcribes && !found.link) timer = setTimeout(check, ++tries < 10 ? 1_000 : 60_000);
       });
     };
     check();
@@ -234,7 +236,7 @@ export function Composer(props: {
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [voiceTargetKey, !!props.voiceReady]);
+  }, [voiceTargetKey, !!props.voiceHost]);
   const voice = useVoice({
     text: () => textNow.current,
     setText: (t) => {
@@ -243,9 +245,11 @@ export function Composer(props: {
     },
     submit: () => void submit(),
     cue: props.voice?.cue,
+    saying: props.voice?.saying,
     scope: props.voice?.scope,
     carry: props.voice?.carry,
-    transcribe: hostVoice && props.transcribe ? (audio) => props.transcribe!(audio, targetNow.current) : undefined,
+    transcribe: hostVoice.transcribes && props.transcribe ? (audio) => props.transcribe!(audio, targetNow.current) : undefined,
+    link: hostVoice.link,
   });
   const voiceOn = voice.mode.phase !== "off";
   const [caret, setCaret] = useState(0);
@@ -510,6 +514,7 @@ export function Composer(props: {
               aria-pressed={voice.dictating}
               aria-disabled={voice.unavailable ? true : undefined}
               title={voice.unavailable ?? (voice.dictating ? "Stop dictation (Esc)" : "Dictate")}
+              onPointerEnter={voice.warm}
               onClick={voice.toggleDictation}
             >
               <Icon d={voice.dictating ? STOP : MIC} size={16} />
@@ -523,6 +528,7 @@ export function Composer(props: {
               aria-disabled={voice.unavailable ? true : undefined}
               aria-pressed={voiceOn}
               title={voice.unavailable ?? (voiceOn ? "Turn off voice mode (Esc)" : "Voice mode: talk, it sends after a pause and reads the answer aloud")}
+              onPointerEnter={voice.warm}
               onClick={voice.toggleVoice}
             >
               <Icon d={WAVES} size={16} />

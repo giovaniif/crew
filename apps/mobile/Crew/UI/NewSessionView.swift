@@ -81,7 +81,7 @@ struct NewSessionView: View {
             }
         }
         .onAppear {
-            voice.attach(VoiceTarget(id: "", text: { yard.drafts[""] ?? "" }, setText: { yard.drafts[""] = $0 }, submit: start), cueKey: nil)
+            voice.attach(VoiceTarget(id: "", text: { yard.drafts[""] ?? "" }, setText: { yard.drafts[""] = $0 }, submit: start), items: [])
         }
         .onDisappear { voice.detach("") }
     }

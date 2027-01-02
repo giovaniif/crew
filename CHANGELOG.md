@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Live voice.** Words appear while you speak, and answers are read in a natural voice while the agent is still writing them. It runs on your host, without a graphics card and without an account, in 25 languages that it recognizes by itself, and it hears Portuguese far better than before. Download it once per host in **Settings → Voice** (831 MB). Dictation and voice mode use it in the browser, in the Mac app and on iPhone.
+- Voice mode starts with a short sound instead of "Voice mode on.", sends sooner after you stop, and lets you finish a sentence that ends in "and" or a comma. "Para", "chega" and "basta" stop it, like "stop".
+- On iPhone, voice follows the language set on the host, **Settings** has the reading voice, and Automations moved from the bottom bar to the **…** menu.
+- The sidebar's **New session** button has no border.
+
 ## 0.40.1 (2027-01-01)
 
 - **Computer works from your Mac.** When a connected Linux host has a computer, **Computer** in the sidebar shows it, and you can take control from there. Before, the Mac app only looked at the Mac itself and listed programs to install. With several hosts, pick one at the top. Sessions on a host get their **Computer** tab in the Mac app too.

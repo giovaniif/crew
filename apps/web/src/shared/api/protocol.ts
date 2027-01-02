@@ -760,7 +760,27 @@ export type VoiceInfo = ({ available: true; model: string } | { available: false
   fixed: { language: boolean; model: boolean };
   download?: { file: string; received: number; total: number | null };
   downloadError?: { file: string; error: string };
+  live?: {
+    installed: boolean;
+    languages: string[];
+    sizeMb: number;
+    download?: { received: number; total: number };
+    error?: string;
+  };
 };
+
+export type VoiceLive = { op: "voice.live"; id: string } & (
+  | { kind: "speech"; on: boolean }
+  | { kind: "partial" | "final"; segment: number; text: string }
+  | { kind: "done" }
+  | { kind: "error"; message: string }
+);
+
+export type VoiceAudio = { op: "voice.audio"; id: string } & (
+  | { kind: "audio"; rate: number; data: string }
+  | { kind: "spoken" }
+  | { kind: "error"; message: string }
+);
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 20;

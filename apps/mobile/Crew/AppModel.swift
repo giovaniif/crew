@@ -165,6 +165,7 @@ final class AppModel {
             guard let self, let yard, self.yard === yard else { return }
             self.firstConnect?.cancel()
             self.remember(url)
+            Task { await yard.voice.refresh(force: true) }
             if self.pendingNotification != nil, yard.light { Task { await yard.loadArchived() } }
             if yard.pushAvailable {
                 Task { await self.refreshNotificationPermission() }
@@ -174,6 +175,7 @@ final class AppModel {
         yard.onSessionsChanged = { [weak self] in self?.openPendingNotification() }
         yard.onAttention = { [weak self] session in self?.attention(session) }
         self.yard = yard
+        voice.host = yard.voice
         yard.start()
         guard saving else { return }
         firstConnect?.cancel()
@@ -220,6 +222,7 @@ final class AppModel {
         yard?.stop(forgetting: true)
         MarkdownCache.clear()
         yard = nil
+        voice.host = nil
         selection = nil
         homeTab = .mates
         UserDefaults.standard.removeObject(forKey: "selectedHost")
@@ -252,6 +255,7 @@ final class AppModel {
         let transport = DemoTransport()
         let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: transport, demo: true)
         self.yard = yard
+        voice.host = yard.voice
         yard.onSessionsChanged = { [weak self] in self?.openPendingNotification() }
         yard.start()
         guard let screen else { return }

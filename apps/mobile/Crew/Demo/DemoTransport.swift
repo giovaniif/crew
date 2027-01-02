@@ -128,6 +128,11 @@ final class DemoTransport: YardTransport {
                 artifact["data"] = ["paths": .array(DemoCanvasImages.files.map { .string("demo/\($0)") })]
                 deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
             }
+        case "voice.status":
+            deliver(after: 0.1) { [
+                "op": "voice.status", "ref": ref,
+                "voice": ["available": false, "language": "en", "live": ["installed": true, "languages": ["en", "pt"], "sizeMb": 831]],
+            ] }
         case "skills.list":
             deliver(after: 0.1) { [
                 "op": "skills.list", "ref": ref,
