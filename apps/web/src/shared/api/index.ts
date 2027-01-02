@@ -93,10 +93,13 @@ export {
   type ToolItem,
   type Tunnel,
   type Usage,
+  type VoiceAudio,
   type VoiceInfo,
+  type VoiceLive,
   type VoiceModel,
   type VoiceStatus,
   type WaitingRequest,
   type WidgetRef,
 } from "./protocol";
 export { screenUrl, socketUrl } from "./socket";
+export type { Hearing, VoiceHost, VoiceLine, VoiceLink } from "./voiceLink";

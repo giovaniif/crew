@@ -165,6 +165,9 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
                         }
                         continue;
                     }
+                    if crate::voice::live(&app, &direct, &msg) {
+                        continue;
+                    }
                     if matches!(msg["op"].as_str(), Some("term.input" | "term.resize" | "agent.hosted.owner")) {
                         let _ = serial.send(msg);
                         continue;
@@ -576,6 +579,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "voice.status" | "voice.configure" | "voice.model.get" => {
             let done = match msg["op"].as_str() {
                 Some("voice.configure") => crate::voice::configure(msg),
+                Some("voice.model.get") if msg["model"] == "live" => crate::voice::install(app),
                 Some("voice.model.get") => crate::voice::download(msg),
                 _ => Ok(()),
             };

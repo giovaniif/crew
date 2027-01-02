@@ -7,6 +7,7 @@ import { mateOfSlackRoute } from "@/entities/slack";
 import {
   type Actions,
   type FileRead,
+  hearsLive,
   historyLoaded,
   hostOnline,
   initial,
@@ -33,6 +34,9 @@ import {
   type SlackSearchHit,
   type SlackView,
   socketUrl,
+  type VoiceHost,
+  type VoiceInfo,
+  type VoiceLink,
   type VoiceStatus,
 } from "@/shared/api";
 import { parseHash, routeHash } from "@/shared/config";
@@ -51,6 +55,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   const opened = useRef(new Set<string>());
   const termListeners = useRef(new Set<(msg: any) => void>());
   const replies = useRef(new Replies());
+  const voiceHeard = useRef<(msg: any) => boolean>(() => false);
   const routeRef = useRef(state.route);
   routeRef.current = state.route;
   const sessionsRef = useRef(state.sessions);
@@ -103,6 +108,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
           (window as any).CrewMobile.connected();
         }
         if (pc?.hear(msg) || replies.current.take(msg)) return;
+        if (voiceHeard.current(msg)) return;
         notifier.current!(msg);
         if (msg.op === "error" && msg.sessionId && (msg.for === "term.open" || msg.for === "term.new")) {
           termListeners.current.forEach((listener) => listener({ ...msg, op: "term.error" }));
@@ -116,6 +122,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         }
       };
       ws.onclose = () => {
+        voiceHeard.current({ op: "voice.closed" });
         replies.current.failAll("The connection to yardd dropped. Try again.");
         dispatch({ t: "socket", connected: false });
         if (!stopped) retry = setTimeout(connect, 1500);
@@ -129,6 +136,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         ws.onclose = null;
         ws.close();
       }
+      voiceHeard.current({ op: "voice.closed" });
       replies.current.failAll("Reconnecting to yardd.");
       dispatch({ t: "socket", connected: false });
       connect();
@@ -170,29 +178,84 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     return reply.attachment as Attachment;
   };
 
-  const voiceHosts = useRef(new Map<string, { at: number; ok: Promise<boolean> }>());
-  const hostVoice = (host: string): Promise<boolean> => {
+  const voiceHosts = useRef(new Map<string, { at: number; info: Promise<VoiceInfo | null> }>());
+  const hostVoice = (host: string): Promise<VoiceInfo | null> => {
     const known = voiceHosts.current.get(host);
-    if (known && Date.now() - known.at < 60_000) return known.ok;
+    if (known && Date.now() - known.at < 60_000) return known.info;
     const where = host === "local" ? {} : { host };
-    const ok = ask({ op: "voice.status", ...where }, 15_000).then(
-      (reply) => !!reply?.voice?.available,
-      () => false,
+    const info = ask({ op: "voice.status", ...where }, 15_000).then(
+      (reply) => (reply?.voice as VoiceInfo | undefined) ?? null,
+      () => null,
     );
-    const entry = { at: Date.now(), ok };
+    const entry = { at: Date.now(), info };
     voiceHosts.current.set(host, entry);
-    void ok.then((yes) => {
-      if (!yes) entry.at = Date.now() - 59_500;
+    void info.then((voice) => {
+      if (!voice?.available && !hearsLive(voice)) entry.at = Date.now() - 59_500;
     });
-    return ok;
+    return info;
   };
-  const voiceReady = async (target: UploadTarget): Promise<boolean> => {
+  const voiceLines = useRef(new Map<string, { host: string; op: "voice.live" | "voice.audio"; heard: (msg: any) => void }>());
+  const voiceMessage = (msg: any): boolean => {
+    if (msg.op === "host.down" || msg.op === "voice.closed") {
+      for (const [id, line] of [...voiceLines.current])
+        if (msg.op === "voice.closed" || line.host === msg.hostId)
+          voiceMessage({ op: line.op, id, kind: "error", message: "The connection to the host dropped." });
+      return false;
+    }
+    if (msg.op !== "voice.live" && msg.op !== "voice.audio") return false;
+    const line = voiceLines.current.get(msg.id);
+    if (msg.kind === "done" || msg.kind === "spoken" || msg.kind === "error") voiceLines.current.delete(msg.id);
+    line?.heard(msg);
+    return true;
+  };
+  voiceHeard.current = voiceMessage;
+  const voiceLinks = useRef(new Map<string, VoiceLink>());
+  const voiceLink = (host: string, language: string): VoiceLink => {
+    const key = `${host}\n${language}`;
+    const known = voiceLinks.current.get(key);
+    if (known) return known;
+    const where = host === "local" ? {} : { host };
+    const open = (op: "voice.live" | "voice.audio", heard: (msg: any) => void) => {
+      const id = crypto.randomUUID();
+      voiceLines.current.set(id, { host, op, heard });
+      return id;
+    };
+    const drop = (id: string, op: string) => {
+      if (voiceLines.current.delete(id)) post({ op, id, ...where });
+    };
+    const link: VoiceLink = {
+      host,
+      language,
+      warm: (speak) => post({ op: "voice.live.warm", speak, ...where }),
+      listen: (heard) => {
+        const id = open("voice.live", heard);
+        post({ op: "voice.live.start", id, ...where });
+        return {
+          audio: (data) => post({ op: "voice.live.audio", id, data, ...where }),
+          stop: () => post({ op: "voice.live.stop", id, ...where }),
+          cancel: () => drop(id, "voice.live.cancel"),
+        };
+      },
+      speak: (line, said) => {
+        const id = open("voice.audio", said);
+        post({ op: "voice.speak", id, ...line, ...where });
+        return { cancel: () => drop(id, "voice.speak.cancel") };
+      },
+    };
+    voiceLinks.current.set(key, link);
+    return link;
+  };
+  const voiceHost = async (target: UploadTarget): Promise<VoiceHost> => {
     const now = stateRef.current;
     const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
-    for (const host of voiceHostOrder(now, own)) {
-      if (await hostVoice(host)) return true;
-    }
-    return false;
+    const hosts = voiceHostOrder(now, own);
+    const infos = await Promise.all(hosts.map(hostVoice));
+    const nearest = [...hosts.keys()].sort((a, b) => Number(hosts[b] === "local") - Number(hosts[a] === "local"));
+    const live = nearest.find((i) => hearsLive(infos[i] ?? null));
+    return {
+      transcribes: infos.some((voice) => !!voice?.available),
+      link: live === undefined ? null : voiceLink(hosts[live]!, infos[live]!.language),
+    };
   };
 
   const voiceSettings = async (host: string, change?: VoiceChange): Promise<VoiceStatus> => {
@@ -214,7 +277,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
     let last = "Voice input is not available on this host.";
     for (const host of voiceHostOrder(now, own)) {
-      if (!(await hostVoice(host))) continue;
+      if (!(await hostVoice(host))?.available) continue;
       const reply = await ask({ op: "voice.transcribe", data, mime: audio.type, host }, 2 * 60_000);
       if (!reply.error) return String(reply.text ?? "");
       last = String(reply.error);
@@ -390,7 +453,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       upload,
       transcribe,
-      voiceReady,
+      voiceHost,
+      voiceLink,
       voiceSettings,
       attachmentUrl,
       readFile,

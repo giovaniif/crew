@@ -20,7 +20,19 @@ greyed out (`aria-disabled`) with the reason in its tooltip and, when pressed,
 under the box; voice mode stays visible with `aria-disabled` and explains the same limitation. A blocked microphone says so under
 the box and leaves both off.
 
-**Where the words come from.** When the host (or another connected host) has
+**Live voice** (`live` in `voice.status`, a one-time download per host in
+Settings, Voice) is used first when it is installed and knows the spoken
+language. The page streams the microphone to the host while the person talks
+(`voice.live.*`) and the words appear about twice a second, before any pause.
+Voice mode then starts with a short chime instead of "Voice mode on.", sends
+about 0.85 s after the last word (later when the sentence ends in a connecting
+word), and reads the answer with a Crew voice made on the host (`voice.speak`)
+while the agent is still writing it. If the host's voice fails midway, the
+browser reads what is left. "Stop" also works in Portuguese and Spanish
+("para", "chega", "basta"). On a plain iso the engine is scripted
+(`apps/daemon/tests/fake-codex/voice.mjs`): any loud sound is heard as "TEST-live words".
+
+**Where the words come from without it.** When the host (or another connected host) has
 speech to text (`voice.status` says `available`: whisper.cpp from
 `scripts/install-whisper.sh`), the page records the microphone itself and
 sends each stretch of speech to it (`voice.transcribe`), cut at a 0.7 s pause
@@ -60,12 +72,15 @@ installed after the page loads.
 ```sh
 yv iso up
 yv iso seed
+yv iso up --name voice-live
+yv iso seed --name voice-live
 ```
 
 ## Cleanup
 
 ```sh
 yv iso down
+yv iso down --name voice-live
 ```
 
 ## Recipes
@@ -239,6 +254,78 @@ the browser's default reads in `pt`.
 for vp in desktop mobile; do
   yv drive 'session:{{sid_echo}}' --viewport $vp --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.voice.reading\",JSON.stringify({lang:\"pt\",voice:\"uri:Luciana\"}));const luciana={voiceURI:\"uri:Luciana\",name:\"Luciana\",lang:\"pt-BR\",localService:true};window.__recs=[];window.__said=[];class R{constructor(){this.results=[];this.running=false;window.__recs.push(this)}start(){this.running=true;window.__live=this}stop(){this.running=false;setTimeout(()=>this.onend&&this.onend(),10)}abort(){this.running=false;setTimeout(()=>this.onend&&this.onend(),0)}}window.__say=(t,f)=>{const r=window.__live;if(!r||!r.running)return \"not listening\";const x=[{transcript:t}];x.isFinal=!!f;r.results.push(x);r.onresult&&r.onresult({results:r.results});return \"ok\"};window.SpeechRecognition=R;window.webkitSpeechRecognition=R;window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{getVoices:()=>[luciana],speak(u){window.__said.push(u.text+\"@\"+(u.voice?u.voice.name:\"default\")+\"/\"+u.lang);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()"},{"expect":"label:Message"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"eval":"window.__said[0]","equals":"Voice mode on.@Luciana/pt-BR"},{"eval":"window.__say(\"TEST-voz '$vp'\",true)","equals":"ok"},{"expect":"css:.thread","text":"Echo: TEST-voz '$vp'","timeout":15000},{"wait":1000},{"eval":"window.__said[window.__said.length-1]","equals":"Echo: TEST-voz '$vp'@Luciana/pt-BR"},{"click":"role:button:Turn off"},{"eval":"(localStorage.setItem(\"yard.voice.reading\",JSON.stringify({lang:\"pt\"})),window.__said=[],1)"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"eval":"window.__said[0]","equals":"Voice mode on.@default/pt"},{"click":"role:button:Turn off"},{"eval":"(localStorage.removeItem(\"yard.voice.reading\"),1)"}]'
 done
+```
+
+### live-voice-download
+
+On the `voice-live` iso. Settings, Voice offers
+the download with its size, shows progress, then "In use"; the reading voice is
+a Crew voice and Listen plays it. Mobile: still in use after a reload and no
+wider than the screen. On another iso a broken download says so and can be
+tried again.
+
+```sh
+yv drive new --iso voice-live --viewport desktop --steps '[{"expect":"label:Message"},{"eval":"location.hash=\"#/settings/voice\""},{"expect":"role:group:Live voice","text":"831 MB"},{"shot":"live-voice-offered"},{"click":"role:button:Download Live voice"},{"expect":"role:progressbar:Downloading Live voice"},{"expect":"role:group:Live voice","text":"In use","timeout":15000},{"expect":"role:button:Reading voice","text":"Crew · female 1"},{"click":"role:button:Listen"},{"shot":"live-voice-in-use"}]'
+yv api '{"op":"voice.status"}' --iso voice-live --wait '{"op":"voice.status","voice":{"live":{"installed":true}}}' --timeout 5000
+yv drive new --iso voice-live --viewport mobile --steps '[{"expect":"label:Message"},{"eval":"location.hash=\"#/settings/voice\""},{"expect":"role:group:Live voice","text":"In use"},{"eval":"document.documentElement.scrollWidth<=document.documentElement.clientWidth","equals":true},{"shot":"live-voice-in-use"}]'
+trap 'yv iso down --name voice-broken >/dev/null' EXIT
+yv iso up --name voice-broken --env YARD_VOICE_URL=broken
+yv drive new --iso voice-broken --viewport mobile --steps '[{"expect":"label:Message"},{"eval":"location.hash=\"#/settings/voice\""},{"click":"role:button:Download Live voice"},{"expect":"role:alert","text":"the download is damaged","timeout":15000},{"expect":"role:button:Download Live voice"},{"shot":"live-voice-broken"}]'
+```
+
+### live-voice-dictation
+
+With live voice on `voice-live`. The fake microphone plays 2 s of sound. The first
+word is in the box while the sound still plays, then the whole phrase, and
+stopping keeps the text. (The recording loops, so a slow step sees it twice: the
+recipe checks the order of what the box showed.)
+
+```sh
+yv api '{"op":"voice.model.get","model":"live"}' --iso voice-live --wait '{"op":"voice.status"}'
+sleep 3
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+export YV_FAKE_AUDIO="$W/mic.wav"
+ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'tremolo=f=5:d=0.9,adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --iso voice-live --viewport $vp --steps '[{"expect":"label:Message"},{"wait":1500},{"eval":"(()=>{window.__seen=[];const box=document.querySelector(\".composer textarea\");setInterval(()=>{const v=box.value;if(v&&window.__seen.at(-1)!==v)window.__seen.push(v)},20);return 1})()"},{"click":"role:button:Dictate"},{"wait":3000},{"eval":"window.__seen.slice(0,2).join(\"|\")","equals":"TEST-live|TEST-live words"},{"click":"role:button:Stop dictation"},{"expect":"role:button:Dictate"},{"expect":"css:.composer textarea:not(:placeholder-shown)"},{"shot":"live-dictation"}]'
+done
+```
+
+### live-voice-hands-free
+
+With live voice on `voice-live`. Voice mode hears, sends and reads on the host:
+"TEST-live words" is sent by itself, its echo is read without the browser's
+speech (`window.__said` stays empty), and it listens again. The Crew voice is
+then made to fail on the host and the browser reads instead.
+
+```sh
+yv api '{"op":"voice.model.get","model":"live"}' --iso voice-live --wait '{"op":"voice.status"}'
+sleep 3
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+export YV_FAKE_AUDIO="$W/mic.wav"
+ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'tremolo=f=5:d=0.9,adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"
+STUB='(()=>{window.__said=[];window.__bar=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>[],addEventListener(){},removeEventListener(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});setInterval(()=>{const t=document.querySelector(".voice-bar")?.textContent;if(t&&window.__bar.at(-1)!==t)window.__bar.push(t)},20);return 1})()'
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --iso voice-live --viewport $vp --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$STUB" | jq -Rs .)"'},{"wait":1500},{"eval":"window.__before=(document.querySelector(\".thread\").textContent.match(/Echo: TEST-live words/g)||[]).length"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"shot":"live-voice-listening"},{"wait":9000},{"eval":"(document.querySelector(\".thread\").textContent.match(/Echo: TEST-live words/g)||[]).length>window.__before","equals":true},{"eval":"window.__bar.findIndex(t=>/Reading/.test(t))>0&&window.__said.length===0","equals":true},{"click":"role:button:Turn off voice mode"},{"expect":"role:button:Dictate"},{"shot":"live-voice-answered"}]'
+  yv drive 'session:{{sid_echo}}' --iso voice-live --viewport $vp --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$STUB" | jq -Rs .)"'},{"wait":1500},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"fill":"label:Message","value":"TEST-mute please"},{"press":"Enter","target":"label:Message"},{"wait":3000},{"eval":"window.__said.some(t=>/Echo: TEST-mute please/.test(t))","equals":true},{"click":"role:button:Turn off voice mode"}]'
+done
+```
+
+### live-voice-on-a-remote-host
+
+With live voice on `voice-live`. A hub without live voice uses the one of the
+server it is connected to, through the hub's own socket.
+
+```sh
+yv api '{"op":"voice.model.get","model":"live"}' --iso voice-live --wait '{"op":"voice.status"}'
+sleep 3
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+export YV_FAKE_AUDIO="$W/mic.wav"
+ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'tremolo=f=5:d=0.9,adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"
+yv var set live_port "$(yv var get port --iso voice-live | jq -er .value)"
+yv api '{"op":"host.add","name":"TEST-live-voice","kind":"direct","url":"ws://127.0.0.1:{{live_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-live-voice","status":"connected"}]}' --save live_host='hosts[name=TEST-live-voice].id'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"label:Message"},{"wait":2000},{"eval":"(()=>{window.__seen=[];const box=document.querySelector(\".composer textarea\");setInterval(()=>{const v=box.value;if(v&&window.__seen.at(-1)!==v)window.__seen.push(v)},20);return 1})()"},{"click":"role:button:Dictate"},{"wait":3000},{"eval":"window.__seen.slice(0,2).join(\"|\")","equals":"TEST-live|TEST-live words"},{"click":"role:button:Stop dictation"},{"shot":"live-dictation-remote"}]'
+yv api '{"op":"host.remove","hostId":"{{live_host}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### remote-session-dictation

@@ -3,6 +3,20 @@ const KEY = "yard.voice.reading";
 export interface ReadingChoice {
   voice?: string;
   lang?: string;
+  browser?: boolean;
+}
+
+const CREW = "crew:";
+
+export const CREW_VOICES = Array.from({ length: 10 }, (_, i) => ({
+  value: `${CREW}${i}`,
+  label: i < 5 ? `Crew · female ${i + 1}` : `Crew · male ${i - 4}`,
+}));
+
+export function crewVoice(choice: ReadingChoice): number | null {
+  if (choice.browser) return null;
+  const chosen = choice.voice?.startsWith(CREW) ? Number(choice.voice.slice(CREW.length)) : 0;
+  return Number.isInteger(chosen) && chosen >= 0 && chosen < CREW_VOICES.length ? chosen : 0;
 }
 
 export interface VoiceLike {
@@ -19,6 +33,7 @@ export function loadReading(): ReadingChoice {
     return {
       ...(typeof saved.voice === "string" && saved.voice ? { voice: saved.voice } : {}),
       ...(typeof saved.lang === "string" && saved.lang ? { lang: saved.lang } : {}),
+      ...(saved.browser === true ? { browser: true } : {}),
     };
   } catch {
     return {};

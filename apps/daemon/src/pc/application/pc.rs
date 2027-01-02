@@ -93,12 +93,18 @@ fn answer_to<'a>(messages: &'a [Value], id: &Value) -> Option<&'a Value> {
     messages.iter().find(|m| &m["id"] == id && m.get("method").is_none())
 }
 
-async fn open(app: &App, tool: &str, init: &Value) -> Result<(Upstream, Reply)> {
+fn succeeded(reply: &Reply) -> bool {
+    (200..300).contains(&reply.status)
+}
+
+async fn open(app: &App, tool: &str, init: &Value) -> Result<(Option<Upstream>, Reply)> {
     let mut up = Upstream { init: Some(init.clone()), ..Default::default() };
     let reply = call(app, tool, &up, init).await?;
     up.session = reply.session.clone();
-    up.version = answer_to(&reply.messages, &init["id"]).and_then(|m| m["result"]["protocolVersion"].as_str()).map(str::to_string);
-    Ok((up, reply))
+    let result = answer_to(&reply.messages, &init["id"]).and_then(|m| m.get("result"));
+    up.version = result.and_then(|r| r["protocolVersion"].as_str()).map(str::to_string);
+    let opened = succeeded(&reply) && result.is_some();
+    Ok((opened.then_some(up), reply))
 }
 
 fn own_initialize() -> Value {
@@ -117,7 +123,8 @@ async fn reopen(app: &App, tool: &str, bridge: &Bridge, lost: &Upstream) -> Resu
         return Ok(now);
     }
     let init = now.init.unwrap_or_else(own_initialize);
-    let (fresh, _) = open(app, tool, &init).await?;
+    let (fresh, reply) = open(app, tool, &init).await?;
+    let Some(fresh) = fresh else { bail!("it did not open a session: it answered {}", reply.status) };
     call(app, tool, &fresh, &initialized()).await?;
     *bridge.upstream.lock().unwrap() = fresh.clone();
     Ok(fresh)
@@ -139,7 +146,9 @@ async fn forward(app: &App, sid: &str, tool: &str, msg: &Value) -> Result<Vec<Va
     let bridge = app.pc.bridge(sid, tool);
     let reply = if msg["method"] == "initialize" {
         let (up, reply) = open(app, tool, msg).await?;
-        *bridge.upstream.lock().unwrap() = up;
+        if let Some(up) = up {
+            *bridge.upstream.lock().unwrap() = up;
+        }
         reply
     } else {
         let mut up = bridge.upstream.lock().unwrap().clone();
@@ -153,7 +162,7 @@ async fn forward(app: &App, sid: &str, tool: &str, msg: &Value) -> Result<Vec<Va
         }
         reply
     };
-    if !(200..300).contains(&reply.status) {
+    if !succeeded(&reply) {
         bail!("it answered {}", reply.status);
     }
     if is_request(msg) && answer_to(&reply.messages, &msg["id"]).is_none() {

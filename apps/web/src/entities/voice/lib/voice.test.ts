@@ -151,6 +151,8 @@ describe("echo and stop words", () => {
     expect(isStopWord("okay stop")).toBe(true);
     expect(isStopWord("be quiet")).toBe(true);
     expect(isStopWord("stop the server and restart it")).toBe(false);
+    for (const word of ["Para", "pare de falar", "Chega.", "Silêncio!", "Basta", "cállate"]) expect(isStopWord(word)).toBe(true);
+    expect(isStopWord("para o servidor e roda de novo")).toBe(false);
   });
 });
 

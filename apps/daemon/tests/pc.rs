@@ -118,17 +118,23 @@ async fn a_tool_on_the_pc_is_reopened_after_yardd_restarts() {
     let mut pc = Client::page(daemon.port).await;
     pc.send(json!({ "op": "pc.offer", "tools": ["figma"] })).await;
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let refused = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/list" }));
+    let starting = pc.wait_for("the first reopening", |m| m["op"] == "pc.call").await;
+    let mut from = pc.mark();
+    pc.send(json!({ "op": "pc.reply", "id": starting["id"], "status": 503, "messages": [] })).await;
+    let refused = refused.await.unwrap();
+    assert!(refused.contains("it answered 503"), "{refused}");
     let answered = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/list" }));
     let second = ask(daemon.port, &key, json!({ "jsonrpc": "2.0", "id": 8, "method": "tools/list" }));
 
-    let opening = pc.wait_for("the reopening", |m| m["op"] == "pc.call").await;
+    let opening = pc.wait_after(from, "the reopening", |m| m["op"] == "pc.call").await;
     assert_eq!(opening["body"]["method"], "initialize", "{opening}");
     let welcome = json!({ "jsonrpc": "2.0", "id": "crew-reopen", "result": { "protocolVersion": "2025-06-18" } });
-    let from = pc.mark();
+    from = pc.mark();
     pc.send(json!({ "op": "pc.reply", "id": opening["id"], "status": 200, "session": "fresh", "messages": [welcome] })).await;
     let note = pc.wait_after(from, "the note", |m| m["op"] == "pc.call").await;
     assert_eq!(note["body"]["method"], "notifications/initialized");
-    let mut from = pc.mark();
+    from = pc.mark();
     pc.send(json!({ "op": "pc.reply", "id": note["id"], "status": 202, "messages": [] })).await;
     let mut seen = Vec::new();
     while seen.len() < 2 {

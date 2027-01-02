@@ -21,6 +21,8 @@ import type {
   SlackPerson,
   SlackSearchHit,
   SlackView,
+  VoiceHost,
+  VoiceLink,
   VoiceStatus,
 } from "@/shared/api";
 import type { Route } from "@/shared/config";
@@ -92,7 +94,8 @@ export interface Actions {
   send(sessionId: string, text: string, attachments?: string[]): void;
   upload(file: File, target: UploadTarget): Promise<Attachment>;
   transcribe(audio: Blob, target: UploadTarget): Promise<string>;
-  voiceReady(target: UploadTarget): Promise<boolean>;
+  voiceHost(target: UploadTarget): Promise<VoiceHost>;
+  voiceLink(host: string, language: string): VoiceLink;
   voiceSettings(host: string, change?: VoiceChange): Promise<VoiceStatus>;
   attachmentUrl(sessionId: string, attachment: Attachment): Promise<string>;
   readFile(sessionId: string, path: string): Promise<FileRead>;
