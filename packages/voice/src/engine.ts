@@ -10,6 +10,7 @@ export interface Hearing {
 
 export interface Gate {
   voiced(frame: Float32Array): boolean;
+  reset(): void;
 }
 
 export interface Voice {
@@ -72,6 +73,9 @@ export function openGate(dir: string): Gate {
       addon.voiceActivityDetectorAcceptWaveform(detector, frame);
       while (!addon.voiceActivityDetectorIsEmpty(detector)) addon.voiceActivityDetectorPop(detector);
       return addon.voiceActivityDetectorIsDetected(detector);
+    },
+    reset() {
+      addon.voiceActivityDetectorReset(detector);
     },
   };
 }

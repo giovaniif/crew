@@ -220,7 +220,7 @@ export function Composer(props: {
   const [hostVoice, setHostVoice] = useState<VoiceHost>(NO_VOICE_HOST);
   const voiceTargetKey = `${props.target.host ?? ""}\n${props.target.sessionId ?? ""}`;
   useEffect(() => {
-    if (!props.voiceHost || !props.transcribe) return setHostVoice(NO_VOICE_HOST);
+    if (!props.voiceHost) return setHostVoice(NO_VOICE_HOST);
     let live = true;
     let tries = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;

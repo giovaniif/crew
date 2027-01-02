@@ -161,15 +161,19 @@ impl Helper {
         if slot.1.as_ref().is_none_or(|r| r.generation != generation) {
             return;
         }
-        let Some(running) = slot.1.take() else { return };
-        for (id, heard) in running.heard {
-            let _ =
-                heard.direct.send(json!({ "op": self.role.reply(), "id": id, "kind": "error", "message": "The voice engine stopped. Try again." }).to_string());
-        }
+        self.tell_all(slot.1.take());
     }
 
     pub fn stop(&self) {
-        self.running.lock().unwrap().1 = None;
+        let running = self.running.lock().unwrap().1.take();
+        self.tell_all(running);
+    }
+
+    fn tell_all(&self, running: Option<Running>) {
+        for (id, heard) in running.into_iter().flat_map(|r| r.heard) {
+            let _ =
+                heard.direct.send(json!({ "op": self.role.reply(), "id": id, "kind": "error", "message": "The voice engine stopped. Try again." }).to_string());
+        }
     }
 }
 
@@ -191,7 +195,7 @@ pub fn progress() -> (Option<Value>, Option<String>) {
     (state.running.then(|| json!({ "received": state.received, "total": state.total })), state.error)
 }
 
-pub fn install(mut command: Command) -> Result<()> {
+pub fn install(mut command: Command, accepted: impl FnOnce()) -> Result<()> {
     {
         let mut state = installing().lock().unwrap();
         if state.running {
@@ -199,6 +203,7 @@ pub fn install(mut command: Command) -> Result<()> {
         }
         *state = Install { running: true, ..Install::default() };
     }
+    accepted();
     let spawned = command.args(["voice", "install"]).arg(folder()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true).spawn();
     let mut child = match spawned {
         Ok(child) => child,
@@ -224,8 +229,8 @@ pub fn install(mut command: Command) -> Result<()> {
                 }
             }
         }
-        let _ = child.wait().await;
-        if error.is_none() && !installed() {
+        let finished = child.wait().await.is_ok_and(|status| status.success());
+        if error.is_none() && !(finished && installed()) {
             error = Some("the download stopped before it finished".into());
         }
         *installing().lock().unwrap() = Install { error, ..Install::default() };

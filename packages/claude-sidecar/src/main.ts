@@ -25,7 +25,7 @@ const out = (msg: unknown) => process.stdout.write(`${JSON.stringify(msg)}\n`);
 const mode = process.argv[2];
 if (mode === "voice") {
   await runVoice(process.argv.slice(3));
-  if (process.argv[3] === "install") process.exit(process.exitCode ?? 0);
+  if (process.argv[3] === "install") process.stdout.write("", () => process.exit(process.exitCode ?? 0));
   await new Promise(() => {});
 }
 if (mode === "sessions" || mode === "messages" || mode === "usage" || mode === "models" || mode === "reset") {

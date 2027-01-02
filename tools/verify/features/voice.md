@@ -265,7 +265,7 @@ wider than the screen. On another iso a broken download says so and can be
 tried again.
 
 ```sh
-yv drive new --iso voice-live --viewport desktop --steps '[{"expect":"label:Message"},{"eval":"location.hash=\"#/settings/voice\""},{"expect":"role:group:Live voice","text":"831 MB"},{"shot":"live-voice-offered"},{"click":"role:button:Download Live voice"},{"expect":"role:group:Live voice","text":"In use","timeout":15000},{"expect":"role:button:Reading voice","text":"Crew · female 1"},{"click":"role:button:Listen"},{"shot":"live-voice-in-use"}]'
+yv drive new --iso voice-live --viewport desktop --steps '[{"expect":"label:Message"},{"eval":"location.hash=\"#/settings/voice\""},{"expect":"role:group:Live voice","text":"831 MB"},{"shot":"live-voice-offered"},{"click":"role:button:Download Live voice"},{"expect":"role:progressbar:Downloading Live voice"},{"expect":"role:group:Live voice","text":"In use","timeout":15000},{"expect":"role:button:Reading voice","text":"Crew · female 1"},{"click":"role:button:Listen"},{"shot":"live-voice-in-use"}]'
 yv api '{"op":"voice.status"}' --iso voice-live --wait '{"op":"voice.status","voice":{"live":{"installed":true}}}' --timeout 5000
 yv drive new --iso voice-live --viewport mobile --steps '[{"expect":"label:Message"},{"eval":"location.hash=\"#/settings/voice\""},{"expect":"role:group:Live voice","text":"In use"},{"eval":"document.documentElement.scrollWidth<=document.documentElement.clientWidth","equals":true},{"shot":"live-voice-in-use"}]'
 trap 'yv iso down --name voice-broken >/dev/null' EXIT
@@ -282,7 +282,7 @@ recipe checks the order of what the box showed.)
 
 ```sh
 yv api '{"op":"voice.model.get","model":"live"}' --iso voice-live --wait '{"op":"voice.status"}'
-sleep 2
+sleep 3
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 export YV_FAKE_AUDIO="$W/mic.wav"
 ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'tremolo=f=5:d=0.9,adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"
@@ -300,13 +300,14 @@ then made to fail on the host and the browser reads instead.
 
 ```sh
 yv api '{"op":"voice.model.get","model":"live"}' --iso voice-live --wait '{"op":"voice.status"}'
-sleep 2
+sleep 3
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 export YV_FAKE_AUDIO="$W/mic.wav"
 ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'tremolo=f=5:d=0.9,adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"
 STUB='(()=>{window.__said=[];window.__bar=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>[],addEventListener(){},removeEventListener(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});setInterval(()=>{const t=document.querySelector(".voice-bar")?.textContent;if(t&&window.__bar.at(-1)!==t)window.__bar.push(t)},20);return 1})()'
 for vp in desktop mobile; do
   yv drive 'session:{{sid_echo}}' --iso voice-live --viewport $vp --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$STUB" | jq -Rs .)"'},{"wait":1500},{"eval":"window.__before=(document.querySelector(\".thread\").textContent.match(/Echo: TEST-live words/g)||[]).length"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"shot":"live-voice-listening"},{"wait":9000},{"eval":"(document.querySelector(\".thread\").textContent.match(/Echo: TEST-live words/g)||[]).length>window.__before","equals":true},{"eval":"window.__bar.findIndex(t=>/Reading/.test(t))>0&&window.__said.length===0","equals":true},{"click":"role:button:Turn off voice mode"},{"expect":"role:button:Dictate"},{"shot":"live-voice-answered"}]'
+  yv drive 'session:{{sid_echo}}' --iso voice-live --viewport $vp --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$STUB" | jq -Rs .)"'},{"wait":1500},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"fill":"label:Message","value":"TEST-mute please"},{"press":"Enter","target":"label:Message"},{"wait":3000},{"eval":"window.__said.some(t=>/Echo: TEST-mute please/.test(t))","equals":true},{"click":"role:button:Turn off voice mode"}]'
 done
 ```
 
@@ -317,7 +318,7 @@ server it is connected to, through the hub's own socket.
 
 ```sh
 yv api '{"op":"voice.model.get","model":"live"}' --iso voice-live --wait '{"op":"voice.status"}'
-sleep 2
+sleep 3
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 export YV_FAKE_AUDIO="$W/mic.wav"
 ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'tremolo=f=5:d=0.9,adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"

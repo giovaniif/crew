@@ -93,6 +93,7 @@ export function useVoice(opts: VoiceOptions) {
   const settled = useRef(false);
   const said = useRef<Saying>({ turn: "", text: "" });
   const skipped = useRef("");
+  const broken = useRef(false);
 
   const dispatch = (input: VoiceInput) => {
     const step = voiceStep(modeRef.current, input);
@@ -182,7 +183,7 @@ export function useVoice(opts: VoiceOptions) {
   const listen = () => {
     if (rec.current) return;
     const { transcribe, link } = o.current;
-    const live = streams(link) ? link : null;
+    const live = !broken.current && streams(link) ? link : null;
     const Rec = live || recordsHere(transcribe) ? null : recognitionClass();
     if (!live && !Rec && !recordsHere(transcribe)) return fail(micUnavailable(transcribe) ?? "Voice input is not available.");
     let r: any;
@@ -205,6 +206,10 @@ export function useVoice(opts: VoiceOptions) {
     };
     r.onerror = (e: any) => {
       if (r !== rec.current) return;
+      if (live && e?.error === "transcription" && recordsHere(o.current.transcribe)) {
+        broken.current = true;
+        return;
+      }
       const problem = recognitionProblem(String(e?.error ?? "unknown"), e?.message);
       if (problem) fail(problem);
     };
@@ -390,8 +395,8 @@ export function useVoice(opts: VoiceOptions) {
 
   useEffect(() => {
     const link = opts.link;
+    hostSpeaks(link?.language ?? "");
     if (!link) return;
-    hostSpeaks(link.language);
     if (usesVoice()) link.warm(true);
   }, [opts.link]);
 
@@ -402,6 +407,7 @@ export function useVoice(opts: VoiceOptions) {
     usedVoice();
     want.current = "dictate";
     restarts.current = 0;
+    broken.current = false;
     setDictating(true);
     listen();
   };
@@ -420,6 +426,7 @@ export function useVoice(opts: VoiceOptions) {
     usedVoice();
     if (dictating) stopDictation();
     restarts.current = 0;
+    broken.current = false;
     said.current = o.current.saying ?? { turn: "", text: "" };
     skipped.current = "";
     resumeShared();
@@ -450,7 +457,7 @@ export function useVoice(opts: VoiceOptions) {
     dictating,
     toggleDictation: () => (dictating ? stopDictation() : startDictation()),
     mode,
-    canSpeak: !!opts.link || !!synthesis(),
+    canSpeak: hostVoice() !== null || !!synthesis(),
     toggleVoice,
     warm: () => opts.link?.warm(true),
     stopSpeaking: stopReading,

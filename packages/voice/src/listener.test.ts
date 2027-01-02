@@ -3,7 +3,7 @@ import { type Gate, type Hearing, RATE } from "./engine";
 import { type Heard, Listener, quietest, unfinished } from "./listener";
 
 const FRAME = 512;
-const loud: Gate = { voiced: (frame) => frame.some((s) => Math.abs(s) > 0.1) };
+const loud: Gate = { voiced: (frame) => frame.some((s) => Math.abs(s) > 0.1), reset() {} };
 
 const sound = (seconds: number, level = 0.5) => new Float32Array(Math.round((seconds * RATE) / FRAME) * FRAME).fill(level);
 const silence = (seconds: number) => sound(seconds, 0);
@@ -135,4 +135,24 @@ test("the quietest place is found", () => {
 test("a sentence that ends in a connecting word is unfinished", () => {
   for (const text of ["Faz um commit na.", "abre o arquivo e", "I want to", "primeiro,"]) expect(unfinished(text)).toBe(true);
   for (const text of ["Sim.", "Roda os testes.", "ship it", "", "não"]) expect(unfinished(text)).toBe(false);
+});
+
+test("a word in the last, unfinished frame is still heard", async () => {
+  const { listener, heard } = setup(counted);
+  listener.push(new Float32Array(300).fill(0.5));
+  listener.stop();
+  await Bun.sleep(5);
+  expect(heard.map((h) => h.kind)).toEqual(["speech", "partial", "speech", "final", "done"]);
+});
+
+test("a decoder that fails ends the line with its reason", async () => {
+  const { listener, heard } = setup(() => {
+    throw new Error("out of memory");
+  });
+  listener.push(sound(1));
+  listener.stop();
+  await Bun.sleep(5);
+  expect(heard.at(-1)).toEqual({ kind: "error", message: "out of memory" });
+  listener.push(sound(1));
+  expect(heard.filter((h) => h.kind === "error")).toHaveLength(1);
 });

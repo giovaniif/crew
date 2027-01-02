@@ -78,7 +78,11 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in box.feed(buffer) }
         engine.connect(player, to: engine.mainMixerNode, format: playFormat)
         engine.prepare()
-        try engine.start()
+        do { try engine.start() } catch {
+            input.removeTap(onBus: 0)
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            throw error
+        }
         engineOn = true
     }
 

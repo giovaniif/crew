@@ -1,7 +1,11 @@
 import { type Gate, type Hearing, RATE } from "./engine";
 
 export type Heard =
-  { kind: "speech"; on: boolean } | { kind: "partial"; segment: number; text: string } | { kind: "final"; segment: number; text: string } | { kind: "done" };
+  | { kind: "speech"; on: boolean }
+  | { kind: "partial"; segment: number; text: string }
+  | { kind: "final"; segment: number; text: string }
+  | { kind: "done" }
+  | { kind: "error"; message: string };
 
 const ms = (n: number) => Math.round((n * RATE) / 1000);
 
@@ -97,7 +101,11 @@ export class Listener {
   stop() {
     if (this.closed) return;
     this.stopping = true;
-    if (this.framed) this.append(this.frame.subarray(0, this.framed));
+    if (this.framed) {
+      this.frame.fill(0, this.framed);
+      this.framed = 0;
+      this.take(this.frame, this.gate.voiced(this.frame.slice()));
+    }
     void this.pump();
   }
 
@@ -154,6 +162,10 @@ export class Listener {
         this.stirred = false;
         if (await this.step()) this.stirred = true;
       }
+    } catch (error) {
+      if (this.closed) return;
+      this.closed = true;
+      this.emit({ kind: "error", message: String((error as Error)?.message ?? error) });
     } finally {
       this.pumping = false;
     }

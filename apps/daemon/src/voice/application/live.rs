@@ -54,9 +54,10 @@ pub fn handle(app: &Arc<App>, direct: &Direct, msg: &Value) -> bool {
 }
 
 pub fn install(app: &App) -> Result<()> {
-    LISTENER.stop();
-    SPEAKER.stop();
-    live::install(command(app)?)
+    live::install(command(app)?, || {
+        LISTENER.stop();
+        SPEAKER.stop();
+    })
 }
 
 pub fn status() -> Value {

@@ -4,6 +4,7 @@ import { Downsampler, pcmToBase64 } from "./pcm";
 import { captureError } from "./serverRecognition";
 
 const LAST_WORDS_MS = 4_000;
+const LAST_SOUND_MS = 80;
 
 export function canStream(): boolean {
   return !!navigator.mediaDevices?.getUserMedia && typeof (window as any).AudioContext === "function" && typeof (window as any).AudioWorkletNode === "function";
@@ -50,6 +51,7 @@ export class LiveRecognition {
   private source: MediaStreamAudioSourceNode | null = null;
   private node: AudioWorkletNode | null = null;
   private asleep: (() => void) | null = null;
+  private lastSound: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
   private ended = false;
 
@@ -65,9 +67,17 @@ export class LiveRecognition {
   stop() {
     if (this.stopped) return;
     this.stopped = true;
+    if (!this.hearing || !this.node) {
+      this.release();
+      return this.end();
+    }
+    this.lastSound = setTimeout(() => this.hush(), LAST_SOUND_MS);
+    this.node.port.postMessage("last");
+  }
+
+  private hush() {
     this.release();
-    if (!this.hearing) return this.end();
-    this.hearing.stop();
+    this.hearing?.stop();
     setTimeout(() => this.end(), LAST_WORDS_MS);
   }
 
@@ -97,7 +107,9 @@ export class LiveRecognition {
       this.source = ctx.createMediaStreamSource(stream);
       this.node = new AudioWorkletNode(ctx, "crew-capture", { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
       this.node.port.onmessage = (e) => {
-        if (!this.stopped) hearing.audio(pcmToBase64(down.push(e.data)));
+        const last = e.data.last;
+        hearing.audio(pcmToBase64(down.push(last ?? e.data)));
+        if (last && this.stopped) this.hush();
       };
       this.source.connect(this.node);
     } catch (e) {
@@ -126,6 +138,8 @@ export class LiveRecognition {
   }
 
   private release() {
+    if (this.lastSound) clearTimeout(this.lastSound);
+    this.lastSound = null;
     this.asleep?.();
     this.asleep = null;
     if (this.node) this.node.port.onmessage = null;

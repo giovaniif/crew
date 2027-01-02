@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 pub const VERSION: &str = "1";
 
 pub const SIZE_MB: u32 = 831;
+const LARGEST_AUDIO: usize = 256 * 1024;
 
 pub const LANGUAGES: [&str; 25] =
     ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"];
@@ -45,7 +46,8 @@ pub fn ask(msg: &Value) -> Option<Ask> {
         "voice.live.start" => Ask::Begin { role: Role::Listen, line: line("start"), id: id.clone() },
         "voice.live.audio" => {
             let mut line = line("audio");
-            line["data"] = msg["data"].clone();
+            let data = msg["data"].as_str().filter(|d| d.len() <= LARGEST_AUDIO);
+            line["data"] = json!(data.unwrap_or(""));
             Ask::Carry { role: Role::Listen, line, id: id.clone() }
         }
         "voice.live.stop" => Ask::Carry { role: Role::Listen, line: line("stop"), id: id.clone() },

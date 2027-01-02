@@ -28,7 +28,7 @@ final class HostVoiceTests: XCTestCase {
         await far.refresh()
         XCTAssertEqual(far.place?.host, "mac")
         XCTAssertNil(far.language)
-        XCTAssertEqual(far.here?.live?.sizeMb, 831)
+        XCTAssertEqual(far.status?.live?.sizeMb, 831)
         far.warm()
         XCTAssertEqual(sent.last?["host"].string, "mac")
 
@@ -40,7 +40,7 @@ final class HostVoiceTests: XCTestCase {
 
         let loading = host(["local": status(download: ["received": 200, "total": 800])])
         await loading.refresh()
-        XCTAssertEqual(loading.here?.live?.progress, 0.25)
+        XCTAssertEqual(loading.status?.live?.progress, 0.25)
         XCTAssertNil(loading.place)
     }
 
@@ -73,8 +73,10 @@ final class HostVoiceTests: XCTestCase {
         _ = host.speak("oi", voice: 0, speed: 1) { if $0["kind"].text == "error" { ends += 1 } }
         host.lost(host: "mac")
         XCTAssertEqual(ends, 0)
+        XCTAssertNotNil(host.place)
         host.lost()
         XCTAssertEqual(ends, 2)
+        XCTAssertNil(host.place)
     }
 
     func testTheReaderPlaysInOrderAndCatchesUp() async {

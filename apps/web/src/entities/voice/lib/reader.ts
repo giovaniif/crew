@@ -94,7 +94,11 @@ export class HostReader {
     if (message.kind === "error") return this.fail();
     if (message.kind === "audio") {
       this.watch();
-      return this.play(base64ToPcm(message.data), message.rate);
+      try {
+        return this.play(base64ToPcm(message.data), message.rate);
+      } catch {
+        return this.fail();
+      }
     }
     this.lines = this.lines.filter((other) => other !== line);
     if (!this.lines.length) this.settle();

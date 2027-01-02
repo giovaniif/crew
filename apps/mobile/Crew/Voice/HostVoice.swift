@@ -41,7 +41,7 @@ final class HostVoice {
         var language: String
     }
 
-    private(set) var here: VoiceStatus?
+    private(set) var status: VoiceStatus?
     private(set) var place: Place?
     @ObservationIgnored var send: (JSON) -> Void = { _ in }
     @ObservationIgnored var ask: (JSON) async -> JSON = { _ in .null }
@@ -50,7 +50,7 @@ final class HostVoice {
     @ObservationIgnored private var checked: Date?
 
     var language: String? {
-        let known = place?.language ?? here?.language
+        let known = place?.language ?? status?.language
         return known == "auto" ? nil : known
     }
 
@@ -59,10 +59,10 @@ final class HostVoice {
         checked = .now
         var found: Place?
         for host in ["local"] + others() {
-            let status = VoiceStatus(await ask(Self.at(host, ["op": "voice.status"])))
-            if host == "local", let status { here = status }
-            guard let status, status.hears else { continue }
-            found = Place(host: host, language: status.language)
+            guard let answer = VoiceStatus(await ask(Self.at(host, ["op": "voice.status"]))) else { continue }
+            if host == "local" || answer.hears { status = answer }
+            guard answer.hears else { continue }
+            found = Place(host: host, language: answer.language)
             break
         }
         place = found
@@ -73,7 +73,7 @@ final class HostVoice {
         _ = await ask(["op": "voice.model.get", "model": "live"])
         repeat {
             await refresh(force: true)
-            guard here?.live?.progress != nil else { return }
+            guard status?.live?.progress != nil else { return }
             try? await Task.sleep(for: .seconds(1.5))
         } while !Task.isCancelled
     }
@@ -130,7 +130,10 @@ final class HostVoice {
         for (id, line) in lines where host == nil || line.host == host {
             _ = take(["op": "voice.live", "id": .string(id), "kind": "error", "message": "The connection to the host dropped."])
         }
-        if host == nil || place?.host == host { checked = nil }
+        if host == nil || place?.host == host {
+            place = nil
+            checked = nil
+        }
     }
 }
 

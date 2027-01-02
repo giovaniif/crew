@@ -44,7 +44,7 @@ final class SpeechTests: XCTestCase {
         let other = here == "pt" ? "es" : "pt"
         XCTAssertEqual(SpeechIO.locale(for: nil, supported: []), .current)
         XCTAssertEqual(SpeechIO.locale(for: here, supported: []), .current)
-        XCTAssertEqual(SpeechIO.locale(for: other, preferred: ["en-US", "\(other)-XX"], supported: []).identifier, "\(other)-XX")
-        XCTAssertEqual(SpeechIO.locale(for: "pt", preferred: [], supported: ["pt-PT", "en-US", "pt-BR"]).identifier, here == "pt" ? Locale.current.identifier : "pt-BR")
+        XCTAssertEqual(SpeechIO.locale(for: other, preferred: ["en-US", "\(other)-XX"], supported: []).identifier, Locale(identifier: "\(other)-XX").identifier)
+        XCTAssertEqual(SpeechIO.locale(for: "pt", preferred: [], supported: ["pt-PT", "en-US", "pt-BR"]).identifier, here == "pt" ? Locale.current.identifier : Locale(identifier: "pt-BR").identifier)
     }
 }

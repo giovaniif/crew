@@ -3,6 +3,10 @@ class Capture extends globalThis.AudioWorkletProcessor {
     super();
     this.block = new Float32Array(2048);
     this.filled = 0;
+    this.port.onmessage = () => {
+      this.port.postMessage({ last: this.block.slice(0, this.filled) });
+      this.filled = 0;
+    };
   }
 
   process([input]) {

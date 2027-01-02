@@ -133,7 +133,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   const whisper = knowsSettings && !missing.length && !speaksLive && qualities.length > 0;
   const crew = crewVoice(reading);
   const sample = useRef<HostReader | null>(null);
-  useEffect(() => () => sample.current?.hush(), []);
+  useEffect(() => () => sample.current?.hush(), [host, language]);
   const hear = (chosen: number) => {
     sample.current?.hush();
     resumeShared();

@@ -9,7 +9,8 @@ export function usedVoice(now = Date.now()) {
 
 export function usesVoice(now = Date.now()): boolean {
   try {
-    return now - Number(localStorage.getItem(KEY) ?? 0) < LATELY_MS;
+    const since = now - Number(localStorage.getItem(KEY) ?? 0);
+    return since >= 0 && since < LATELY_MS;
   } catch {
     return false;
   }

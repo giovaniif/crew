@@ -39,7 +39,7 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    LiveVoiceRow(host: yard.voice)
+                    LiveVoiceRow(host: yard.voice, provider: yard.voice.place.flatMap { $0.host == "local" ? nil : yard.hostLabel($0.host) })
                     if yard.voice.place != nil {
                         HStack {
                             Picker("Reading voice", selection: $readerVoice) {
@@ -133,9 +133,10 @@ struct SettingsView: View {
 
 struct LiveVoiceRow: View {
     let host: HostVoice
+    let provider: String?
 
     var body: some View {
-        if let status = host.here, let live = status.live {
+        if let status = host.status, let live = status.live {
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent("Live voice") {
                     if let progress = live.progress {
@@ -164,7 +165,10 @@ struct LiveVoiceRow: View {
 
     private func detail(_ status: VoiceStatus, _ live: VoiceStatus.Live) -> String {
         if !status.covered { return "Doesn’t know this language yet, so this phone listens and reads." }
-        if live.installed { return "Words appear as you speak, and answers are read as they are written." }
+        if live.installed {
+            let how = "Words appear as you speak, and answers are read as they are written."
+            return provider.map { "\(how) From \($0)." } ?? how
+        }
         return "Words appear as you speak, and answers are read in a natural voice. \(live.sizeMb) MB download on the host."
     }
 }

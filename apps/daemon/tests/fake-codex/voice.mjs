@@ -52,7 +52,7 @@ export async function scriptedVoice(mode, dir, out) {
   if (mode === "install") {
     for (const received of [1, 2, 3]) {
       out({ kind: "progress", received, total: 4 });
-      await new Promise((resolve) => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 400));
     }
     if (process.env.YARD_VOICE_URL === "broken") {
       out({ kind: "error", message: "the download is damaged. Try again." });

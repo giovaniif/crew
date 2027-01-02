@@ -47,7 +47,7 @@ in use (freed after 15 idle minutes). It needs a 64-bit Linux, Mac or Windows
 host; the Mac app and the iPhone use it through the host they are connected
 to. Nothing leaves the host.
 
-Without it, the microphone is recorded by the page and turned into words on the host, by
+Without it, where whisper is installed, the microphone is recorded by the page and turned into words on the host, by
 whisper.cpp with a local model: nothing leaves the host and no account is
 needed. `scripts/install-host.sh` installs it (`YARD_VOICE=0` skips it); on a
 host installed before, run `scripts/install-whisper.sh` once (without a
@@ -57,6 +57,9 @@ it uses a connected host that has it. Speech is taken as English unless
 you pick another language in Settings, Voice, or
 yardd's service sets `YARD_VOICE_LANGUAGE` (`pt`, `es`, … or `auto`, which
 detects it but takes about twice as long).
+
+With neither, the browser's own speech recognition is used where there is one.
+Some browsers send the recording to their maker for that: Chrome does.
 
 ## Also in a browser, as your own user
 

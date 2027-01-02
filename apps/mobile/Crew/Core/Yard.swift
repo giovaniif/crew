@@ -350,12 +350,15 @@ final class Yard {
         case "hosts":
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             for host in hosts where !host.connected { voice.lost(host: host.id) }
+            if voice.place == nil { Task { await voice.refresh() } }
             let known = Set(["local"] + hosts.map(\.id))
             sessions = sessions.filter { known.contains($0.value.host) }
             archivedCounts = archivedCounts.filter { known.contains($0.key) }
             slack.settle(hosts: hosts.map(\.id))
             automations = automations.filter { known.contains($0.key) }
             sendWaiting()
+        case "host.down":
+            voice.lost(host: msg["hostId"].string)
         case "agents":
             if msg["hostId"].isNull { agents = msg["agents"].list.compactMap(AgentInfo.init) }
         case "automations":

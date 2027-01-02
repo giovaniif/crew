@@ -132,6 +132,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         ws.onclose = null;
         ws.close();
       }
+      voiceHeard.current({ op: "voice.closed" });
       replies.current.failAll("Reconnecting to yardd.");
       dispatch({ t: "socket", connected: false });
       connect();
@@ -188,15 +189,15 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     });
     return info;
   };
-  const voiceLines = useRef(new Map<string, { host: string; heard: (msg: any) => void }>());
+  const voiceLines = useRef(new Map<string, { host: string; op: "voice.live" | "voice.audio"; heard: (msg: any) => void }>());
   const voiceMessage = (msg: any): boolean => {
     if (msg.op === "host.down" || msg.op === "voice.closed") {
       for (const [id, line] of [...voiceLines.current])
         if (msg.op === "voice.closed" || line.host === msg.hostId)
-          voiceMessage({ op: "voice.lost", id, kind: "error", message: "The connection to the host dropped." });
+          voiceMessage({ op: line.op, id, kind: "error", message: "The connection to the host dropped." });
       return false;
     }
-    if (msg.op !== "voice.live" && msg.op !== "voice.audio" && msg.op !== "voice.lost") return false;
+    if (msg.op !== "voice.live" && msg.op !== "voice.audio") return false;
     const line = voiceLines.current.get(msg.id);
     if (msg.kind === "done" || msg.kind === "spoken" || msg.kind === "error") voiceLines.current.delete(msg.id);
     line?.heard(msg);
@@ -209,9 +210,9 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     const known = voiceLinks.current.get(key);
     if (known) return known;
     const where = host === "local" ? {} : { host };
-    const open = (heard: (msg: any) => void) => {
+    const open = (op: "voice.live" | "voice.audio", heard: (msg: any) => void) => {
       const id = crypto.randomUUID();
-      voiceLines.current.set(id, { host, heard });
+      voiceLines.current.set(id, { host, op, heard });
       return id;
     };
     const drop = (id: string, op: string) => {
@@ -222,7 +223,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       language,
       warm: (speak) => post({ op: "voice.live.warm", speak, ...where }),
       listen: (heard) => {
-        const id = open(heard);
+        const id = open("voice.live", heard);
         post({ op: "voice.live.start", id, ...where });
         return {
           audio: (data) => post({ op: "voice.live.audio", id, data, ...where }),
@@ -231,7 +232,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         };
       },
       speak: (line, said) => {
-        const id = open(said);
+        const id = open("voice.audio", said);
         post({ op: "voice.speak", id, ...line, ...where });
         return { cancel: () => drop(id, "voice.speak.cancel") };
       },

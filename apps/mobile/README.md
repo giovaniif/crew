@@ -63,8 +63,8 @@ daemon, sends `session.open` for each session and saves the replies).
 
 ## Voice on the phone
 
-When the host has live voice (Settings shows **Live voice**, and can download
-it there), the microphone is streamed to the host as 16 kHz PCM and the words
+When the host, or another host connected to it, has live voice (Settings shows
+**Live voice** and can download it to the host the app is connected to) the microphone is streamed to the host as 16 kHz PCM and the words
 come back while you talk; answers are read by a Crew voice from the host as
 the agent writes them. `HostVoice` picks the host and carries the lines over
 the app's own WebSocket. If it fails, the phone takes over in the middle, in
