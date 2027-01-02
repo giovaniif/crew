@@ -173,7 +173,7 @@ impl CdpClient {
         if let Some(sid) = session_id {
             req["sessionId"] = json!(sid);
         }
-        self.ws.send(Cdp::Text(req.to_string().into())).await?;
+        self.ws.send(Cdp::Text(req.to_string())).await?;
         let deadline = tokio::time::Instant::now() + wait;
         loop {
             let left = deadline.saturating_duration_since(tokio::time::Instant::now());

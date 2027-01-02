@@ -172,7 +172,11 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
         const uploaded = await Promise.all(
           shots.map(({ idx, shot }) => actions.upload(dataUrlToFile(shot, `browser-${idx + 1}.jpg`), { sessionId: targetId })),
         );
-        actions.send(targetId, prompt, uploaded.map((a) => a.id));
+        actions.send(
+          targetId,
+          prompt,
+          uploaded.map((a) => a.id),
+        );
         actions.go({ page: "session", id: targetId });
       }
       setItems([]);
@@ -264,7 +268,11 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
           Review{items.length ? ` (${items.length})` : ""}
         </button>
       </header>
-      {status && <p className="muted small" style={{ margin: "4px 16px" }}>{status}</p>}
+      {status && (
+        <p className="muted small" style={{ margin: "4px 16px" }}>
+          {status}
+        </p>
+      )}
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
           <ComputerView key={place.host} state={state} host={place.host} />
@@ -296,12 +304,7 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
               {draftShot && (
                 <div style={{ position: "relative" }}>
                   <img src={draftShot} alt="Browser screenshot" style={{ width: "100%", borderRadius: 6, display: "block" }} />
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setDraftShot(undefined)}
-                    style={{ position: "absolute", top: 4, right: 4 }}
-                  >
+                  <button type="button" className="btn" onClick={() => setDraftShot(undefined)} style={{ position: "absolute", top: 4, right: 4 }}>
                     ×
                   </button>
                 </div>
@@ -313,19 +316,17 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
                 placeholder="Add a review comment…"
                 style={{ width: "100%", resize: "vertical" }}
               />
-              <button
-                type="button"
-                className="btn"
-                onClick={addComment}
-                disabled={!draftNote.trim() && !draftElement && !draftShot}
-              >
+              <button type="button" className="btn" onClick={addComment} disabled={!draftNote.trim() && !draftElement && !draftShot}>
                 Add comment
               </button>
             </div>
             {items.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {items.map((item, idx) => (
-                  <div key={item.id} style={{ padding: 8, border: "1px solid var(--border)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div
+                    key={item.id}
+                    style={{ padding: 8, border: "1px solid var(--border)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 4 }}
+                  >
                     <div className="small" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <strong>#{idx + 1}</strong>
                       <button type="button" className="btn" onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}>
@@ -338,7 +339,11 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
                       </code>
                     )}
                     {item.screenshot && <img src={item.screenshot} alt={`Comment ${idx + 1}`} style={{ width: "100%", borderRadius: 4 }} />}
-                    {item.note && <p className="small" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{item.note}</p>}
+                    {item.note && (
+                      <p className="small" style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                        {item.note}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -363,21 +368,10 @@ export function BrowserPage({ state, actions }: { state: State; actions: Actions
                 />
               )}
               {targetKind === "mate" && (
-                <SelectPicker
-                  label="Mate"
-                  value={targetId}
-                  onChange={setTargetId}
-                  options={mates.map((s) => ({ value: s.id, label: s.title || s.id }))}
-                />
+                <SelectPicker label="Mate" value={targetId} onChange={setTargetId} options={mates.map((s) => ({ value: s.id, label: s.title || s.id }))} />
               )}
               {targetKind === "new" && (
-                <input
-                  type="text"
-                  value={newCwd}
-                  onChange={(e) => setNewCwd(e.target.value)}
-                  placeholder="Project folder path"
-                  style={{ width: "100%" }}
-                />
+                <input type="text" value={newCwd} onChange={(e) => setNewCwd(e.target.value)} placeholder="Project folder path" style={{ width: "100%" }} />
               )}
               <button
                 type="button"
