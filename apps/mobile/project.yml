@@ -59,7 +59,10 @@ targets:
   CrewTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [CrewTests]
+    sources:
+      - CrewTests
+      - path: ../../packages/fixtures/row-states.json
+        buildPhase: resources
     dependencies:
       - target: Crew
     settings:

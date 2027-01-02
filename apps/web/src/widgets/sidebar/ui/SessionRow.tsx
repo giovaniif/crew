@@ -3,7 +3,7 @@ import { agentOf } from "@/entities/agent";
 import { designProgress, pickedLabel } from "@/entities/design";
 import { accountLabel, EngineIcon, modelName } from "@/entities/engine";
 import { cleanGroupName, GROUP_NAME_MAX, ROW_LABEL, RowMark, rowState, SESSION_DRAG_TYPE } from "@/entities/session";
-import { type Actions, accountsOn, hostName, hostOnline, modelsOn, type State } from "@/entities/yard";
+import { type Actions, accountsOn, hostName, hostOnline, hostShownOnline, modelsOn, type State } from "@/entities/yard";
 import { SessionLinkMenu } from "@/features/session-links";
 import { hostOf, type SessionMeta } from "@/shared/api";
 import { AnchoredPopover, ARCHIVE, BRANCH, CHECK, CLOSE, FOLDER, FOLDER_PLUS, HeaderMenuItem, Icon, MORE, PENCIL, PIN, TRASH } from "@/shared/ui";
@@ -36,7 +36,8 @@ export function SessionRow({
 }) {
   const host = hostOf(s);
   const online = host === "local" || hostOnline(state, host);
-  const mark = rowState(s, seenAt, online, unread);
+  const shownOnline = host === "local" || hostShownOnline(state, host);
+  const mark = rowState(s, seenAt, shownOnline, unread);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [groupPage, setGroupPage] = useState<"list" | "new" | "links" | null>(null);
@@ -97,7 +98,7 @@ export function SessionRow({
     >
       <button
         type="button"
-        className={`session-row ${active ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
+        className={`session-row ${active ? "active" : ""} ${shownOnline ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
         title={rowDetail}
         onClick={() => {
           onRead();

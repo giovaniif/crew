@@ -506,6 +506,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       unqueue: (sessionId, id, drop) => post(drop ? { op: "session.unqueue", sessionId, id, drop: true } : { op: "session.unqueue", sessionId, id }),
       steerQueued: (sessionId, id) => post({ op: "session.steer", sessionId, id }),
       setArchived: (sessionId, archived) => post({ op: "session.update", sessionId, archived }),
+      setSeen: (sessionId, seen) => post({ op: "session.seen", sessionId, ...seen }),
       setGroup: (sessionId, group) => post({ op: "session.update", sessionId, group }),
       place: (sessionId, update) => post({ op: "session.update", sessionId, ...update }),
       login: (host, engine, account) => post(onHost(host, { op: "login.start", engine, account })),

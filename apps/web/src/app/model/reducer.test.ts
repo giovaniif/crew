@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { cleanGroupName, sidebarLayout } from "@/entities/session";
-import { historyLoaded, hostErrorText, hostName, initial, mcpAuthKey, mcpKey, type State, voiceHostOrder } from "@/entities/yard";
+import { historyLoaded, hostErrorText, hostName, hostOnline, hostShownOnline, initial, mcpAuthKey, mcpKey, type State, voiceHostOrder } from "@/entities/yard";
 import type { AgentEvent, SessionMeta } from "@/shared/api";
 import { parseHash, routeHash } from "@/shared/config";
 import { go, reduce } from "./reducer";
@@ -478,6 +478,15 @@ test("voice checks and transcription try the session host first, skip offline ho
   expect(voiceHostOrder(state, "local")).toEqual(["local", "h1", "h2"]);
   expect(voiceHostOrder({ ...state, linkDown: { h2: true } }, "h2")).toEqual(["local", "h1"]);
   expect(voiceHostOrder({ ...state, connected: false }, "h1")).toEqual([]);
+});
+
+test("a reload shows hosts as they were, and still holds back actions until yardd answers", () => {
+  const hosts = [{ id: "h1", status: "connected" } as any];
+  const back = { ...initial, hosts, connected: false, reconnecting: true };
+  expect(hostShownOnline(back, "h1")).toBe(true);
+  expect(hostOnline(back, "h1")).toBe(false);
+  expect(hostShownOnline({ ...back, reconnecting: false }, "h1")).toBe(false);
+  expect(hostShownOnline({ ...back, linkDown: { h1: true } }, "h1")).toBe(false);
 });
 
 describe("dev servers", () => {

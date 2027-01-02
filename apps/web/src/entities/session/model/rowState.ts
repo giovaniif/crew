@@ -42,6 +42,14 @@ export function markSeen(seen: Seen, s: SessionMeta, ids: Set<string>): Seen {
   return next;
 }
 
+export const sharesSeen = (s: SessionMeta | undefined): s is SessionMeta & { seenAt: number } => typeof s?.seenAt === "number";
+
+export const seenAt = (s: SessionMeta | undefined, seen: number | undefined, since: number): number => (sharesSeen(s) ? s.seenAt : Math.max(seen ?? 0, since));
+
+export const isUnread = (s: SessionMeta | undefined, seen: number | undefined): boolean => (sharesSeen(s) ? !!s.unread : seen === -1);
+
+export const newlySeen = (s: SessionMeta): boolean => sharesSeen(s) && (!!s.unread || s.seenAt < (s.turnEndedAt ?? 0));
+
 const KEY = "yard.seen";
 const SINCE = "yard.seen.since";
 
@@ -61,7 +69,9 @@ function load(): { seen: Seen; since: number } {
 
 const looking = () => document.visibilityState === "visible" && document.hasFocus();
 
-export function useSeen(sessions: Record<string, SessionMeta>, openId: string | null, restoring: string | null = null) {
+export type TellSeen = (sessionId: string, seen: { turnEndedAt: number } | { unread: true }) => void;
+
+export function useSeen(sessions: Record<string, SessionMeta>, tell: TellSeen, openId: string | null, restoring: string | null = null, connected = true) {
   const [{ seen, since }, set] = useState(load);
   const open = openId ? sessions[openId] : undefined;
   const visiting = openId ?? restoring;
@@ -71,11 +81,23 @@ export function useSeen(sessions: Record<string, SessionMeta>, openId: string | 
     localStorage.setItem(KEY, JSON.stringify(next));
     set({ seen: next, since });
   };
+  const see = (session: SessionMeta) => {
+    if (sharesSeen(session)) {
+      if (newlySeen(session)) tell(session.id, { turnEndedAt: session.turnEndedAt ?? 0 });
+      return;
+    }
+    const next = markSeen(seen, session, new Set(Object.keys(sessions)));
+    if (next !== seen) save(next);
+  };
   const read = (id: string) => {
     const session = sessions[id];
-    if (session) save(markSeen(seen, session, new Set(Object.keys(sessions))));
+    if (session) see(session);
   };
   const unread = (id: string) => {
+    if (sharesSeen(sessions[id])) {
+      tell(id, { unread: true });
+      return;
+    }
     const next: Seen = {};
     for (const [key, at] of Object.entries(seen)) if (sessions[key]) next[key] = at;
     next[id] = -1;
@@ -96,16 +118,16 @@ export function useSeen(sessions: Record<string, SessionMeta>, openId: string | 
     };
   }, []);
   useEffect(() => {
+    if (!connected) return;
     const changed = previous.current !== visiting;
     previous.current = visiting;
     if (!open || !front) return;
-    if (seen[open.id] === -1 && !changed) return;
-    const next = markSeen(seen, open, new Set(Object.keys(sessions)));
-    if (next !== seen) save(next);
-  }, [visiting, openId, open?.turnEndedAt, front]);
+    if (isUnread(open, seen[open.id]) && !changed) return;
+    see(open);
+  }, [visiting, openId, open?.turnEndedAt, front, connected]);
   return {
-    seenAt: (id: string) => Math.max(seen[id] ?? 0, since),
-    isUnread: (id: string) => seen[id] === -1,
+    seenAt: (id: string) => seenAt(sessions[id], seen[id], since),
+    isUnread: (id: string) => isUnread(sessions[id], seen[id]),
     markUnread: unread,
     markRead: read,
   };

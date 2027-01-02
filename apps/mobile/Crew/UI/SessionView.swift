@@ -7,9 +7,10 @@ struct SessionView: View {
     @Environment(AppModel.self) private var app
     @Environment(VoiceController.self) private var voice
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var phase
     @State private var uploads: [UploadDraft] = []
     @State private var renaming = false
-    @State private var mateTab: MateTab = .chat
+    @State private var arriving = true
     @State private var profileShown = false
     @State private var newTitle = ""
     @State private var attachmentPreview: URL?
@@ -70,9 +71,10 @@ struct SessionView: View {
         let mate = session.flatMap { yard.agentOf($0) }
         let running = session?.status == .running || session?.status == .queued
         let online = session.map { yard.isOnline($0.host) } ?? (yard.link == .online)
+        let away = yard.isAway(session?.host ?? "local")
         let tasks = mate.flatMap { $0.chat == id ? yard.openTasks($0) : nil } ?? []
 
-        ThreadFeed(yard: yard, id: id, conversation: conversation, session: session, mate: mate, tasks: tasks, online: online, mateTab: $mateTab,
+        ThreadFeed(yard: yard, id: id, conversation: conversation, session: session, mate: mate, tasks: tasks, online: online, away: away,
                    actions: ThreadActions(openAttachment: openAttachment, openArtifact: openArtifact, openTask: openTask, replyToTask: startReply))
         .equatable()
         .fullScreenCover(item: $selectedArtifact) { reference in
@@ -112,44 +114,37 @@ struct SessionView: View {
         } message: {
             Text(attachmentError ?? "")
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if let mate {
-                if let session, session.isTask { taskBar(mate, session) } else { threadPicker(mate) }
-            }
-        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 if session?.status == .running {
                     RunningPlan(conversation: conversation) { selectedArtifact = $0 }
                 }
-                if !online, let session { AwayLine(yard: yard, host: session.host) }
+                if away, let session { AwayLine(yard: yard, host: session.host) }
                 if let pending = session?.pending, !pending.isEmpty {
                     QueuedMessages(pending: pending) { m, drop in yard.unqueue(id, messageId: m.id, drop: drop) }
                         .padding(.horizontal, 12)
                 }
-                if mate == nil || mateTab == .chat {
-                    if !tasks.isEmpty {
-                        TaskListView(tasks: tasks, online: online, open: openTask, stop: { yard.interrupt($0) })
-                    }
-                    if let taskReply {
-                        ReplyingToBar(reply: taskReply) { self.taskReply = nil }
-                    }
-                    Composer(
-                        text: draft, uploads: $uploads,
-                        placeholder: taskReply == nil ? placeholder(mateName: mate?.name) : "Reply to this task",
-                        running: running && taskReply == nil,
-                        allowVoiceMode: taskReply == nil,
-                        skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
-                        focusKey: taskReply?.task.id,
-                        onSend: send,
-                        onStop: { yard.interrupt(id) },
-                        upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
-                    )
-                    .frame(maxWidth: 760)
+                if !tasks.isEmpty {
+                    TaskListView(tasks: tasks, online: online, away: away, open: openTask, stop: { yard.interrupt($0) })
                 }
+                if let taskReply {
+                    ReplyingToBar(reply: taskReply) { self.taskReply = nil }
+                }
+                Composer(
+                    text: draft, uploads: $uploads,
+                    placeholder: taskReply == nil ? placeholder(mateName: mate?.name) : "Reply to this task",
+                    running: running && taskReply == nil,
+                    allowVoiceMode: taskReply == nil,
+                    skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
+                    focusKey: taskReply?.task.id,
+                    onSend: send,
+                    onStop: { yard.interrupt(id) },
+                    upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
+                )
+                .frame(maxWidth: 760)
             }
         }
-        .navigationTitle(session?.displayTitle ?? "Session")
+        .navigationTitle(session.map { $0.isTask ? $0.taskTitle : $0.displayTitle } ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let session, let agent = yard.agentOf(session) {
@@ -157,19 +152,32 @@ struct SessionView: View {
                     Button {
                         profileShown = true
                     } label: {
-                        HStack(spacing: 6) {
-                            MateFace(color: agent.color, face: agent.face, mood: MateEntry.mood(agent, chat: session, tasks: tasks, offline: false), size: 30)
-                            Text(agent.name).font(.headline).lineLimit(1)
+                        HStack(spacing: 8) {
+                            MateFace(color: agent.color, face: agent.face, mood: agent.rowState(chat: session, tasks: tasks, online: true).mood, size: 30)
+                            if session.isTask {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(session.taskTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                    Text(agent.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            } else {
+                                Text(agent.name).font(.headline).lineLimit(1)
+                            }
                         }
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("agent-conversation-title")
-                    .accessibilityLabel("\(agent.name) profile")
+                    .accessibilityLabel(session.isTask ? "\(session.taskTitle), \(agent.name) profile" : "\(agent.name) profile")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) { menu }
         }
+        .task(id: Reading(end: session?.turnEndedAt, called: session?.needsYou != nil, online: online, front: phase == .active)) {
+            guard online, phase == .active else { return }
+            yard.see(id, arriving: arriving)
+            arriving = false
+        }
         .onAppear {
+            arriving = true
             yard.view(id)
             voice.attach(VoiceTarget(id: id, text: { yard.drafts[id] ?? "" }, setText: { yard.drafts[id] = $0 }, submit: send), cueKey: VoiceRules.cue(yard.items(id))?.key)
         }
@@ -180,7 +188,6 @@ struct SessionView: View {
         }
         .onChange(of: app.notificationOpen) {
             guard app.selected == id else { return }
-            mateTab = .chat
             profileShown = false
             selectedArtifact = nil
             openedMarkdown = nil
@@ -218,7 +225,7 @@ struct SessionView: View {
             MarkdownDocumentView(yard: yard, sessionId: id, source: source)
         }
         .sheet(isPresented: $profileShown) {
-            if let mate { MateProfileView(yard: yard, mate: mate, tab: $mateTab) }
+            if let mate { MateProfileView(yard: yard, mate: mate) }
         }
     }
 
@@ -228,22 +235,6 @@ struct SessionView: View {
         } else {
             selectedArtifact = reference
         }
-    }
-
-    private func threadPicker(_ mate: AgentInfo) -> some View {
-        let threads = yard.mateSlackThreads(mate)
-        let count = threads.needsYou.count + threads.active.count + threads.done.count
-        return Picker("View", selection: $mateTab) {
-            ForEach(MateTab.allCases) { tab in
-                Text(tab == .slack && count > 0 ? "Slack \(count)" : tab.title).tag(tab)
-            }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("mate-view-switch")
-        .frame(maxWidth: 728)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-        .background(.background)
     }
 
     private func placeholder(mateName: String?) -> String {
@@ -301,11 +292,6 @@ struct SessionView: View {
             guard app.selected == id else { return }
             if yard.sessions[task] != nil { app.selected = task } else { yard.problem = "Couldn’t open that task." }
         }
-    }
-
-    private func taskBar(_ mate: AgentInfo, _ session: SessionMeta) -> some View {
-        let chat = mate.chat.flatMap { yard.sessions[$0]?.id }
-        return TaskPageBar(title: session.taskTitle, mate: mate, back: chat.map { chat in { app.selected = chat } })
     }
 
     private var webPage: URL? {
@@ -373,7 +359,7 @@ struct SessionView: View {
                 }
                 Button(session.archived ? "Unarchive" : "Archive", systemImage: "archivebox") {
                     yard.setArchived(id, !session.archived)
-                    if !session.archived { app.selected = nil }
+                    if !session.archived { app.close(id) }
                 }
             }
         } label: {
@@ -381,6 +367,13 @@ struct SessionView: View {
         }
         .accessibilityLabel("Session options")
     }
+}
+
+private struct Reading: Equatable {
+    let end: Double?
+    let called: Bool
+    let online: Bool
+    let front: Bool
 }
 
 struct ThreadWatcher: View {
@@ -434,8 +427,7 @@ struct AwayLine: View {
     }
 
     private var text: String {
-        if yard.link == .connecting { return "Connecting…" }
-        return yard.link == .online ? "\(yard.hostLabel(host)) is offline" : "Offline"
+        yard.away == nil ? "\(yard.hostLabel(host)) is offline" : "Offline"
     }
 }
 

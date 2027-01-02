@@ -70,7 +70,11 @@ pub async fn create_session(
     let (sid, setup) = if asked && !in_place {
         let unique = app.id("");
         let suffix = &unique[unique.len().saturating_sub(4)..];
-        let wt = crate::workspace::git::add_worktree(cwd, msg["branch"].as_str(), msg["base"].as_str(), &title, suffix).await?;
+        let base = match automation {
+            Some(_) => msg["base"].as_str().map(str::to_string),
+            None => crate::workspace::git::newest_base(cwd, msg["base"].as_str()).await?,
+        };
+        let wt = crate::workspace::git::add_worktree(cwd, msg["branch"].as_str(), base.as_deref(), &title, suffix).await?;
         let worktree = Worktree { branch: wt.branch, repo: wt.repo };
         (app.insert_session(engine, model, effort, &wt.cwd, &title, Some(worktree), false, account, automation, agent)?, wt.setup)
     } else {
