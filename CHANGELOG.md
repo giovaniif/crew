@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Use tools on your PC from your server.** The Windows app has **Local Tools…** under the Crew icon by the clock: add an MCP server running on your PC, such as Figma desktop's, and your sessions can use it while Crew is open. See [docs/windows.md](docs/windows.md).
+
 ## 0.41.0 (2027-01-02)
 
 - **Live voice.** Words appear while you speak, and answers are read in a natural voice while the agent is still writing them. It runs on your host, without a graphics card and without an account, in 25 languages that it recognizes by itself, and it hears Portuguese far better than before. Download it once per host in **Settings → Voice** (831 MB). Dictation and voice mode use it in the browser, in the Mac app and on iPhone.

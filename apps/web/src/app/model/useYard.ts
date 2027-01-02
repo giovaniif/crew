@@ -41,6 +41,7 @@ import {
 } from "@/shared/api";
 import { parseHash, routeHash } from "@/shared/config";
 import { base64ToBlob, fileError, fileToBase64, inMobileApp, Replies, tooLarge, type WidgetRecord } from "@/shared/lib";
+import { type PcBridge, pcBridge } from "./pcTools";
 import { go, reduce } from "./reducer";
 
 const thumbs = new Map<string, Promise<string>>();
@@ -85,12 +86,15 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   useEffect(() => {
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let pc: PcBridge | undefined;
     const connect = () => {
       const ws = new WebSocket(socketUrl());
       socket.current = ws;
       ws.onopen = () => {
         opened.current.clear();
         dispatch({ t: "socket", connected: true });
+        pc?.close();
+        pc = pcBridge((msg) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(msg)));
       };
       ws.onmessage = (e) => {
         let msg: any;
@@ -103,7 +107,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
           if (msg.mobile) ws.send(JSON.stringify({ op: "mobile.connected" }));
           (window as any).CrewMobile.connected();
         }
-        if (replies.current.take(msg)) return;
+        if (pc?.hear(msg) || replies.current.take(msg)) return;
         if (voiceHeard.current(msg)) return;
         notifier.current!(msg);
         if (msg.op === "error" && msg.sessionId && (msg.for === "term.open" || msg.for === "term.new")) {
@@ -142,6 +146,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       stopped = true;
       window.removeEventListener("yard:resume", resume);
       clearTimeout(retry);
+      pc?.close();
       socket.current?.close();
     };
   }, []);

@@ -8,6 +8,7 @@ mod design;
 mod engines;
 mod hosts;
 mod notifications;
+mod pc;
 mod platform;
 mod previews;
 mod sessions;
@@ -172,6 +173,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/live", get(live_update))
         .route("/agent-tools", post(agents::agent_tools::http))
         .route("/connector-proxy", post(connectors::held::proxy))
+        .route("/pc-proxy", post(pc::proxy))
         .route("/computer/screen", get(computer::screen))
         .route("/computer/cdp", get(computer::cdp))
         .route("/computer/tools", post(computer::tools))

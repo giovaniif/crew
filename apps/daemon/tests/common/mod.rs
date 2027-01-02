@@ -14,7 +14,11 @@ use base64::Engine as _;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::net::TcpStream;
-use tokio_tungstenite::{connect_async, tungstenite::Message, MaybeTlsStream, WebSocketStream};
+use tokio_tungstenite::{
+    connect_async,
+    tungstenite::{client::IntoClientRequest, Message},
+    MaybeTlsStream, WebSocketStream,
+};
 
 pub const WAIT: Duration = Duration::from_secs(20);
 
@@ -347,6 +351,17 @@ impl Client {
             .await
             .unwrap_or_else(|_| panic!("timed out connecting to {url}"))
             .unwrap_or_else(|e| panic!("could not connect to {url}: {e}"));
+        Client::ready(ws).await
+    }
+
+    pub async fn page(port: u16) -> Client {
+        let mut req = format!("ws://127.0.0.1:{port}/ws").into_client_request().unwrap();
+        req.headers_mut().insert("origin", format!("http://127.0.0.1:{port}").parse().unwrap());
+        let (ws, _) = tokio::time::timeout(WAIT, connect_async(req)).await.expect("timed out connecting").expect("could not connect as the page");
+        Client::ready(ws).await
+    }
+
+    async fn ready(ws: WebSocketStream<MaybeTlsStream<TcpStream>>) -> Client {
         let mut client = Client { ws, log: Vec::new() };
         client.wait_for("the first snapshot", |m| m["op"] == "snapshot").await;
         client
