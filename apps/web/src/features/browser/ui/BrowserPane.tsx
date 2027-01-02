@@ -1,26 +1,19 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Actions, State } from "@/entities/yard";
 import type { Engine, GrabbedElement } from "@/shared/api";
 import { SelectPicker } from "@/shared/ui";
+import { localAddress, parseTarget, tunnelOrigin } from "../lib/address";
+import { canCapture, captureArea } from "../lib/capture";
 import { dataUrlToFile, elementSourceLabel, formatReviewPrompt, type ReviewItem } from "../lib/reviewFormat";
 
 type TargetKind = "session" | "mate" | "new";
 
-export function BrowserPane({
-  sessionId,
-  host,
-  visible,
-  state,
-  actions,
-  screen,
-}: {
-  sessionId: string;
-  host: string;
-  visible: boolean;
-  state: State;
-  actions: Actions;
-  screen: ReactNode;
-}) {
+export function BrowserPane({ sessionId, visible, state, actions }: { sessionId: string; visible: boolean; state: State; actions: Actions }) {
+  const template = state.previews?.url ?? "";
+  const running = (state.previews?.ports ?? []).filter((p) => p.running);
+  const own = running.filter((p) => p.sessions.includes(sessionId));
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [opened, setOpened] = useState<{ port: number; src: string; nonce: number } | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [currentUrl, setCurrentUrl] = useState("");
   const [status, setStatus] = useState("");
@@ -53,14 +46,42 @@ export function BrowserPane({
     [state.sessions],
   );
 
+  const origin = opened ? tunnelOrigin(template, opened.port) : "";
+  const say = (op: "grab" | "cancel" | "back" | "forward" | "reload") => frame.current?.contentWindow?.postMessage({ crew: "inspect", op }, origin);
+
+  const open = async (port: number, path: string) => {
+    setStatus("");
+    setGrabbing(false);
+    const res = await actions.openPreview(port, path, true);
+    if (res.error || !res.url) return setStatus(res.error ?? "It could not be opened.");
+    setOpened({ port, src: res.url, nonce: Date.now() });
+    setUrlInput(`localhost:${port}${path}`);
+  };
+
+  const only = own.length ? own[0].port : null;
   useEffect(() => {
-    actions.browserOpen(host).then((res) => {
-      if (res.url) {
-        setCurrentUrl(res.url);
-        setUrlInput(res.url);
+    if (!opened && only) open(only, "/");
+  }, [only]);
+
+  useEffect(() => {
+    if (!opened) return;
+    const hear = (e: MessageEvent) => {
+      if (e.origin !== origin || e.source !== frame.current?.contentWindow || e.data?.crew !== "inspect") return;
+      if (e.data.op === "at") {
+        setCurrentUrl(String(e.data.url));
+        setUrlInput(localAddress(String(e.data.url), opened.port));
+        return;
       }
-    });
-  }, [host]);
+      setGrabbing(false);
+      setStatus("");
+      if (e.data.op === "grabbed") {
+        setDraftElement(e.data.element as GrabbedElement);
+        setPanelOpen(true);
+      }
+    };
+    window.addEventListener("message", hear);
+    return () => window.removeEventListener("message", hear);
+  }, [opened, origin]);
 
   useEffect(() => {
     if (targetKind === "session" && !liveSessions.some((s) => s.id === targetId)) {
@@ -74,51 +95,30 @@ export function BrowserPane({
     }
   }, [targetKind, liveSessions, mates, targetId, newCwd]);
 
-  const navigate = async (action: "goto" | "back" | "forward" | "reload", nextUrl?: string) => {
-    let target = nextUrl?.trim();
-    if (action === "goto" && target && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(target)) {
-      target = `http://${target}`;
-    }
-    setStatus("");
-    const res = await actions.browserNavigate(host, action, target);
-    if (res.error) return setStatus(res.error);
-    if (res.url) {
-      setCurrentUrl(res.url);
-      setUrlInput(res.url);
-    }
+  const go = () => {
+    const target = parseTarget(urlInput, template);
+    if (!target) return setStatus("Type a port or a localhost address, such as 5173 or localhost:5173/page.");
+    open(target.port, target.path);
   };
 
-  const grab = async () => {
-    if (grabbing) return;
-    setGrabbing(true);
-    setStatus("Click an element in the browser (Esc to cancel)…");
-    const res = await actions.browserGrab(host);
-    setGrabbing(false);
-    if (res.error) return setStatus(res.error);
-    if (res.cancelled) return setStatus("");
-    setStatus("");
-    setDraftElement(res);
-    if (res.url) {
-      setCurrentUrl(res.url);
-      setUrlInput(res.url);
-    }
-    setPanelOpen(true);
+  const grab = () => {
+    say(grabbing ? "cancel" : "grab");
+    setStatus(grabbing ? "" : "Click an element in the page (Esc to cancel)…");
+    setGrabbing(!grabbing);
+    frame.current?.focus();
   };
 
   const takeScreenshot = async () => {
-    if (capturing) return;
+    if (!frame.current || capturing) return;
     setCapturing(true);
     setStatus("");
-    const res = await actions.browserScreenshot(host);
-    setCapturing(false);
-    if (res.error) return setStatus(res.error);
-    if (res.dataUrl) {
-      setDraftShot(res.dataUrl);
+    try {
+      setDraftShot(await captureArea(frame.current));
       setPanelOpen(true);
-    }
-    if (res.url) {
-      setCurrentUrl(res.url);
-      setUrlInput(res.url);
+    } catch {
+      setStatus("The screenshot was not allowed.");
+    } finally {
+      setCapturing(false);
     }
   };
 
@@ -151,6 +151,7 @@ export function BrowserPane({
       const prompt = formatReviewPrompt(all, currentUrl || undefined);
       const shots = all.map((it, idx) => (it.screenshot ? { idx, shot: it.screenshot } : null)).filter(Boolean) as { idx: number; shot: string }[];
       if (targetKind === "new") {
+        const host = "local";
         const uploaded = await Promise.all(shots.map(({ idx, shot }) => actions.upload(dataUrlToFile(shot, `browser-${idx + 1}.jpg`), { host })));
         const engine = (state.defaults.engine ?? "claude") as Engine;
         const model = state.defaults.model ?? "";
@@ -163,7 +164,6 @@ export function BrowserPane({
           cwd,
           text: prompt,
           worktree: false,
-          host: host === "local" ? undefined : host,
           attachments: uploaded.map((a) => a.id),
         });
       } else {
@@ -201,19 +201,19 @@ export function BrowserPane({
       style={visible ? { display: "flex", flexDirection: "column", padding: 0 } : undefined}
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 8 }}>
-        <button type="button" className="btn" onClick={() => navigate("back")} title="Back">
+        <button type="button" className="btn" onClick={() => say("back")} title="Back">
           ←
         </button>
-        <button type="button" className="btn" onClick={() => navigate("forward")} title="Forward">
+        <button type="button" className="btn" onClick={() => say("forward")} title="Forward">
           →
         </button>
-        <button type="button" className="btn" onClick={() => navigate("reload")} title="Reload">
+        <button type="button" className="btn" onClick={() => say("reload")} title="Reload">
           ↻
         </button>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            navigate("goto", urlInput);
+            go();
           }}
           style={{ flex: 1, minWidth: 180, display: "flex" }}
         >
@@ -221,16 +221,19 @@ export function BrowserPane({
             type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="http://localhost:5173 or https://…"
+            placeholder="localhost:5173"
+            aria-label="Address"
             style={{ width: "100%" }}
           />
         </form>
-        <button type="button" className={grabbing ? "btn-primary" : "btn"} onClick={grab} disabled={grabbing}>
-          {grabbing ? "Click element…" : "Grab element"}
+        <button type="button" className={grabbing ? "btn-primary" : "btn"} onClick={grab} disabled={!opened}>
+          {grabbing ? "Cancel grab" : "Grab element"}
         </button>
-        <button type="button" className="btn" onClick={takeScreenshot} disabled={capturing}>
-          {capturing ? "Capturing…" : "Screenshot"}
-        </button>
+        {canCapture() && (
+          <button type="button" className="btn" onClick={takeScreenshot} disabled={!opened || capturing}>
+            {capturing ? "Capturing…" : "Screenshot"}
+          </button>
+        )}
         <button type="button" className={panelOpen ? "btn-primary" : "btn"} onClick={() => setPanelOpen((v) => !v)}>
           Review{items.length ? ` (${items.length})` : ""}
         </button>
@@ -241,7 +244,28 @@ export function BrowserPane({
         </p>
       )}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-        <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>{visible && screen}</div>
+        <div style={{ flex: 1, minHeight: 240, display: "flex", flexDirection: "column" }}>
+          {opened ? (
+            <iframe
+              key={opened.nonce}
+              ref={frame}
+              src={opened.src}
+              title={`Port ${opened.port}`}
+              referrerPolicy="origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
+              style={{ flex: 1, border: 0, background: "#fff" }}
+            />
+          ) : (
+            <div className="workspace-empty">
+              <p>Type the port of a dev server to open it here.</p>
+              {running.map((p) => (
+                <button type="button" className="btn" key={p.port} onClick={() => open(p.port, "/")}>
+                  localhost:{p.port}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {panelOpen && (
           <aside
             style={{

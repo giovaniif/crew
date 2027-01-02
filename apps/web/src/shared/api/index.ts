@@ -17,8 +17,6 @@ export {
   type Automation,
   type AutomationWindow,
   type BranchList,
-  type BrowserPageReply,
-  type BrowserScreenshotReply,
   type ChangedFile,
   type Changes,
   type ClaudeSessionList,

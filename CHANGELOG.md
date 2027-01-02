@@ -4,7 +4,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
-- **Browser beside a session.** A **Browser** tab next to Terminal opens Chromium on the session's host, with DevTools. Grab an element to get its source file, take screenshots, collect several comments and send them as one review.
+- **Browser beside a session.** A **Browser** tab next to Terminal shows your dev server in the page itself, through its tunnel. Grab an element to get its source file, take screenshots, collect several comments and send them as one review.
 
 ## 0.41.0 (2027-01-02)
 

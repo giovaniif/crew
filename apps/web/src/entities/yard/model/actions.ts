@@ -6,14 +6,11 @@ import type {
   ArtifactRef,
   Attachment,
   Automation,
-  BrowserPageReply,
-  BrowserScreenshotReply,
   ConnectorEngine,
   Decision,
   DesignAccount,
   DesignBrief,
   Engine,
-  GrabbedElement,
   KillReply,
   PeekResult,
   Permission,
@@ -157,10 +154,6 @@ export interface Actions {
   loginCancel(host: string, engine: Engine | "github", account?: string): void;
   signOut(host: string, engine: Engine | "github", account?: string): void;
   openPreview(port: number, path: string, reopen: boolean): Promise<{ url?: string; error?: string }>;
-  browserOpen(host: string, url?: string): Promise<BrowserPageReply>;
-  browserNavigate(host: string, action: "goto" | "back" | "forward" | "reload", url?: string): Promise<BrowserPageReply>;
-  browserScreenshot(host: string): Promise<BrowserScreenshotReply>;
-  browserGrab(host: string): Promise<GrabbedElement>;
   closePreview(port: number): void;
   addAccount(host: string, engine: Engine, name: string): void;
   removeAccount(host: string, id: string): void;

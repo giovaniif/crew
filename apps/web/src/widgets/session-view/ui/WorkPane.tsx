@@ -31,7 +31,6 @@ export function WorkPane({
   meta,
   state,
   items,
-  browser,
   closeButton,
   onClose,
   computerNonce,
@@ -59,7 +58,6 @@ export function WorkPane({
   meta: SessionMeta;
   state: State;
   items: Item[];
-  browser: boolean;
   closeButton: RefObject<HTMLButtonElement | null>;
   onClose(): void;
   computerNonce: number;
@@ -117,7 +115,7 @@ export function WorkPane({
   }, [artifactOnly]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const [browserUsed, setBrowserUsed] = useState(false);
-  const browserOffered = browser && !artifactOnly;
+  const browserOffered = !!state.previews && hostOf(meta) === "local" && !artifactOnly;
   useEffect(() => {
     if (tab === "browser" && !browserOffered) setTab(firstTab);
   }, [tab, browserOffered]);
@@ -257,17 +255,7 @@ export function WorkPane({
         )}
       </header>
       {terminalUsed && <TerminalPane sessionId={meta.id} connected={connected} visible={shown && tab === "terminal"} actions={actions} />}
-      {browserUsed && browserOffered && (
-        <BrowserPane
-          key={meta.id}
-          sessionId={meta.id}
-          host={hostOf(meta)}
-          visible={shown && tab === "browser"}
-          state={state}
-          actions={actions}
-          screen={<ComputerView state={state} host={hostOf(meta)} />}
-        />
-      )}
+      {browserUsed && browserOffered && <BrowserPane key={meta.id} sessionId={meta.id} visible={shown && tab === "browser"} state={state} actions={actions} />}
       {shown && tab === "agents" && (
         <section aria-label="Session subagents" className="pane-body subagents-pane">
           {agents.length ? (

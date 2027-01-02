@@ -212,3 +212,32 @@ async fn a_session_shows_the_dev_server_running_in_its_folder() {
     server.wait().unwrap();
     c.wait_after(from, "it to go", |m| m["op"] == "previews" && m["previews"]["ports"] == json!([])).await;
 }
+
+#[tokio::test]
+async fn crew_frames_a_dev_server_with_the_inspector() {
+    let sb = Sandbox::new("preview-frame");
+    let at = free_port();
+    let d = sb.start_with(&[
+        ("YARD_PREVIEW_URL", "http://crew-{port}.example.com"),
+        ("YARD_PREVIEW_PORT", &at.to_string()),
+        ("YARD_ALLOW_ORIGIN", "https://crew.example.com"),
+    ]);
+    let mut c = d.client().await;
+    let app = dev_server().await;
+    let host = format!("crew-{app}.example.com");
+    c.send(json!({ "op": "preview.open", "port": app, "ref": "r1" })).await;
+    let url = c.wait_for("the address", |m| m["ref"] == "r1").await["url"].as_str().unwrap().to_string();
+    let way_in = url.strip_prefix(&format!("http://{host}")).expect(&url).to_string();
+    let framed = "Sec-Fetch-Dest: iframe\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Site: same-site\r\n";
+    let from_crew = format!("{framed}Referer: https://crew.example.com/\r\n");
+    let opened = get(at, &host, &way_in, &from_crew).await;
+    let cookie = header(&opened, "set-cookie").split(';').next().unwrap().to_string();
+    let signed = format!("Cookie: {cookie}\r\n");
+    let elsewhere = get(at, &host, "/a", &format!("{signed}{framed}Referer: https://evil.example.com/\r\n")).await;
+    assert!(elsewhere.starts_with("HTTP/1.1 403"), "{elsewhere}");
+    let page = get(at, &host, "/a", &format!("{signed}{from_crew}")).await;
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert_eq!(header(&page, "content-security-policy"), "frame-ancestors 'self' https://crew.example.com");
+    let script = get(at, &host, "/__crew/inspect.js", &signed).await;
+    assert!(script.contains("crew: \"inspect\""), "{script}");
+}

@@ -788,7 +788,6 @@ export function SessionView({
               </main>
               {(!noPane || tunnelsOnly || (wide && artifact) || computerOpen) && (
                 <WorkPane
-                  browser={computer}
                   key={meta.id}
                   shown={workspaceShown || expanded}
                   connected={online}
