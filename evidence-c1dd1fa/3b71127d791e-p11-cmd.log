@@ -1,0 +1,12 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon what_one_device
+# exit 0 after 988 ms at c1dd1fa358574246fa9a0f02fc4ac744d9222e05
+
+
+running 1 test
+test what_one_device_read_is_read_on_every_device_and_after_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.39s
+
+
+    Finished `test` profile [unoptimized] target(s) in 0.55s
+     Running tests/daemon.rs (target/debug/build/yardd/2ac417e4672bba79/out/daemon-2ac417e4672bba79)

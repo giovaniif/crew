@@ -1,0 +1,77 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "66db9fee81692035bc1623aaa693d07b744ed882",
+  "ui": true,
+  "touched": [
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/app/model/useAway.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/app/model/useAway.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/model/useYard.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/ui/App.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/ui/Banners.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/session/model/rowState.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/session/model/rowState.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/model/actions.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/agents/ui/AgentsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/api/protocol.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/widgets/sidebar/ui/rowStates.test.ts"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

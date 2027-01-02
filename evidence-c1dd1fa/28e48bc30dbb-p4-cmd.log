@@ -1,0 +1,40 @@
+$ tools/verify/yv map run sidebar --recipe reading-on-one-device-reads-on-all
+# exit 1 after 13574 ms at b4ee9a21a9a90c5e803501919853212c5689954c
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "sidebar",
+      "at": "2027-01-02T05:09:30.287Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "reading-on-one-device-reads-on-all",
+          "status": "fail",
+          "ms": 12726,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"expect\":{\"css\":\".session-row\",\"hasText\":\"[think] TEST-plan the refactor\"},\"text\":\"Answered\"}: expected {\"css\":\".session-row\",\"hasText\":\"[think] TEST-plan the refactor\"} to contain \"Answered\", got \"[think] TEST-plan the refactor",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/.verify/drives/2027-01-02T05-09-18-119Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": " TEST-hello from Claude\\\"\\n  - button \\\"Actions for TEST-hello from Claude\\\"\\n  - button \\\"[edit] TEST-fix the greeting · Fake Fast · Idle\\\"\\n  - button \\\"Archive [edit] TEST-fix the greeting\\\"\\n  - button \\\"Actions for [edit] TEST-fix the greeting\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n  - button \\\"[think] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"Automations\\\"\\n  - button \\\"Connectors\\\"\\n  - button \\\"Computer\\\"\\n  - button \\\"Settings\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5, High\\\": Opus 5.5 High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself Connect GitHub on iso-host to clone, push and open pull requests.\\n- button \\\"Not now\\\"\\n- button \\\"Connect GitHub\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 59%\\\": iso-host 0% · 59%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"expect\\\":{\\\"css\\\":\\\".session-row\\\",\\\"hasText\\\":\\\"[think] TEST-plan the refactor\\\"},\\\"text\\\":\\\"Answered\\\"}: expected {\\\"css\\\":\\\".session-row\\\",\\\"hasText\\\":\\\"[think] TEST-plan the refactor\\\"} to contain \\\"Answered\\\", got \\\"[think] TEST-plan the refactor\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/.verify/drives/2027-01-02T05-09-18-119Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/reading-on-one-device-reads-on-all",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

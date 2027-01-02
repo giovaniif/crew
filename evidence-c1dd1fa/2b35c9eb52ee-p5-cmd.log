@@ -1,0 +1,45 @@
+$ tools/verify/yv map run persistence --recipe reload-never-says-unreachable
+# exit 1 after 7699 ms at b4ee9a21a9a90c5e803501919853212c5689954c
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "persistence",
+      "at": "2027-01-02T05:09:38.040Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "reload-never-says-unreachable",
+          "status": "fail",
+          "ms": 6858,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 0 {\"eval\":\"(async () => { let flashes = 0; for (let i = 0; i < 5; i++) { const frame = document.createElement(\\\"iframe\\\"); frame.style.cssText = \\\"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\\\"; frame.src = \\\"/\\\"; document.body.append(frame); let flashed = false; let loaded = false; const end = performance.now() + 10000; while (!loaded && performance.now() < end) { await new Promise(requestAnimationFrame); const page = frame.contentDocument; flashed ||= [...(page?.querySelectorAll(\\\".banner\\\") ?? [])].some((b) => b.textContent.includes(\\\"not reachable\\\")); loaded = Boolean(page?.querySelector(\\\".session-row\\\")); } if (!loaded) return \\\"never loaded\\\"; flashes += flashed; frame.remove(); } return flashes; })()\",\"equals\":0}: eval returned 5, expected 0",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/.verify/drives/2027-01-02T05-09-31-303Z/fail-mobile-step0.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"eval\":\"(async () => { let flashes = 0; for (let i = 0; i < 5; i++) { const frame = document.createElement(\\\"iframe\\\"); frame.style.cssText = \\\"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\\\"; frame.src = \\\"/\\\"; document.body.append(frame); let flashed = false; let loaded = false; const end = performance.now() + 10000; while (!loaded && performance.now() < end) { await new Promise(requestAnimationFrame); const page = frame.contentDocument; flashed ||= [...(page?.querySelectorAll(\\\".banner\\\") ?? [])].some((b) => b.textContent.includes(\\\"not reachable\\\")); loaded = Boolean(page?.querySelector(\\\".session-row\\\")); } if (!loaded) return \\\"never loaded\\\"; flashes += flashed; frame.remove(); } return flashes; })()\",\"equals\":0}: eval returned 5, expected 0",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/.verify/drives/2027-01-02T05-09-31-303Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": "aded = Boolean(page?.querySelector(\\\".session-row\\\")); } if (!loaded) return \\\"never loaded\\\"; flashes += flashed; frame.remove(); } return flashes; })()\",\n          \"value\": 5\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 0 {\\\"eval\\\":\\\"(async () => { let flashes = 0; for (let i = 0; i < 5; i++) { const frame = document.createElement(\\\\\\\"iframe\\\\\\\"); frame.style.cssText = \\\\\\\"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\\\\\\\"; frame.src = \\\\\\\"/\\\\\\\"; document.body.append(frame); let flashed = false; let loaded = false; const end = performance.now() + 10000; while (!loaded && performance.now() < end) { await new Promise(requestAnimationFrame); const page = frame.contentDocument; flashed ||= [...(page?.querySelectorAll(\\\\\\\".banner\\\\\\\") ?? [])].some((b) => b.textContent.includes(\\\\\\\"not reachable\\\\\\\")); loaded = Boolean(page?.querySelector(\\\\\\\".session-row\\\\\\\")); } if (!loaded) return \\\\\\\"never loaded\\\\\\\"; flashes += flashed; frame.remove(); } return flashes; })()\\\",\\\"equals\\\":0}: eval returned 5, expected 0\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/.verify/drives/2027-01-02T05-09-31-303Z/fail-mobile-step0.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"eval\\\":\\\"(async () => { let flashes = 0; for (let i = 0; i < 5; i++) { const frame = document.createElement(\\\\\\\"iframe\\\\\\\"); frame.style.cssText = \\\\\\\"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\\\\\\\"; frame.src = \\\\\\\"/\\\\\\\"; document.body.append(frame); let flashed = false; let loaded = false; const end = performance.now() + 10000; while (!loaded && performance.now() < end) { await new Promise(requestAnimationFrame); const page = frame.contentDocument; flashed ||= [...(page?.querySelectorAll(\\\\\\\".banner\\\\\\\") ?? [])].some((b) => b.textContent.includes(\\\\\\\"not reachable\\\\\\\")); loaded = Boolean(page?.querySelector(\\\\\\\".session-row\\\\\\\")); } if (!loaded) return \\\\\\\"never loaded\\\\\\\"; flashes += flashed; frame.remove(); } return flashes; })()\\\",\\\"equals\\\":0}: eval returned 5, expected 0\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/.verify/drives/2027-01-02T05-09-31-303Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "persistence/reload-never-says-unreachable",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
