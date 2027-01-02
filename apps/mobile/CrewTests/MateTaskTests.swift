@@ -14,7 +14,7 @@ final class MateTaskTests: XCTestCase {
         let t = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: t)
         yard.start()
-        let chat: JSON = ["id": "chat", "agent": "homelab", "status": "idle", "lastTurn": "completed", "turnEndedAt": 1]
+        let chat: JSON = ["id": "chat", "agent": "homelab", "status": "idle", "lastTurn": "completed", "turnEndedAt": 1, "seenAt": 1]
         t.say(["op": "snapshot", "sessions": .array([chat] + sessions), "agents": [mate], "hosts": hosts])
         return (yard, t)
     }
@@ -51,7 +51,7 @@ final class MateTaskTests: XCTestCase {
 
     func testTheHomeRowSaysWhatTheMateWorksOn() {
         func entry(_ tasks: JSON...) -> MateEntry { connected(tasks).0.mateEntries(now: 2)[0] }
-        XCTAssertEqual(entry().line, "Done")
+        XCTAssertEqual(entry().line, "Idle")
         XCTAssertEqual(entry(task("Fix the login", ["status": "running"])).line, "Working on Fix the login")
         XCTAssertEqual(entry(task("Fix the login", ["status": "running"])).mood, .working)
         XCTAssertEqual(entry(task("a", ["status": "running"]), task("b", ["pending": pending()])).line, "Working on 2 tasks")

@@ -295,12 +295,15 @@ final class HomeFeedUITests: XCTestCase {
         shoot("after-mobile-iphone-task-answer")
 
         install.tap()
-        let title = app.staticTexts["task-page-title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(title.label, "Rewrite the install guide")
+        let page = app.navigationBars["Rewrite the install guide"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        XCTAssertEqual(page.buttons["agent-conversation-title"].label, "Rewrite the install guide, Docs Writer profile")
+        XCTAssertFalse(app.buttons["Back to Docs Writer’s chat"].exists)
+        XCTAssertFalse(install.exists)
         shoot("after-mobile-iphone-task-page")
-        app.buttons["Back to Docs Writer’s chat"].tap()
+        page.buttons["BackButton"].tap()
         XCTAssertTrue(install.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.segmentedControls["mate-view-switch"].exists)
     }
 
     @MainActor

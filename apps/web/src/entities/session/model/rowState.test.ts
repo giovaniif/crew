@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import states from "@crew/fixtures/row-states.json";
 import type { SessionMeta } from "@/shared/api";
-import { markSeen, ROW_LABEL, rowState } from "./rowState";
+import { isUnread, markSeen, newlySeen, ROW_LABEL, rowState, seenAt } from "./rowState";
 
 const meta = (patch: Partial<SessionMeta>): SessionMeta =>
   ({
@@ -116,4 +117,47 @@ test("a session whose turn ended with a subagent still at work reads as working"
   } as any;
   expect(rowState(s, 10, true)).toBe("working");
   expect(rowState({ ...s, background: [] }, 10, true)).not.toBe("working");
+});
+
+describe("what another device read", () => {
+  const ended = { turnEndedAt: 200, lastTurn: "completed" } as const;
+  const mark = (patch: Partial<SessionMeta>, local: number | undefined, since = 0) => {
+    const s = meta({ ...ended, ...patch });
+    return rowState(s, seenAt(s, local, since), true, isUnread(s, local));
+  };
+  test("an answer read elsewhere is read here", () => {
+    expect(mark({ seenAt: 0 }, undefined)).toBe("answered");
+    expect(mark({ seenAt: 200 }, undefined)).toBe("idle");
+  });
+  test("when this browser was first used does not hide an unread answer", () => {
+    expect(mark({ seenAt: 0 }, undefined, 500)).toBe("answered");
+  });
+  test("an answer read here is read before the host says so", () => {
+    expect(mark({ seenAt: 0 }, 200)).toBe("idle");
+  });
+  test("unread is what the host says, not what this browser kept", () => {
+    expect(mark({ seenAt: 200, unread: true }, 200)).toBe("unread");
+    expect(mark({ seenAt: 200 }, -1)).toBe("idle");
+  });
+  test("only what is new is told to the host", () => {
+    expect(newlySeen(meta({ ...ended, seenAt: 0 }))).toBe(true);
+    expect(newlySeen(meta({ ...ended, seenAt: 200 }))).toBe(false);
+    expect(newlySeen(meta({ ...ended, seenAt: 200, unread: true }))).toBe(true);
+  });
+  test("a host on an older Crew keeps the browser's own record", () => {
+    expect(mark({}, 200)).toBe("idle");
+    expect(mark({}, undefined)).toBe("answered");
+    expect(mark({}, undefined, 500)).toBe("idle");
+    expect(mark({}, -1)).toBe("unread");
+    expect(newlySeen(meta(ended))).toBe(false);
+  });
+});
+
+describe("the states the phone shows too", () => {
+  for (const c of states.sessions) {
+    test(c.name, () => {
+      const s = meta(c.session as Partial<SessionMeta>);
+      expect(rowState(s, seenAt(s, undefined, 0), c.online, isUnread(s, undefined))).toBe(c.state as any);
+    });
+  }
 });

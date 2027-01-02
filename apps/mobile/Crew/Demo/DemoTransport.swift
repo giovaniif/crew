@@ -62,6 +62,7 @@ final class DemoTransport: YardTransport {
         }
         let tasks = DemoTasks(now: Date().timeIntervalSince1970 * 1000)
         for task in tasks.sessions { sessions[task["id"].text] = task }
+        for id in Array(sessions.keys) { sessions[id] = Self.read(sessions[id] ?? .null) }
         histories.merge(tasks.histories) { $1 }
         artifactData = (data["artifacts"].object ?? [:]).mapValues { $0.object ?? [:] }
         if let history = histories[DemoBoard.session] {
@@ -76,6 +77,16 @@ final class DemoTransport: YardTransport {
         let p = t.split(separator: ":").compactMap { Int($0) }
         return DateComponents(hour: p.first ?? 9, minute: p.count > 1 ? p[1] : 0)
     }
+
+    private static func read(_ session: JSON) -> JSON {
+        guard var s = session.object, let how = s["lastTurn"]?.string else { return session }
+        let end = s["turnEndedAt"]?.double ?? s["updatedAt"]?.double ?? 0
+        s["turnEndedAt"] = .number(end)
+        s["seenAt"] = .number(how == "failed" || unreadSessions.contains(s["id"]?.string ?? "") ? 0 : end)
+        return .object(s)
+    }
+
+    private static let unreadSessions: Set = ["d4"]
 
     private func rebase(_ j: JSON, keys: [String]) -> JSON {
         guard var o = j.object else { return j }
@@ -128,6 +139,11 @@ final class DemoTransport: YardTransport {
                 artifact["data"] = ["paths": .array(DemoCanvasImages.files.map { .string("demo/\($0)") })]
                 deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
             }
+        case "session.seen":
+            guard var s = sessions[sid]?.object else { return }
+            s["seenAt"] = msg["turnEndedAt"]
+            sessions[sid] = .object(s)
+            deliver(after: 0.05) { ["op": "session", "session": .object(s)] }
         case "skills.list":
             deliver(after: 0.1) { [
                 "op": "skills.list", "ref": ref,
@@ -378,7 +394,11 @@ final class DemoTransport: YardTransport {
         guard var s = sessions[sid]?.object else { return }
         s["status"] = .string(status)
         s["updatedAt"] = now
-        if status == "idle" { s["lastTurn"] = "completed" }
+        if status == "idle" {
+            s["lastTurn"] = "completed"
+            s["turnEndedAt"] = now
+            s["seenAt"] = s["seenAt"] ?? 0
+        }
         sessions[sid] = .object(s)
         deliver(after: after) { ["op": "session", "session": .object(s)] }
     }

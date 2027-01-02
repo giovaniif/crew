@@ -86,7 +86,11 @@ struct MainView: View {
         @Bindable var app = app
         switch app.selection {
         case .session(let id) where yard.sessions[id] != nil:
-            SessionView(yard: yard, id: id).id(id)
+            NavigationStack(path: $app.taskPath) {
+                SessionView(yard: yard, id: id)
+                    .navigationDestination(for: TaskRoute.self) { SessionView(yard: yard, id: $0.id).id($0.id) }
+            }
+            .id(id)
         case .agent(let id):
             if let agent = yard.agents.first(where: { $0.id == id }) {
                 AgentStartView(yard: yard, agent: agent).id(id)

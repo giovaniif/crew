@@ -14,6 +14,7 @@ import { CLOSE, DrawerContext, HistoryContext, Icon, LEFT_PANEL, Resizer } from 
 import { ImportDialog } from "@/widgets/import-dialog";
 import { type Attention, NavigationPalette } from "@/widgets/navigation-palette";
 import { Sidebar, SidebarRail } from "@/widgets/sidebar";
+import { useAway } from "../model/useAway";
 import { useFileDropGuard } from "../model/useFileDropGuard";
 import { useHistoryKeys } from "../model/useHistoryKeys";
 import { useOverlays } from "../model/useOverlays";
@@ -39,10 +40,14 @@ export function App() {
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
   const seen = useSeen(
     state.sessions,
+    actions.setSeen,
     route.page === "session" ? route.id : route.page === "slack" ? (route.work ?? null) : (agentChat ?? null),
     state.restore,
+    state.connected,
   );
-  const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostOnline(state, hostOf(session)), seen.isUnread(session.id));
+  const away = useAway(state.connected);
+  const shown = away || state.connected ? state : { ...state, connected: true };
+  const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostOnline(shown, hostOf(session)), seen.isUnread(session.id));
   const attentionFor = (session: SessionMeta): Attention | undefined => {
     const mark = markFor(session);
     const online = mark !== "offline";
@@ -63,7 +68,7 @@ export function App() {
       usage: usageOn(state, host),
       accounts: accountsOn(state, host),
       engines: state.engines[host],
-      online: hostOnline(state, host),
+      online: hostOnline(shown, host),
     })),
     selected: selectedUsageAccount,
     onManageAccounts: () => actions.go({ page: "subscriptions" }),
@@ -98,7 +103,7 @@ export function App() {
           style={{ "--sidebar-w": `${panel.sidebarW}px` } as CSSProperties}
         >
           <Sidebar
-            state={state}
+            state={shown}
             seen={seen}
             actions={sidebarActions}
             sessions={sidebarSessions}
@@ -127,7 +132,7 @@ export function App() {
           {panel.drawer && <div className="drawer-backdrop" aria-hidden="true" onClick={panel.closeDrawer} />}
           {panel.sidebarHidden ? (
             <SidebarRail
-              state={state}
+              state={shown}
               actions={actions}
               seen={seen}
               layout={sessionLayout}
@@ -160,7 +165,7 @@ export function App() {
             />
           )}
           <div className="main" inert={panel.drawer || undefined}>
-            <Banners state={state} onDismiss={actions.dismissError} />
+            <Banners state={state} away={away} onDismiss={actions.dismissError} />
             <RoutePage
               state={state}
               actions={actions}

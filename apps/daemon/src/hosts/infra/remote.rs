@@ -275,7 +275,7 @@ fn lost(name: &str) -> String {
 impl Pending {
     pub(in crate::hosts) fn awaited(&mut self, op: &Value) -> Option<(Value, Awaited)> {
         let kind = op["op"].as_str()?;
-        if kind == "agent.seen" {
+        if crate::hosts::domain::remote::only_reads(op) {
             return None;
         }
         let text = |key: &str| op[key].as_str().unwrap_or_default().trim().to_string();
@@ -374,7 +374,7 @@ impl Drop for Pending {
 }
 
 pub fn refusal(host: &str, op: &Value, why: &str) -> Option<String> {
-    (op["op"] != "agent.seen").then(|| error_for(host, op, &anyhow::Error::msg(why.to_string())))
+    (!crate::hosts::domain::remote::only_reads(op)).then(|| error_for(host, op, &anyhow::Error::msg(why.to_string())))
 }
 
 pub async fn way_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Option<Way> {

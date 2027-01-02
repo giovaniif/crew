@@ -14,10 +14,12 @@ struct SettingsView: View {
                     LabeledContent("Name", value: yard.demo ? "Demo" : yard.hostLabel("local"))
                     LabeledContent("Address", value: yard.host.host ?? "")
                     LabeledContent("Status") {
-                        switch yard.link {
-                        case .online: Text("Connected").foregroundStyle(Color.yardOk)
-                        case .connecting: Text("Connecting…")
-                        case .offline(let why): Text(why).foregroundStyle(Color.yardBad)
+                        if let why = app.awayReason {
+                            Text(why).foregroundStyle(Color.yardBad)
+                        } else if yard.link == .online {
+                            Text("Connected").foregroundStyle(Color.yardOk)
+                        } else {
+                            Text("Connecting…")
                         }
                     }
                     if !yard.hosts.isEmpty {

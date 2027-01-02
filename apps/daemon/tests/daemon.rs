@@ -608,6 +608,38 @@ async fn a_session_says_when_and_how_its_last_turn_ended() {
 }
 
 #[tokio::test]
+async fn what_one_device_read_is_read_on_every_device_and_after_a_restart() {
+    let sb = Sandbox::new("seen");
+    let d = sb.start();
+    let mut desk = d.client().await;
+    let sid = desk.create(&sb.folder("proj"), "say hello", json!({})).await;
+    desk.wait_turn_done(&sid, 0).await;
+    desk.wait_status(&sid, "idle").await;
+    let ended = meta_of(&desk, &sid);
+    let end = ended["turnEndedAt"].as_u64().unwrap();
+    assert_eq!(ended["seenAt"], 0, "nobody has read the answer yet");
+
+    let mut phone = d.phone().await;
+    phone.send(json!({ "op": "session.seen", "sessionId": sid, "turnEndedAt": end })).await;
+    let read = desk.wait_for("the phone's reading", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["seenAt"] == end).await;
+    assert_eq!(read["session"]["updatedAt"], ended["updatedAt"], "reading is not activity");
+
+    desk.send(json!({ "op": "session.seen", "sessionId": sid, "unread": true })).await;
+    phone.wait_for("marked unread", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["unread"] == true).await;
+    drop((desk, phone));
+    d.stop();
+
+    let d = sb.start();
+    let mut desk = d.client().await;
+    desk.wait_for("snapshot", |m| m["op"] == "snapshot").await;
+    let kept = meta_of(&desk, &sid);
+    assert_eq!((kept["seenAt"].clone(), kept["unread"].clone()), (json!(end), json!(true)));
+    desk.send(json!({ "op": "session.seen", "sessionId": sid, "turnEndedAt": 0 })).await;
+    let opened = desk.wait_for("opened", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["unread"].is_null()).await;
+    assert_eq!(opened["session"]["seenAt"], end, "an older reading never takes back a newer one");
+}
+
+#[tokio::test]
 async fn an_error_turn_reports_and_fails() {
     let sb = Sandbox::new("error");
     let d = sb.start();

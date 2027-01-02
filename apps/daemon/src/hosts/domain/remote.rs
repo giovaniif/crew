@@ -42,6 +42,10 @@ pub fn error_for(host: &str, op: &Value, why: &anyhow::Error) -> String {
     reply.to_string()
 }
 
+pub fn only_reads(op: &Value) -> bool {
+    op["op"] == "agent.seen" || op["op"] == "session.seen"
+}
+
 pub fn agent_ref(msg: &Value) -> Option<&str> {
     let op = msg["op"].as_str()?;
     let slot = match op {

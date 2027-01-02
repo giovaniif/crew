@@ -44,6 +44,10 @@ struct AgentStatus: Equatable {
     init(_ agent: AgentInfo, chat: SessionMeta?, tasks: [OpenTask] = [], now: Double, offline: String?) {
         if let offline { self.init(.offline, "\(offline) is offline"); return }
         if agent.asks, chat?.status != .needsApproval { self.init(.needsYou, "Asks you for something"); return }
+        if let call = chat?.needsYou, chat?.status != .needsApproval {
+            self.init(.needsYou, "Needs you · " + call.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+            return
+        }
         if chat?.status != .needsApproval, let asking = tasks.first(where: \.state.needsOwner) {
             self.init(.approval, "\(asking.state.label) · \(asking.title)")
             return
@@ -88,6 +92,10 @@ extension Yard {
     func isOnline(_ host: String) -> Bool {
         guard case .online = link else { return false }
         return isAttached(host)
+    }
+
+    func isAway(_ host: String) -> Bool {
+        away != nil || (link == .online && !isAttached(host))
     }
 
     func automationRuns(_ host: String, _ id: String) -> [SessionMeta] {

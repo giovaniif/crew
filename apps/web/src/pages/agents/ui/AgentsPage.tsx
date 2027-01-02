@@ -7,7 +7,7 @@ import { AgentRow } from "./AgentRow";
 
 export function AgentsPage({ state, actions }: { state: State; actions: Actions }) {
   const now = useNow(30_000);
-  const seen = useSeen(state.sessions, null);
+  const seen = useSeen(state.sessions, actions.setSeen, null);
   const fresh = useNewAgent(state, actions);
   return (
     <Page

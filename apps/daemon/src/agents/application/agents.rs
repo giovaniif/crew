@@ -813,7 +813,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                     });
                 }
             } else if let Some(sid) = a.chat.filter(|sid| app.meta(sid).is_some_and(|m| m.needs_you.is_some())) {
-                app.update_meta(&sid, |m| m.needs_you = None);
+                app.note_meta(&sid, |m| m.needs_you.take().is_some())?;
             }
         }
         "agent.deliver" => {
@@ -906,7 +906,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let id = msg["id"].as_str().context("missing `id`")?;
             let a = app.agents.get(id).filter(|a| a.hosted).context("no such agent")?;
             if let Some(sid) = a.chat.filter(|sid| app.meta(sid).is_some_and(|m| m.needs_you.is_some())) {
-                app.update_meta(&sid, |m| m.needs_you = None);
+                app.note_meta(&sid, |m| m.needs_you.take().is_some())?;
             }
             reply(json!({ "op": "agent.hosted.seen", "id": id }));
         }
