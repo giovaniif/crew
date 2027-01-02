@@ -15,7 +15,7 @@ const PAUSED = () => join(SHARED, "loops", "paused");
 const OLD_YARDD = /unknown variant `manual`/;
 const OLD_WINDOW = /unknown field [`'"]?window|does not support active windows/i;
 
-const expand = (p: string) => p.replace(/^~(?=\/|$)/, homedir());
+export const expand = (p: string) => p.replace(/^~(?=\/|$)/, homedir());
 
 export function loopsConfig(): any {
   return readJson(join(VERIFY, "loops.json"));
@@ -95,11 +95,15 @@ export function budgetReason(engine: string, usage: any, cfg: any): string | nul
   return null;
 }
 
-export async function liveBudget(engine: string, cfg: any): Promise<string | null> {
+export function usageFor(account: string | null | undefined, usage: any): any {
+  return account ? { ...usage, claude: usage.accounts?.[account] } : usage;
+}
+
+export async function liveBudget(engine: string, cfg: any, account?: string | null): Promise<string | null> {
   if (existsSync(PAUSED())) return `loops are paused (${PAUSED()}); tools/verify/yv loop resume`;
   const { ws } = await live(cfg.yardUrl);
   try {
-    return budgetReason(engine, usageOf(ws), cfg);
+    return budgetReason(engine, usageFor(account, usageOf(ws)), cfg);
   } finally {
     ws.close();
   }
