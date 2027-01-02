@@ -77,6 +77,30 @@ final class HostVoiceTests: XCTestCase {
         host.lost()
         XCTAssertEqual(ends, 2)
         XCTAssertNil(host.place)
+        XCTAssertNil(host.status)
+    }
+
+    func testADroppedHostIsNotShownAsInUse() async {
+        let host = host(["local": status(installed: false), "mac": status()], others: ["mac"])
+        await host.refresh()
+        XCTAssertEqual(host.status?.hears, true)
+        host.lost(host: "mac")
+        XCTAssertNil(host.status)
+        XCTAssertEqual(host.language, "pt")
+    }
+
+    func testADownloadIsFollowedWhileAnotherHostHears() async {
+        let host = HostVoice()
+        var asked = 0
+        host.others = { ["mac"] }
+        host.ask = { [self] message in
+            if message["host"].string == "mac" { return status() }
+            asked += 1
+            return asked < 3 ? status(installed: false, download: ["received": 200, "total": 800]) : status()
+        }
+        await host.watch(every: .milliseconds(1))
+        XCTAssertEqual(asked, 3)
+        XCTAssertEqual(host.place?.host, "local")
     }
 
     func testTheReaderPlaysInOrderAndCatchesUp() async {

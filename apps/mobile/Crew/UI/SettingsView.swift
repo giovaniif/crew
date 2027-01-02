@@ -108,7 +108,7 @@ struct SettingsView: View {
                 }
             }
             .task { await app.refreshNotificationPermission() }
-            .task { await yard.voice.refresh(force: true) }
+            .task { await yard.voice.watch() }
             .onAppear {
                 rate = Double(voice.rate)
                 readerVoice = voice.readerVoice

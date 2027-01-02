@@ -48,9 +48,11 @@ final class HostVoice {
     @ObservationIgnored var others: () -> [String] = { [] }
     @ObservationIgnored private var lines: [String: (host: String, heard: (JSON) -> Void)] = [:]
     @ObservationIgnored private var checked: Date?
+    @ObservationIgnored private var downloading = false
+    private var lastLanguage: String?
 
     var language: String? {
-        let known = place?.language ?? status?.language
+        let known = place?.language ?? status?.language ?? lastLanguage
         return known == "auto" ? nil : known
     }
 
@@ -59,7 +61,9 @@ final class HostVoice {
         checked = .now
         var found: Place?
         for host in ["local"] + others() {
-            guard let answer = VoiceStatus(await ask(Self.at(host, ["op": "voice.status"]))) else { continue }
+            let answer = VoiceStatus(await ask(Self.at(host, ["op": "voice.status"])))
+            if host == "local" { downloading = answer?.live?.progress != nil }
+            guard let answer else { continue }
             if host == "local" || answer.hears { status = answer }
             guard answer.hears else { continue }
             found = Place(host: host, language: answer.language)
@@ -71,10 +75,14 @@ final class HostVoice {
 
     func download() async {
         _ = await ask(["op": "voice.model.get", "model": "live"])
+        await watch()
+    }
+
+    func watch(every pause: Duration = .seconds(1.5)) async {
         repeat {
             await refresh(force: true)
-            guard status?.live?.progress != nil else { return }
-            try? await Task.sleep(for: .seconds(1.5))
+            guard downloading else { return }
+            try? await Task.sleep(for: pause)
         } while !Task.isCancelled
     }
 
@@ -131,7 +139,9 @@ final class HostVoice {
             _ = take(["op": "voice.live", "id": .string(id), "kind": "error", "message": "The connection to the host dropped."])
         }
         if host == nil || place?.host == host {
+            lastLanguage = place?.language ?? status?.language ?? lastLanguage
             place = nil
+            status = nil
             checked = nil
         }
     }
