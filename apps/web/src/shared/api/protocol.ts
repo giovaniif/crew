@@ -1116,3 +1116,5 @@ export interface Agent {
   createdAt: number;
   updatedAt: number;
 }
+export type RtkRow = { engine: Engine | ""; account: string; commands: number; input: number; output: number; saved: number };
+export type RtkSavings = { installed: boolean; rows: RtkRow[] };

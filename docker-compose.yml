@@ -9,6 +9,7 @@ services:
       YARD_HOST_NAME: ${YARD_HOST_NAME:-}
       YARD_TESTFLIGHT_URL: ${YARD_TESTFLIGHT_URL:-}
       GH_TOKEN: ${GH_TOKEN:-}
+      CREW_RTK: ${CREW_RTK:-}
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       YARD_WORKSPACE: ${PROJECTS:-/workspace}
     volumes:

@@ -190,6 +190,9 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
         }
         remote = format!("CREW_RELEASE_URL={url} {remote}");
     }
+    if let Some(rtk) = std::env::var("CREW_RTK").ok().filter(|v| matches!(v.as_str(), "on" | "off")) {
+        remote = format!("CREW_RTK={rtk} {remote}");
+    }
     let spawned = Command::new(ssh_program())
         .args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"])
         .args(OVERRIDE_SESSION)

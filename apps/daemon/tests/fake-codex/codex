@@ -221,7 +221,7 @@ async function handle(msg) {
       const thread = threads.get(p.threadId);
       if (!thread) return fail(`no such thread: ${p.threadId}`);
       if (!loaded.has(p.threadId)) return fail(`thread not loaded: ${p.threadId}`);
-      if (dir) appendFileSync(`${dir}/turn-inputs.jsonl`, `${JSON.stringify({ threadId: p.threadId, input: p.input, home, serviceTierForTurn: p.serviceTierForTurn })}\n`);
+      if (dir) appendFileSync(`${dir}/turn-inputs.jsonl`, `${JSON.stringify({ threadId: p.threadId, input: p.input, home, serviceTierForTurn: p.serviceTierForTurn, rtkDb: process.env.RTK_DB_PATH ?? null })}\n`);
       const text = (p.input ?? []).filter((i) => i.type === "text").map((i) => i.text).join("\n");
       const turn = { id: newId("turn"), items: [], status: "inProgress", error: null };
       running.set(turn.id, { interrupted: false, wake: () => {} });

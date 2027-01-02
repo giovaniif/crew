@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Settings → Savings** shows how many tokens rtk saved, in total and per subscription.
+- **rtk comes with Crew.** The Docker image, Crew's host installer and **This PC** on Windows install [rtk](https://github.com/rtk-ai/rtk), and Crew sets up Codex, Antigravity, Gemini CLI and OpenCode to use it, extra accounts included, so command output takes fewer tokens. Claude Code is not set up yet, and rtk does not support Grok. `CREW_RTK=off` stops Crew setting it up. See [docs/web.md](docs/web.md#rtk).
+
 ## 0.41.0 (2027-01-02)
 
 - **Live voice.** Words appear while you speak, and answers are read in a natural voice while the agent is still writing them. It runs on your host, without a graphics card and without an account, in 25 languages that it recognizes by itself, and it hears Portuguese far better than before. Download it once per host in **Settings → Voice** (831 MB). Dictation and voice mode use it in the browser, in the Mac app and on iPhone.

@@ -208,6 +208,7 @@ export async function isoUp(a: Args): Promise<Result> {
     env.GH_CONFIG_DIR = join(dirs.home, ".config/gh");
     for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "GROK_HOME"]) delete env[k];
     env.YARD_SESSION_NAMES = "off";
+    env.CREW_RTK = "off";
     env.YARD_REVIEW_CODEX_MODEL = "fake-fast";
     if (!a.flags["logged-out"]) {
       writeFileSync(join(dirs.fake, "codex-logged-in"), "");

@@ -65,6 +65,8 @@ export {
   type ReviewHunk,
   type ReviewMoment,
   type ReviewStory,
+  type RtkRow,
+  type RtkSavings,
   type Schedule,
   SESSION_TITLE_LIMIT,
   type SessionMeta,
