@@ -637,6 +637,20 @@ export interface ComputerInstallMsg {
   ok?: boolean;
 }
 
+export interface GrabbedElement {
+  url?: string;
+  title?: string;
+  tag?: string;
+  id?: string | null;
+  classes?: string[];
+  selector?: string;
+  text?: string;
+  html?: string;
+  sourceFile?: string | null;
+  sourceLine?: number | null;
+  componentName?: string | null;
+}
+
 export interface EngineState {
   installed: boolean;
   loggedIn: boolean | null;

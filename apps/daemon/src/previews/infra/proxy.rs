@@ -53,6 +53,65 @@ pub fn from_another_site(headers: &HeaderMap, own: &str) -> bool {
     foreign_origin || (elsewhere && (framed || of("sec-fetch-mode") != Some(b"navigate")))
 }
 
+pub fn in_a_frame(headers: &HeaderMap) -> bool {
+    headers.get("sec-fetch-dest").is_some_and(|d| d.as_bytes() == b"iframe") && headers.get("sec-fetch-mode").is_some_and(|m| m.as_bytes() == b"navigate")
+}
+
+pub fn framed_by(headers: &HeaderMap, crew: &str) -> bool {
+    in_a_frame(headers)
+        && headers.get(header::REFERER).and_then(|r| r.to_str().ok()).and_then(|r| r.strip_prefix(crew)).is_some_and(|rest| rest.starts_with('/'))
+}
+
+const INSPECTABLE: usize = 8 * 1024 * 1024;
+
+pub fn ask_for_plain_html(headers: &mut HeaderMap) {
+    for name in [header::ACCEPT_ENCODING, header::IF_NONE_MATCH, header::IF_MODIFIED_SINCE] {
+        headers.remove(name);
+    }
+}
+
+fn with_script(html: &[u8], tag: &str) -> Vec<u8> {
+    let lower = html.to_ascii_lowercase();
+    let after = |open: &[u8]| {
+        let start = lower.windows(open.len() + 1).position(|w| w.starts_with(open) && (w[open.len()] == b'>' || w[open.len()].is_ascii_whitespace()))?;
+        lower[start..].iter().position(|b| *b == b'>').map(|end| start + end + 1)
+    };
+    let at = after(b"<head").or_else(|| after(b"<html")).or_else(|| after(b"<!doctype")).unwrap_or(0);
+    [&html[..at], tag.as_bytes(), &html[at..]].concat()
+}
+
+fn let_crew_frame(headers: &mut HeaderMap, crew: &str) -> Result<()> {
+    headers.remove(header::X_FRAME_OPTIONS);
+    let kept: Vec<String> = headers
+        .get_all(header::CONTENT_SECURITY_POLICY)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .map(|policy| policy.split(';').filter(|d| !d.trim().to_ascii_lowercase().starts_with("frame-ancestors")).collect::<Vec<_>>().join(";"))
+        .filter(|policy| !policy.trim().is_empty())
+        .collect();
+    headers.remove(header::CONTENT_SECURITY_POLICY);
+    for policy in kept {
+        headers.append(header::CONTENT_SECURITY_POLICY, HeaderValue::from_str(&policy)?);
+    }
+    headers.append(header::CONTENT_SECURITY_POLICY, HeaderValue::from_str(&format!("frame-ancestors 'self' {crew}"))?);
+    Ok(())
+}
+
+pub async fn inspectable(mut res: Response, crew: &str, script: &str) -> Result<Response> {
+    let_crew_frame(res.headers_mut(), crew)?;
+    let html = res.headers().get(header::CONTENT_TYPE).is_some_and(|t| t.as_bytes().starts_with(b"text/html"));
+    if !html || res.headers().contains_key(header::CONTENT_ENCODING) {
+        return Ok(res);
+    }
+    let (mut parts, body) = res.into_parts();
+    let page = axum::body::to_bytes(body, INSPECTABLE).await?;
+    let tag = format!(r#"<script src="{script}" data-crew="{crew}"></script>"#);
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.remove(header::ETAG);
+    parts.headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(Response::from_parts(parts, Body::from(with_script(&page, &tag))))
+}
+
 pub async fn connect(port: u16) -> Result<TcpStream> {
     match TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await {
         Ok(s) => Ok(s),
@@ -201,6 +260,22 @@ mod tests {
         assert_eq!(cookie_pairs(&h).find_map(|c| cookie_value(c, "crew-preview")), Some(&b"token"[..]));
         request_headers(&mut h, "crew-preview", "http://crew-5173.example.com", "http://localhost:5173", false, false).unwrap();
         assert_eq!(h["cookie"].as_bytes(), "name=José".as_bytes());
+    }
+
+    #[test]
+    fn the_inspector_goes_first_in_the_head() {
+        let put = |html: &str| String::from_utf8(with_script(html.as_bytes(), "<s>")).unwrap();
+        assert_eq!(put("<!doctype html><HTML><head lang=en><title>t"), "<!doctype html><HTML><head lang=en><s><title>t");
+        assert_eq!(put("<html><header>"), "<html><s><header>");
+        assert_eq!(put("hi"), "<s>hi");
+    }
+
+    #[test]
+    fn only_crew_may_frame_a_tunnel() {
+        let from = |referer| headers(&[("sec-fetch-dest", "iframe"), ("sec-fetch-mode", "navigate"), ("referer", referer)]);
+        assert!(framed_by(&from("https://crew.example.com/"), "https://crew.example.com"));
+        assert!(!framed_by(&from("https://crew.example.com.evil.test/"), "https://crew.example.com"));
+        assert!(!framed_by(&from("https://crew-3000.example.com/"), "https://crew.example.com"));
     }
 
     #[test]

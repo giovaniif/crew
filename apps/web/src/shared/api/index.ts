@@ -34,6 +34,7 @@ export {
   type Engine,
   type EngineState,
   type EngineStates,
+  type GrabbedElement,
   type Host,
   type HostEntry,
   type HostInstallMsg,

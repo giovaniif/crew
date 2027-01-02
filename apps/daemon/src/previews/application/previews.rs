@@ -13,10 +13,14 @@ use crate::app::App;
 use crate::previews::domain::address::{local_path, unescape};
 use crate::previews::infra::listening::{listening, sockets, speaks_http, Listening, Owners};
 use crate::previews::infra::previews::{COOKIE_FOR, OPEN};
-use crate::previews::infra::proxy::{forward, from_another_site};
+use crate::previews::infra::proxy::{ask_for_plain_html, forward, framed_by, from_another_site, in_a_frame, inspectable};
 use crate::shared::private_ids::internal;
 
 const SCAN_EVERY: Duration = Duration::from_secs(3);
+
+const INSPECT: &str = "/__crew/inspect.js";
+
+const INSPECTOR: &str = include_str!("../infra/inspect.js");
 
 pub async fn start(app: &Arc<App>, binds: &[IpAddr]) {
     if app.previews.names.is_none() {
@@ -55,23 +59,19 @@ fn redirect(to: &str) -> Response {
     let Ok(to) = HeaderValue::from_str(to) else { return StatusCode::BAD_REQUEST.into_response() };
     (
         StatusCode::FOUND,
-        [
-            (header::LOCATION, to),
-            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
-            (header::REFERRER_POLICY, HeaderValue::from_static("no-referrer")),
-        ],
+        [(header::LOCATION, to), (header::CACHE_CONTROL, HeaderValue::from_static("no-store")), (header::REFERRER_POLICY, HeaderValue::from_static("origin"))],
     )
         .into_response()
 }
 
-async fn serve(State(app): State<Arc<App>>, req: Request) -> Response {
+async fn serve(State(app): State<Arc<App>>, mut req: Request) -> Response {
     let previews = &app.previews;
     let (Some(names), Some(crew)) = (&previews.names, &previews.page) else { return StatusCode::NOT_FOUND.into_response() };
     let host = req.headers().get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
     let Some(port) = names.port(host).filter(|p| previews.allowed(*p)) else {
         return page(StatusCode::NOT_FOUND, "Nothing here", "This address is not a dev server's.", false);
     };
-    if from_another_site(req.headers(), &names.origin(port)) {
+    if from_another_site(req.headers(), &names.origin(port)) && !(req.method() == Method::GET && framed_by(req.headers(), crew)) {
         return (StatusCode::FORBIDDEN, "Another page may not use this dev server").into_response();
     }
     let path = req.uri().path_and_query().map_or("/", |p| p.as_str()).to_string();
@@ -103,7 +103,18 @@ async fn serve(State(app): State<Arc<App>>, req: Request) -> Response {
     if !previews.signed_in(req.headers(), names.cookie(), port) {
         return (StatusCode::UNAUTHORIZED, "This dev server was closed").into_response();
     }
-    match forward(req, names, port, &path, previews.pass_authorization, cut).await {
+    if req.uri().path() == INSPECT {
+        return ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], INSPECTOR).into_response();
+    }
+    let framed = in_a_frame(req.headers());
+    if framed {
+        ask_for_plain_html(req.headers_mut());
+    }
+    let answered = match forward(req, names, port, &path, previews.pass_authorization, cut).await {
+        Ok(res) if framed => inspectable(res, crew, INSPECT).await,
+        other => other,
+    };
+    match answered {
         Ok(res) => res,
         Err(_) => page(StatusCode::BAD_GATEWAY, &format!("Nothing is running on port {port}"), "This page opens by itself once the dev server answers.", true),
     }

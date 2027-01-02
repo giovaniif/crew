@@ -11,7 +11,7 @@ use std::{
 use serde_json::{json, Value};
 use tauri::{
     ipc::{CapabilityBuilder, Channel},
-    AppHandle, Manager, Url, WebviewUrl, WebviewWindow,
+    AppHandle, Manager, Url, Webview, WebviewUrl,
 };
 
 use crate::place::{self, Place, Saved};
@@ -63,7 +63,7 @@ fn trust(app: &AppHandle, server: &Url) {
     let allowed = CapabilityBuilder::new(format!("server-{}", server.host_str().unwrap_or_default().replace(|c: char| !c.is_ascii_alphanumeric(), "-")))
         .local(false)
         .remote(server.origin().ascii_serialization())
-        .window("main")
+        .webview("main")
         .permission("notification:allow-is-permission-granted")
         .permission("notification:allow-request-permission")
         .permission("notification:allow-notify")
@@ -76,7 +76,8 @@ fn trust(app: &AppHandle, server: &Url) {
 }
 
 pub fn choose_again(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else { return };
+    let Some(window) = app.get_webview("main") else { return };
+    crate::browser::hide(app);
     if let Err(e) = remember(app, |s| s.place = None) {
         eprintln!("crew: {e}");
     }
@@ -86,13 +87,13 @@ pub fn choose_again(app: &AppHandle) {
     }
 }
 
-fn asked_by_our_page(window: &WebviewWindow) -> Result<(), String> {
+fn asked_by_our_page(window: &Webview) -> Result<(), String> {
     let ours = window.url().is_ok_and(|u| u.host_str() == Some("tauri.localhost"));
     ours.then_some(()).ok_or_else(|| "Only the app's own page can do this.".into())
 }
 
 #[tauri::command]
-pub async fn current_place(window: WebviewWindow) -> Result<Value, String> {
+pub async fn current_place(window: Webview) -> Result<Value, String> {
     asked_by_our_page(&window)?;
     let app = window.app_handle().clone();
     let linux = tauri::async_runtime::spawn_blocking(distribution).await.map_err(|e| e.to_string())?;
@@ -100,7 +101,7 @@ pub async fn current_place(window: WebviewWindow) -> Result<Value, String> {
 }
 
 #[tauri::command]
-pub async fn use_server(window: WebviewWindow, address: String) -> Result<(), String> {
+pub async fn use_server(window: Webview, address: String) -> Result<(), String> {
     asked_by_our_page(&window)?;
     let url = place::server(&address)?;
     let app = window.app_handle();
@@ -110,7 +111,7 @@ pub async fn use_server(window: WebviewWindow, address: String) -> Result<(), St
 }
 
 #[tauri::command]
-pub async fn use_this_pc(window: WebviewWindow, progress: Channel<String>) -> Result<(), String> {
+pub async fn use_this_pc(window: Webview, progress: Channel<String>) -> Result<(), String> {
     asked_by_our_page(&window)?;
     let app = window.app_handle().clone();
     remember(&app, |s| s.place = Some(Place::ThisPc))?;
@@ -120,7 +121,7 @@ pub async fn use_this_pc(window: WebviewWindow, progress: Channel<String>) -> Re
 }
 
 #[tauri::command]
-pub async fn install_linux(window: WebviewWindow) -> Result<(), String> {
+pub async fn install_linux(window: Webview) -> Result<(), String> {
     asked_by_our_page(&window)?;
     let started = Command::new("powershell.exe")
         .args(["-NoProfile", "-Command", "Start-Process wsl.exe -ArgumentList '--install' -Verb RunAs"])

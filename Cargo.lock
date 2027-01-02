@@ -693,6 +693,9 @@ dependencies = [
 name = "crew"
 version = "0.41.0"
 dependencies = [
+ "base64 0.22.1",
+ "objc2",
+ "objc2-foundation",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -701,7 +704,9 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "webview2-com",
  "window-vibrancy",
+ "windows-core 0.62.2",
 ]
 
 [[package]]

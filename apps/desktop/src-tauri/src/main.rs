@@ -34,8 +34,10 @@ use tauri::{
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
+mod browser;
 #[cfg(any(not(windows), test))]
 mod bundle_name;
+mod cookies;
 #[cfg(any(target_os = "macos", all(unix, test)))]
 mod instance;
 mod microphone;
@@ -356,13 +358,13 @@ fn show_update(app: &AppHandle) {
         let _ = item.0.set_text(text);
         let _ = item.0.set_enabled(true);
     }
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_webview("main") {
         tell_page(&window, found.as_ref());
     }
 }
 
 #[cfg(target_os = "macos")]
-fn sidebar_glass(window: Option<&tauri::WebviewWindow>) {
+fn sidebar_glass(window: Option<&tauri::Window>) {
     let Some(window) = window else { return };
     if let Err(e) = window_vibrancy::apply_vibrancy(window, window_vibrancy::NSVisualEffectMaterial::Sidebar, None, None) {
         eprintln!("crew: could not put the sidebar material behind the page: {e}");
@@ -370,9 +372,9 @@ fn sidebar_glass(window: Option<&tauri::WebviewWindow>) {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn sidebar_glass(_window: Option<&tauri::WebviewWindow>) {}
+fn sidebar_glass(_window: Option<&tauri::Window>) {}
 
-fn tell_page(window: &tauri::WebviewWindow, found: Option<&Found>) {
+fn tell_page(window: &tauri::Webview, found: Option<&Found>) {
     let state = match found {
         Some(f) => serde_json::json!({ "version": f.version, "ready": f.update.is_none() }),
         None => serde_json::Value::Null,
@@ -667,7 +669,7 @@ fn main() {
     #[cfg(windows)]
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(window) = app.get_webview_window("main") {
+            if let Some(window) = app.get_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
@@ -688,13 +690,13 @@ fn main() {
                 _ => None,
             };
             if let Some(destination) = destination {
-                if let Some(window) = app.get_webview_window("main") {
+                if let (Some(window), Some(page)) = (app.get_window("main"), app.get_webview("main")) {
                     let _ = window.show();
                     let _ = window.unminimize();
                     let _ = window.set_focus();
                     let destination = serde_json::to_string(destination).expect("static destination");
                     let script = format!("window.dispatchEvent(new CustomEvent('crew:navigate', {{ detail: {destination} }}))");
-                    if let Err(e) = window.eval(&script) {
+                    if let Err(e) = page.eval(&script) {
                         eprintln!("crew: could not open menu destination: {e}");
                     }
                 }
@@ -749,12 +751,16 @@ fn main() {
                     builder
                 }
             };
+            let builder = builder.initialization_script("window.__CREW_BROWSER__ = true;");
             builder
                 .transparent(cfg!(target_os = "macos"))
                 .title(title)
                 .on_page_load(|window, payload| {
+                    if payload.event() == PageLoadEvent::Started {
+                        browser::hide(window.app_handle());
+                    }
                     if payload.event() == PageLoadEvent::Finished {
-                        tell_page(&window, found().as_ref());
+                        tell_page(window.as_ref(), found().as_ref());
                     }
                 })
                 .inner_size(1440.0, 900.0)
@@ -792,8 +798,10 @@ fn main() {
                 })
                 .build()?;
 
+            browser::listen(app.handle());
+
             if cfg!(target_os = "macos") {
-                sidebar_glass(app.get_webview_window("main").as_ref());
+                sidebar_glass(app.get_window("main").as_ref());
             }
 
             if packaged {

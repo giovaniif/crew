@@ -3,6 +3,7 @@ import { FileView, fileLabel } from "@/entities/file";
 import { sessionSubagents } from "@/entities/session";
 import { type Actions, homeOn, type State } from "@/entities/yard";
 import { ArtifactView, artifactKinds } from "@/features/artifact";
+import { BrowserPane, hasNativeBrowser } from "@/features/browser";
 import { ComputerView } from "@/features/computer";
 import { ProcPane } from "@/features/processes";
 import { TerminalPane } from "@/features/terminal";
@@ -10,7 +11,7 @@ import { SubagentRow } from "@/features/tool-activity";
 import { TunnelsPane } from "@/features/tunnels";
 import { type ArtifactRef, hostOf, type Item, type Previews, type SessionMeta } from "@/shared/api";
 import { tunnelsOf, useWidth } from "@/shared/lib";
-import { CLOSE, FILE, Icon, PROCESSES, REFRESH, Resizer, SCREEN, SUBAGENTS, TERMINAL, TUNNEL } from "@/shared/ui";
+import { BROWSER, CLOSE, FILE, Icon, PROCESSES, REFRESH, Resizer, SCREEN, SUBAGENTS, TERMINAL, TUNNEL } from "@/shared/ui";
 
 const PANE_W = 420;
 const ROOMY_PANE_W = 780;
@@ -21,7 +22,7 @@ const TOOL_TABS = [
   { id: "procs", label: "Processes", icon: PROCESSES },
 ] as const;
 
-type Tab = (typeof TOOL_TABS)[number]["id"] | "tunnels" | "file" | "computer" | "artifact";
+type Tab = (typeof TOOL_TABS)[number]["id"] | "tunnels" | "file" | "computer" | "browser" | "artifact";
 
 export function WorkPane({
   shown,
@@ -85,7 +86,7 @@ export function WorkPane({
   const firstTab: Tab = artifactOnly ? "tunnels" : "terminal";
   const [tab, setTab] = useState<Tab>(artifact ? "artifact" : firstTab);
   const maxWidth = Math.max(300, window.innerWidth - 640);
-  const roomy = tab === "artifact" || tab === "computer";
+  const roomy = tab === "artifact" || tab === "computer" || tab === "browser";
   const width = Math.min(roomy ? artifactW : paneW, maxWidth);
   const artifactButton = useRef<HTMLButtonElement>(null);
   const artifactId = artifact?.id;
@@ -113,6 +114,11 @@ export function WorkPane({
     if (artifactOnly) setTab((t) => (t === "artifact" || t === "computer" ? t : firstTab));
   }, [artifactOnly]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
+  const [browserUsed, setBrowserUsed] = useState(false);
+  const browserOffered = (hasNativeBrowser() || (!!state.previews && hostOf(meta) === "local")) && !artifactOnly;
+  useEffect(() => {
+    if (tab === "browser" && !browserOffered) setTab(firstTab);
+  }, [tab, browserOffered]);
   const agents = useMemo(() => (tab === "agents" ? sessionSubagents(items) : []), [tab, items]);
   useEffect(() => {
     if (shown && tab === "terminal" && !artifactOnly) setTerminalUsed(true);
@@ -154,6 +160,22 @@ export function WorkPane({
               <span className="tab-label">{label}</span>
             </button>
           ))}
+        {browserOffered && (
+          <button
+            type="button"
+            className={`tab ${tab === "browser" ? "active" : ""}`}
+            aria-pressed={tab === "browser"}
+            aria-label="Browser"
+            title="Browser"
+            onClick={() => {
+              setBrowserUsed(true);
+              chooseTab("browser");
+            }}
+          >
+            <Icon d={BROWSER} size={14} />
+            <span className="tab-label">Browser</span>
+          </button>
+        )}
         {previews && (
           <button
             type="button"
@@ -233,6 +255,7 @@ export function WorkPane({
         )}
       </header>
       {terminalUsed && <TerminalPane sessionId={meta.id} connected={connected} visible={shown && tab === "terminal"} actions={actions} />}
+      {browserUsed && browserOffered && <BrowserPane key={meta.id} sessionId={meta.id} visible={shown && tab === "browser"} state={state} actions={actions} />}
       {shown && tab === "agents" && (
         <section aria-label="Session subagents" className="pane-body subagents-pane">
           {agents.length ? (
