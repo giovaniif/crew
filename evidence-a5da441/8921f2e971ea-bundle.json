@@ -1,0 +1,538 @@
+{
+  "v": 1,
+  "claim": "An answer read on one device stayed unread on the others, and every reload flashed 'yardd is not reachable'",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243",
+  "base": "66db9fee81692035bc1623aaa693d07b744ed882",
+  "head": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/application/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/app/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/domain/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/infra/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/sessions/domain/meta.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/transport/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Agents.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/HomeFeed.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/MateTasks.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Mates.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Models.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/Crew/Core/RowState.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Demo/DemoTransport.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/MateFace.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/Crew/UI/MateProfileView.swift"
+    },
+    {
+      "status": "D",
+      "path": "apps/mobile/Crew/UI/MateSlackView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/MateTaskViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/MatesHomeView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/SessionsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/SettingsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/ThreadFeed.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/CrewTests/MateTaskTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/CrewTests/MatesTests.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/CrewTests/PresenceTests.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/CrewTests/RowStateTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/project.yml"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/scripts/screenshots.sh"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/app/model/useAway.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/app/model/useAway.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/useYard.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/ui/Banners.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/session/model/rowState.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/session/model/rowState.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/lib/selectors.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/actions.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/state.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/host-status/lib/hostState.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/agents/ui/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/AgentRow.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/SessionRow.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/sidebar/ui/SidebarRail.tsx"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/widgets/sidebar/ui/rowStates.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "A",
+      "path": "packages/fixtures/row-states.json"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/persistence.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/sidebar.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2027-01-02T05:07:30.935Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b4ee9a21a9a90c5e803501919853212c5689954c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "45f6be03f487d9596cb2abf7f6d46980282fd1372366e85dfba36c22c4464d00"
+        },
+        {
+          "path": "p1-reload-mobile.png",
+          "sha256": "9e34428cf3cf1c8c68aa5587e84f9cf87b14abf09bf45398b464895ca5c2c45c"
+        },
+        {
+          "path": "p1-reload-desktop.png",
+          "sha256": "90a5097e818de39f73df1cb5d0ed1a7fa42390598d4f013e08e15d47e5a3b236"
+        }
+      ],
+      "addedAt": "2027-01-02T05:09:16.555Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b4ee9a21a9a90c5e803501919853212c5689954c",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "4097e0a935bdde909bc40e47dd942ce527c8962cce71eecec9166d3c55b340b4"
+        },
+        {
+          "path": "p2-other-device-desktop.png",
+          "sha256": "c345d54409ba3c804b7812638615f2def267a6fdfef9177dcfe2e5252f087e94"
+        }
+      ],
+      "addedAt": "2027-01-02T05:09:16.615Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b4ee9a21a9a90c5e803501919853212c5689954c",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "533b343cb1df07187a44efebb44ec97ddac89fc9fdfd99a351922f398428c367"
+        },
+        {
+          "path": "p3-other-device-mobile.png",
+          "sha256": "f130560de4e6526afb937749dcded2d1247560b94817bb47ba394bccb5eec6b6"
+        }
+      ],
+      "addedAt": "2027-01-02T05:09:16.666Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "b4ee9a21a9a90c5e803501919853212c5689954c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "28e48bc30dbbb151f5358a9fe2abd2542a71c57b98edc54e2159e7cf4ef12d38"
+        }
+      ],
+      "addedAt": "2027-01-02T05:09:16.717Z",
+      "cmd": "tools/verify/yv map run sidebar --recipe reading-on-one-device-reads-on-all",
+      "exit": 1
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "b4ee9a21a9a90c5e803501919853212c5689954c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "2b35c9eb52ee90ca45656e9ce01ba08bb408ddbe5e390da7ae7bd31bbfc22280"
+        }
+      ],
+      "addedAt": "2027-01-02T05:09:30.344Z",
+      "cmd": "tools/verify/yv map run persistence --recipe reload-never-says-unreachable",
+      "exit": 1
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-3-drive.json",
+          "sha256": "3a52fbbf1a5fdf50a904428a579ff5c1dfdd93eb194f5d85f1791e2704809061"
+        },
+        {
+          "path": "p6-3-reload-mobile.png",
+          "sha256": "ad21db7b624dee27c0eae1dd9e532b46290af4eb3a3f68451172ed0262f8fef9"
+        },
+        {
+          "path": "p6-3-reload-desktop.png",
+          "sha256": "aa81de72e2d4b8eff8582f3add0ac66908c46abbabf933435e62bf2c137bdf00"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:00.481Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-3-drive.json",
+          "sha256": "b5b9608081995661c9c7e1c1534f23fef414ae5fd3d05115fc5482be9ca98d35"
+        },
+        {
+          "path": "p7-3-other-device-desktop.png",
+          "sha256": "16c5a48461f2c77918cceb44af092a73efd386e9b2d36132d10112dcbfe4ffa9"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:00.530Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-3-drive.json",
+          "sha256": "b786a1e0412f392c6d2ffff14a988feff40a77eb36884ea32c04018d50cb997b"
+        },
+        {
+          "path": "p8-2-other-device-mobile.png",
+          "sha256": "664967dd7ed861342ccfb43d56f28b6eab6804ec5aba5bd98165ea1b65d3c099"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:00.579Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "5a829949f0de4dfffc8b1b61e0b192027767073ddf6603bc8182e26961d5bf7a"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:00.626Z",
+      "cmd": "tools/verify/yv map run sidebar --recipe reading-on-one-device-reads-on-all",
+      "exit": 0
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "test",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-cmd.log",
+          "sha256": "09f9cfde67b42417092a9ce7c79e26dca86f589c9fd0af80a93b6ac7065370ae"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:17.723Z",
+      "cmd": "tools/verify/yv map run persistence --recipe reload-never-says-unreachable",
+      "exit": 0
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "test",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p11-cmd.log",
+          "sha256": "f47216094cc3ce6c0764355cb7e400fe1743ec47e5cafa90e6df90d8f7d76316"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:25.126Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon what_one_device",
+      "exit": 0
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "test",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p12-cmd.log",
+          "sha256": "1b48bd6154470cbe24090b6b400232e8c1a4e7b06b7385cacb7d6b17a0e2c877"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:31.165Z",
+      "cmd": "bun run --filter @crew/web test",
+      "exit": 0
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "design",
+      "at": "a5da441b9ef6666d9182fa0d140e70fbfdfe662c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p13-design.json",
+          "sha256": "a1a86814ca832fb1c209c87d5063b4ec0eed3ba5bc8ad3d438b6363ab41220ff"
+        }
+      ],
+      "addedAt": "2027-01-02T10:08:31.940Z",
+      "cmd": "tools/verify/yv design-check --base 66db9fee8169",
+      "exit": 0
+    }
+  ]
+}

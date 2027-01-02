@@ -1,0 +1,13 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon what_one_device
+# exit 0 after 5989 ms at a5da441b9ef6666d9182fa0d140e70fbfdfe662c
+
+
+running 1 test
+test what_one_device_read_is_read_on_every_device_and_after_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.39s
+
+
+   Compiling yardd v0.40.1 (/home/giovani/.yard/wt/better-than-claude-code/yard-por-algum-motivo-no-mobile-e243/apps/daemon)
+    Finished `test` profile [unoptimized] target(s) in 5.54s
+     Running tests/daemon.rs (target/debug/build/yardd/2ac417e4672bba79/out/daemon-2ac417e4672bba79)
