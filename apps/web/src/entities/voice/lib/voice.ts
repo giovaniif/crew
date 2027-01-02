@@ -1,12 +1,12 @@
 import type { Item } from "@/shared/api";
 import { plainLine } from "@/shared/lib";
+import { type Phrases, phrasesFor } from "./phrases";
 
 export const SILENCE_MS = 1500;
 
 export const SPEAK_MAX = 2500;
 
-const CODE = "Code block omitted.";
-const TABLE = "Table omitted.";
+const ENGLISH = phrasesFor("en");
 const ENDS_SENTENCE = /[.!?:;…]["')\]]*$/;
 const FENCE = /^\s{0,3}(```|~~~)/;
 const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/;
@@ -26,11 +26,11 @@ function withoutTags(line: string): string {
   return text;
 }
 
-function inlineSpeech(line: string): string {
+function inlineSpeech(line: string, link: string): string {
   const text = line
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/<?https?:\/\/[^\s>)]+>?/g, "a link")
+    .replace(/<?https?:\/\/[^\s>)]+>?/g, link)
     .replace(/`([^`]*)`/g, "$1");
   return withoutTags(text)
     .replace(/\*\*|__|~~/g, "")
@@ -38,7 +38,7 @@ function inlineSpeech(line: string): string {
     .replace(/(\S)[*_](?=[\s).,!?:;]|$)/g, "$1");
 }
 
-export function speakable(markdown: string, max = SPEAK_MAX): string {
+export function speakable(markdown: string, max = SPEAK_MAX, phrases: Phrases = ENGLISH): string {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
   const parts: string[] = [];
   let para: string[] = [];
@@ -53,7 +53,7 @@ export function speakable(markdown: string, max = SPEAK_MAX): string {
       endPara();
       i++;
       while (i < lines.length && !FENCE.test(lines[i])) i++;
-      parts.push(CODE);
+      parts.push(phrases.code);
       continue;
     }
     if (line.includes("|") && TABLE_DELIMITER.test(lines[i + 1] ?? "")) {
@@ -61,7 +61,7 @@ export function speakable(markdown: string, max = SPEAK_MAX): string {
       i += 2;
       while (i < lines.length && lines[i].includes("|") && lines[i].trim()) i++;
       i--;
-      parts.push(TABLE);
+      parts.push(phrases.table);
       continue;
     }
     if (!line.trim()) {
@@ -72,25 +72,56 @@ export function speakable(markdown: string, max = SPEAK_MAX): string {
     const item = !heading && line.match(LIST_ITEM);
     if (heading || item) {
       endPara();
-      const text = inlineSpeech((heading ?? item)![1]).trim();
+      const text = inlineSpeech((heading ?? item)![1], phrases.link).trim();
       if (text) parts.push(sentence(text));
       continue;
     }
     const quote = line.match(QUOTE);
-    para.push(inlineSpeech(quote ? quote[1] : line).trim());
+    para.push(inlineSpeech(quote ? quote[1] : line, phrases.link).trim());
   }
   const tail = para.join(" ").trim();
   if (tail) parts.push(tail);
   const text = parts.join(" ").replace(/\s+/g, " ").trim();
-  return cap(text, max);
+  return cap(text, max, phrases);
 }
 
-function cap(text: string, max: number): string {
+function cap(text: string, max: number, phrases: Phrases): string {
   if (text.length <= max) return text;
   const head = text.slice(0, max);
   const end = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
   const cut = end > max / 2 ? head.slice(0, end + 1) : `${head.slice(0, head.lastIndexOf(" ")).trimEnd()}…`;
-  return `${cut} The rest is on screen.`;
+  return `${cut} ${phrases.rest}`;
+}
+
+const SETTLES = /[.!?…:]["')\]*_]*\s|\n\s*\n|\n(?=\s*(?:[-*+]|\d{1,9}[.)]|#{1,6})\s)/g;
+
+export function settledPart(markdown: string): string {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  let fence = -1;
+  lines.forEach((line, i) => {
+    if (FENCE.test(line)) fence = fence < 0 ? i : -1;
+  });
+  let kept = fence < 0 ? lines : lines.slice(0, fence);
+  let table = kept.length;
+  while (table > 0 && kept[table - 1]!.includes("|")) table--;
+  if (table < kept.length) kept = kept.slice(0, table);
+  const cutShort = kept.length < lines.length;
+  const text = kept.join("\n") + (cutShort ? "\n\n" : "");
+  let end = 0;
+  for (const match of text.matchAll(SETTLES)) {
+    const at = match.index + match[0].length;
+    const line = text.slice(text.lastIndexOf("\n", at - 1) + 1, at);
+    if ((line.split("`").length - 1) % 2 === 0) end = at;
+  }
+  return end ? `${text.slice(0, end)}\n\n` : "";
+}
+
+export function unsaid(text: string, said: string, whole: boolean): string {
+  if (text.startsWith(said)) return text.slice(said.length).trim();
+  if (!whole) return "";
+  let same = 0;
+  while (same < said.length && text[same] === said[same]) same++;
+  return text.slice(text.lastIndexOf(" ", same) + 1).trim();
 }
 
 export function speechChunks(text: string, max = 200): string[] {
@@ -168,7 +199,9 @@ export function isEcho(heard: string, speaking: string): boolean {
 }
 
 export function isStopWord(text: string): boolean {
-  return /^(?:ok(?:ay)? )?(?:stop(?: it| talking| speaking)?|quiet|be quiet|silence|shh+|hush|cancel|enough)$/.test(words(text).join(" "));
+  return /^(?:ok(?:ay)? )?(?:stop(?: it| talking| speaking)?|quiet|be quiet|silence|shh+|hush|cancel|enough|par[ae](?: de falar)?|parou|chega|silêncio|quieto|cancela|basta|silencio|cállate)$/.test(
+    words(text).join(" "),
+  );
 }
 
 export function noRecognitionText(place: "browser" | "macApp" | "app"): string {
@@ -212,40 +245,60 @@ function turnStart(items: Item[]): number {
   return 0;
 }
 
-function failure(turn: Item[]): Cue {
+function failure(turn: Item[], phrases: Phrases): Cue {
   const err = [...turn].reverse().find((it) => it.kind === "error");
   const why = err?.kind === "error" ? plainLine(err.message, 200) : "";
-  return { kind: "failed", text: why ? `The turn failed: ${why}` : "The turn failed." };
+  return { kind: "failed", text: why ? phrases.failedFor(why) : phrases.failed };
 }
 
-export function voiceCue(items: Item[]): { key: string; cue: Cue } | null {
+export interface Saying {
+  turn: string;
+  text: string;
+}
+
+const turnKey = (items: Item[]) => items[turnStart(items) - 1]?.key ?? "start";
+
+export function voiceSaying(items: Item[], phrases: Phrases = ENGLISH): Saying {
+  const text = items
+    .slice(turnStart(items))
+    .map((it) => (it.kind === "assistant" && !it.task ? speakable(it.streaming ? settledPart(it.text) : it.text, Number.POSITIVE_INFINITY, phrases) : ""))
+    .filter(Boolean)
+    .map(sentence)
+    .join(" ");
+  return { turn: turnKey(items), text: cap(text, SPEAK_MAX, phrases) };
+}
+
+export function voiceCue(items: Item[], phrases: Phrases = ENGLISH): { key: string; turn: string; cue: Cue } | null {
   const turn = items.slice(turnStart(items));
+  const heading = turnKey(items);
   const ask = [...turn].reverse().find((it) => it.kind === "approval" && it.decision === null && !it.unanswered);
   if (ask?.kind === "approval") {
     const what = plainLine([ask.title, ask.detail].filter(Boolean).join(": "), 200);
-    return { key: `approval:${ask.key}`, cue: { kind: "approval", text: what ? `Needs your approval: ${what}` : "Needs your approval." } };
+    return { key: `approval:${ask.key}`, turn: heading, cue: { kind: "approval", text: what ? phrases.approvalFor(what) : phrases.approval } };
   }
   const end = [...turn].reverse().find((it) => it.kind === "turn");
   if (end?.kind !== "turn" || end.status === "running") return null;
   const key = `turn:${end.key}:${end.status}`;
-  if (end.status === "interrupted") return { key, cue: { kind: "stopped", text: "" } };
-  if (end.status === "failed") return { key, cue: failure(turn) };
+  if (end.status === "interrupted") return { key, turn: heading, cue: { kind: "stopped", text: "" } };
+  if (end.status === "failed") return { key, turn: heading, cue: failure(turn, phrases) };
   const answer = [...turn].reverse().find((it) => it.kind === "assistant" && !it.task && it.text.trim());
-  const text = answer?.kind === "assistant" ? speakable(answer.text) : "";
-  return { key, cue: { kind: "answer", text: text || "Done." } };
+  const text = answer?.kind === "assistant" ? speakable(answer.text, SPEAK_MAX, phrases) : "";
+  return { key, turn: heading, cue: { kind: "answer", text: text || phrases.done } };
 }
 
 export type VoicePhase = "off" | "listening" | "waiting" | "speaking";
 
 export interface VoiceMode {
   phase: VoicePhase;
-  after: "listen" | "wait";
+  after: "listen" | "wait" | "more";
 }
 
 export const VOICE_OFF: VoiceMode = { phase: "off", after: "listen" };
 
 export type VoiceInput =
-  | { type: "on" }
+  | { type: "on"; quiet?: boolean }
+  | { type: "saying"; text: string }
+  | { type: "rest"; text: string }
   | { type: "off" }
   | { type: "heard" }
   | { type: "silence"; hasText: boolean }
@@ -256,7 +309,14 @@ export type VoiceInput =
   | { type: "failed" };
 
 export type VoiceEffect =
-  { do: "listen" } | { do: "unlisten" } | { do: "speak"; text: string } | { do: "hush" } | { do: "arm" } | { do: "disarm" } | { do: "send" };
+  | { do: "listen" }
+  | { do: "unlisten" }
+  | { do: "speak"; text: string }
+  | { do: "add"; text: string }
+  | { do: "hush" }
+  | { do: "arm" }
+  | { do: "disarm" }
+  | { do: "send" };
 
 const GREETING = "Voice mode on.";
 
@@ -267,11 +327,13 @@ export function voiceStep(mode: VoiceMode, input: VoiceInput): { mode: VoiceMode
     effects: [...(mode.phase === "speaking" ? [{ do: "hush" } as const] : []), { do: "listen" } as const, { do: "speak", text } as const],
   });
   const settle = (effects: VoiceEffect[]) =>
-    mode.after === "wait"
+    mode.after !== "listen"
       ? { mode: { phase: "waiting" as const, after: "listen" as const }, effects: [...effects, { do: "unlisten" } as const] }
       : { mode: { phase: "listening" as const, after: "listen" as const }, effects };
 
-  if (input.type === "on") return mode.phase === "off" ? speak(GREETING, "listen") : same;
+  const hear = { mode: { phase: "listening" as const, after: "listen" as const }, effects: [{ do: "listen" } as const] };
+
+  if (input.type === "on") return mode.phase !== "off" ? same : input.quiet ? hear : speak(GREETING, "listen");
   if (mode.phase === "off") return same;
   switch (input.type) {
     case "off":
@@ -289,6 +351,14 @@ export function voiceStep(mode: VoiceMode, input: VoiceInput): { mode: VoiceMode
         mode: { phase: "waiting", after: "listen" },
         effects: [...(mode.phase === "speaking" ? [{ do: "hush" } as const] : []), { do: "disarm" }, { do: "unlisten" }],
       };
+    case "saying":
+      if (mode.phase === "speaking" && mode.after === "more") return { mode, effects: [{ do: "add", text: input.text }] };
+      return mode.phase === "waiting" ? speak(input.text, "more") : same;
+    case "rest":
+      if (mode.phase === "speaking" && mode.after === "more")
+        return { mode: { phase: "speaking", after: "listen" }, effects: input.text ? [{ do: "add", text: input.text }] : [] };
+      if (mode.phase !== "waiting") return same;
+      return input.text ? speak(input.text, "listen") : hear;
     case "cue":
       if (input.cue.kind === "stopped") return mode.phase === "waiting" ? { mode: { phase: "listening", after: "listen" }, effects: [{ do: "listen" }] } : same;
       return speak(input.cue.text, input.cue.kind === "approval" ? "wait" : "listen");

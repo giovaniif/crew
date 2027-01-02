@@ -1,25 +1,6 @@
+import { resumeShared, sharedContext, wakeOnTouch } from "./audioContext";
+
 export type Transcribe = (audio: Blob) => Promise<string>;
-
-let shared: AudioContext | null = null;
-
-function sharedContext(): AudioContext | null {
-  if (shared && shared.state !== "closed") return shared;
-  try {
-    const Ctx = (window as any).AudioContext ?? (window as any).webkitAudioContext;
-    shared = Ctx ? (new Ctx() as AudioContext) : null;
-  } catch {
-    shared = null;
-  }
-  return shared;
-}
-
-function resumeShared() {
-  const ctx = sharedContext();
-  if (!ctx || ctx.state === "running") return;
-  try {
-    void ctx.resume().catch(() => {});
-  } catch {}
-}
 
 export const PAUSE_MS = 700;
 export const MAX_SEGMENT_MS = 15_000;
@@ -93,7 +74,7 @@ export class ServerRecognition {
 
   private stream: MediaStream | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
-  private wake: (() => void) | null = null;
+  private asleep: (() => void) | null = null;
   private analyser: AnalyserNode | null = null;
   private recorder: MediaRecorder | null = null;
   private chunks: Blob[] = [];
@@ -149,9 +130,7 @@ export class ServerRecognition {
       this.analyser.fftSize = 2048;
       this.source.connect(this.analyser);
       resumeShared();
-      this.wake = () => resumeShared();
-      document.addEventListener("pointerdown", this.wake, true);
-      document.addEventListener("keydown", this.wake, true);
+      this.asleep = wakeOnTouch();
       this.segmenter = new Segmenter(Date.now());
       this.record();
       const samples = new Float32Array(this.analyser.fftSize);
@@ -234,11 +213,8 @@ export class ServerRecognition {
   }
 
   private release() {
-    if (this.wake) {
-      document.removeEventListener("pointerdown", this.wake, true);
-      document.removeEventListener("keydown", this.wake, true);
-      this.wake = null;
-    }
+    this.asleep?.();
+    this.asleep = null;
     this.source?.disconnect();
     this.source = null;
     this.analyser?.disconnect();

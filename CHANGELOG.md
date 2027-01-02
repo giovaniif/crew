@@ -5,6 +5,14 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - **Change engine or account without leaving the session.** Pick a model from another engine or subscription and the same conversation carries on there. The new one gets a summary of the work so far with your next message.
+
+## 0.41.0 (2027-01-02)
+
+- **Live voice.** Words appear while you speak, and answers are read in a natural voice while the agent is still writing them. It runs on your host, without a graphics card and without an account, in 25 languages that it recognizes by itself, and it hears Portuguese far better than before. Download it once per host in **Settings → Voice** (831 MB). Dictation and voice mode use it in the browser, in the Mac app and on iPhone.
+- With live voice, voice mode starts with a short sound instead of "Voice mode on.", sends sooner after you stop, and lets you finish a sentence that ends in "and" or a comma.
+- "Para", "chega" and "basta" stop an answer, like "stop".
+- On iPhone, voice follows the language set on the host, **Settings** has the reading voice, and Automations moved from the bottom bar to the **…** menu.
+- The sidebar's **New session** button has no border.
 - **Working, answered, failed and unread are the same on every device.** Open an answer on your phone and its mark goes away on your computer, and the other way round. Marking a conversation unread follows you too. Before, each browser kept its own record and the iPhone said Done for everything. A host needs this version for it.
 - **No more "not reachable" flash** when you reload Crew or come back to the app: it says so only when the host really stays away. On the web and on iPhone.
 - **iPhone: one way back from a task.** The second Back button is gone: the usual one, or a swipe, returns to the mate's chat, and the task's title is at the top.

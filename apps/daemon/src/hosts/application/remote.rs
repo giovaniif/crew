@@ -819,6 +819,13 @@ pub fn route(msg: &Value) -> Option<String> {
         "voice.status",
         "voice.configure",
         "voice.model.get",
+        "voice.live.warm",
+        "voice.live.start",
+        "voice.live.audio",
+        "voice.live.stop",
+        "voice.live.cancel",
+        "voice.speak",
+        "voice.speak.cancel",
         "session.archived",
         "computer.install",
     ]
@@ -1057,6 +1064,8 @@ mod tests {
         assert_eq!(route(&json!({ "op": "voice.transcribe", "host": "local" })), None);
         assert_eq!(route(&json!({ "op": "voice.transcribe", "host": "h2" })).as_deref(), Some("h2"));
         assert_eq!(route(&json!({ "op": "voice.status", "host": "h1" })).as_deref(), Some("h1"));
+        assert_eq!(route(&json!({ "op": "voice.live.audio", "id": "a", "data": "", "host": "h1" })).as_deref(), Some("h1"));
+        assert_eq!(route(&json!({ "op": "voice.speak", "id": "a", "text": "oi" })), None);
     }
 
     #[test]

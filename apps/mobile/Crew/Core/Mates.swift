@@ -3,6 +3,8 @@ import Foundation
 enum HomeTab: String, CaseIterable, Identifiable {
     case mates, sessions, automations
 
+    static let bar: [HomeTab] = [.mates, .sessions]
+
     var id: String { rawValue }
     var title: String {
         switch self {

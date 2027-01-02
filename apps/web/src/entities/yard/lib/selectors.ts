@@ -1,4 +1,4 @@
-import type { AccountEntry, Models, Usage } from "@/shared/api";
+import type { AccountEntry, Models, Usage, VoiceInfo } from "@/shared/api";
 import type { State } from "../model/state";
 
 export const EMPTY_MODELS: Models = { claude: [], codex: [] };
@@ -19,6 +19,11 @@ export const hostErrorText = (state: State, host: string | undefined, message: s
     : message;
 export const hostOnline = (state: State, host: string): boolean =>
   host === "local" ? state.connected : state.connected && !state.linkDown[host] && state.hosts.some((h) => h.id === host && h.status === "connected");
+
+export function hearsLive(voice: VoiceInfo | null): boolean {
+  const live = voice?.live;
+  return !!live?.installed && !live.download && (voice?.language === "auto" || live.languages.includes(voice?.language ?? ""));
+}
 
 export const hostShownOnline = (state: State, host: string): boolean => hostOnline(state.reconnecting ? { ...state, connected: true } : state, host);
 

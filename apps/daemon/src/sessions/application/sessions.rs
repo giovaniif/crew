@@ -440,9 +440,6 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         if let Some((through, _)) = edits {
             app.emit(sid, json!({ "type": "artifact_edits_sent", "through": through }));
         }
-        if carried.is_some() {
-            app.update_meta(sid, |m| m.carried = None);
-        }
         if prepared.style || prepared.tasks {
             app.update_meta(sid, |m| {
                 m.chat_style |= prepared.style;

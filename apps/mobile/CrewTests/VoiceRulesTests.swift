@@ -40,7 +40,9 @@ final class VoiceRulesTests: XCTestCase {
         XCTAssertFalse(VoiceRules.isEcho("wait run the linter first", speaking: "All tests pass. The build is green."))
         XCTAssertTrue(VoiceRules.isEcho("  ", speaking: "anything"))
         for word in ["Stop", " stop. ", "okay stop", "be quiet"] { XCTAssertTrue(VoiceRules.isStopWord(word), word) }
+        for word in ["Para", "pare de falar", "Chega.", "Silêncio!", "Basta", "cállate"] { XCTAssertTrue(VoiceRules.isStopWord(word), word) }
         XCTAssertFalse(VoiceRules.isStopWord("stop the server and restart it"))
+        XCTAssertFalse(VoiceRules.isStopWord("para o servidor e roda de novo"))
     }
 
     func testDictationJoins() {
@@ -82,6 +84,7 @@ final class VoiceRulesTests: XCTestCase {
                 case .listen: "listen"
                 case .unlisten: "unlisten"
                 case .speak(let t): "speak:\(t)"
+                case .add(let t): "add:\(t)"
                 case .hush: "hush"
                 case .arm: "arm"
                 case .disarm: "disarm"
@@ -93,18 +96,17 @@ final class VoiceRulesTests: XCTestCase {
     }
 
     func testVoiceMode() {
-        XCTAssertEqual(run([.on]).mode.phase, .speaking)
-        XCTAssertEqual(run([.on]).effects, ["listen", "speak:Voice mode on."])
-        XCTAssertEqual(run([.on, .spoken]).mode.phase, .listening)
-        XCTAssertEqual(run([.on, .spoken, .heard, .heard]).effects.suffix(2), ["arm", "arm"])
+        XCTAssertEqual(run([.on]).mode.phase, .listening)
+        XCTAssertEqual(run([.on]).effects, ["listen"])
+        XCTAssertEqual(run([.on, .heard, .heard]).effects.suffix(2), ["arm", "arm"])
 
-        let listening = run([.on, .spoken]).mode
+        let listening = run([.on]).mode
         XCTAssertEqual(run([.silence(hasText: false)], from: listening).effects, [])
         XCTAssertEqual(run([.silence(hasText: true)], from: listening).effects, ["disarm", "send"])
         XCTAssertEqual(run([.sent], from: listening).mode.phase, .waiting)
         XCTAssertEqual(run([.sent], from: listening).effects, ["disarm", "unlisten"])
 
-        let waiting = run([.on, .spoken, .sent]).mode
+        let waiting = run([.on, .sent]).mode
         let spoken = run([.cue(.init(kind: .answer, text: "All done."))], from: waiting)
         XCTAssertEqual(spoken.mode.phase, .speaking)
         XCTAssertEqual(spoken.effects, ["listen", "speak:All done."])
@@ -122,11 +124,74 @@ final class VoiceRulesTests: XCTestCase {
         XCTAssertEqual(barge.mode.phase, .listening)
         XCTAssertEqual(barge.effects, ["hush", "arm"])
 
-        let speaking = run([.on]).mode
+        let speaking = spoken.mode
         XCTAssertEqual(run([.stop], from: speaking).effects, ["hush"])
         XCTAssertEqual(run([.sent], from: speaking).effects, ["hush", "disarm", "unlisten"])
         for from in [speaking, listening, waiting] {
             XCTAssertEqual(run([.off], from: from).mode, .off)
         }
+    }
+    func testAnAnswerIsReadWhileItIsWritten() {
+        let waiting = run([.on, .sent]).mode
+        let first = run([.saying("One.")], from: waiting)
+        XCTAssertEqual(first.effects, ["listen", "speak:One."])
+        XCTAssertEqual(first.mode.after, .more)
+        XCTAssertEqual(run([.saying("Two.")], from: first.mode).effects, ["add:Two."])
+        XCTAssertEqual(run([.spoken], from: first.mode).mode.phase, .waiting, "the agent is still writing")
+        let rest = run([.rest("Three.")], from: first.mode)
+        XCTAssertEqual(rest.effects, ["add:Three."])
+        XCTAssertEqual(run([.spoken], from: rest.mode).mode.phase, .listening)
+        XCTAssertEqual(run([.rest("")], from: first.mode).effects, [])
+        XCTAssertEqual(run([.rest("")], from: waiting).effects, ["listen"])
+        XCTAssertEqual(run([.saying("One.")], from: run([.on]).mode).effects, [])
+    }
+
+    func testOnlySettledTextIsRead() {
+        XCTAssertEqual(VoiceRules.settledPart("The tests pass. The bui"), "The tests pass. \n\n")
+        XCTAssertEqual(VoiceRules.settledPart("The tests pa"), "")
+        XCTAssertEqual(VoiceRules.speakable(VoiceRules.settledPart("Run this:\n\n```sh\nbun test. Now")), "Run this:")
+        XCTAssertEqual(VoiceRules.settledPart("Open `a. b"), "")
+        XCTAssertEqual(VoiceRules.speakable(VoiceRules.settledPart("Totals:\n\n| a | b |")), "Totals:")
+        let whole = "First sentence. Second one is longer! Then `code. here` and a list:\n\n- one\n- two\n\nThe end."
+        let read = VoiceRules.speakable(whole)
+        for n in 0...whole.count {
+            let part = VoiceRules.speakable(VoiceRules.settledPart(String(whole.prefix(n))))
+            XCTAssertTrue(read.hasPrefix(part), "\(part) | \(read)")
+        }
+    }
+
+    func testWhatIsLeftToSay() {
+        XCTAssertEqual(VoiceRules.unsaid("One. Two.", after: "One.", whole: false), "Two.")
+        XCTAssertEqual(VoiceRules.unsaid("Other text.", after: "One.", whole: false), "")
+        XCTAssertEqual(VoiceRules.unsaid("One. Three more.", after: "One. Two.", whole: true), "Three more.")
+        XCTAssertEqual(VoiceRules.unsaid("One.", after: "One.", whole: true), "")
+    }
+
+    func testSayingFollowsTheTurn() {
+        let writing: Item = .assistant(key: "b", itemId: "b", text: "Found it. Now I am chan", streaming: true)
+        let items = [user("old", "u0"), answer("Old.", "a0"), turn("completed", "t0"), user("hi", "u1"), answer("Looking", "a1"), writing]
+        XCTAssertEqual(VoiceRules.saying(items), VoiceRules.Saying(turn: "u1", text: "Looking. Found it."))
+        XCTAssertEqual(VoiceRules.cue([user("hi", "u1"), turn("completed")])?.turn, "u1")
+        XCTAssertEqual(VoiceRules.cue([user("oi"), turn("completed")], .portuguese)?.cue.text, "Pronto.")
+        XCTAssertEqual(VoiceRules.speakable("Veja:\n```\nx\n```", phrases: .of("pt")), "Veja: O código está na tela.")
+    }
+
+    func testReadingStartsWithAShortPiece() {
+        let text = "Changed the three files you asked for, including the long one about sessions that start twice. Then the tests passed. " + String(repeating: "Another sentence goes here. ", count: 12)
+        let chunks = VoiceRules.readingChunks(text, opening: true)
+        XCTAssertEqual(chunks.first, "Changed the three files you asked for,")
+        XCTAssertTrue(chunks.dropFirst().allSatisfy { $0.count <= 140 })
+        XCTAssertEqual(chunks.joined(separator: " "), text.trimmingCharacters(in: .whitespaces))
+        XCTAssertEqual(VoiceRules.readingChunks("Pronto.", opening: true), ["Pronto."])
+        XCTAssertEqual(VoiceRules.readingChunks(" ", opening: true), [])
+    }
+
+    func testWordsAlreadyUsedStayUsed() {
+        let list = [VoiceRules.Heard(text: "one two", final: true), VoiceRules.Heard(text: "three four", final: false)]
+        XCTAssertEqual(VoiceRules.heardText(list), "one two three four")
+        let mark = VoiceRules.markEnd(list)
+        XCTAssertEqual(mark, VoiceRules.Mark(i: 1, words: 2))
+        XCTAssertEqual(VoiceRules.heardText([list[0], VoiceRules.Heard(text: "three four five", final: true)], from: mark), "five")
+        XCTAssertEqual(VoiceRules.heardText([list[0]], from: VoiceRules.markEnd([list[0]])), "")
     }
 }

@@ -116,3 +116,88 @@ async fn the_language_and_model_are_chosen_per_host_and_a_model_is_fetched() {
 
     daemon.stop();
 }
+
+fn fake_voice() -> String {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake-codex/yard-claude").to_str().unwrap().to_string()
+}
+
+fn pcm(level: i16, ms: usize) -> String {
+    use base64::Engine as _;
+    let bytes: Vec<u8> = std::iter::repeat_n(level.to_le_bytes(), ms * 16).flatten().collect();
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+#[tokio::test]
+async fn live_voice_is_downloaded_then_hears_and_speaks_as_it_goes() {
+    let sandbox = Sandbox::new("voice-live");
+    let (dir, engine) = (sandbox.root.join("live"), fake_voice());
+    let daemon = sandbox.start_with(&[("YARD_VOICE_DIR", dir.to_str().unwrap()), ("YARD_VOICE_ENGINE", &engine)]);
+    let mut client = daemon.client().await;
+
+    let before = status(&mut client, json!({ "op": "voice.status" }), "l1").await;
+    assert_eq!(before["voice"]["live"]["installed"], false, "{before}");
+    let from = client.mark();
+    client.send(json!({ "op": "voice.live.start", "id": "early" })).await;
+    let refused = client.wait_after(from, "refusal", |m| m["op"] == "voice.live" && m["id"] == "early").await;
+    assert_eq!(refused["kind"], "error", "{refused}");
+    assert!(refused["message"].as_str().unwrap().contains("Settings, Voice"), "{refused}");
+
+    let started = status(&mut client, json!({ "op": "voice.model.get", "model": "live" }), "l2").await;
+    assert!(started.get("error").is_none() && started["voice"]["live"]["download"].is_object(), "{started}");
+    let mut n = 0;
+    while status(&mut client, json!({ "op": "voice.status" }), &format!("w{n}")).await["voice"]["live"]["installed"] != true {
+        n += 1;
+        assert!(n < 200, "live voice never installed");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+
+    let from = client.mark();
+    client.send(json!({ "op": "voice.live.start", "id": "a" })).await;
+    for _ in 0..8 {
+        client.send(json!({ "op": "voice.live.audio", "id": "a", "data": pcm(9000, 100) })).await;
+    }
+    let heard = client.wait_after(from, "words while talking", |m| m["op"] == "voice.live" && m["text"] == "TEST-live words").await;
+    assert_eq!(heard["kind"], "partial", "{heard}");
+    client.send(json!({ "op": "voice.live.stop", "id": "a" })).await;
+    let settled = client.wait_after(from, "the final text", |m| m["id"] == "a" && m["kind"] == "final").await;
+    assert_eq!(settled["text"], "TEST-live words");
+    client.wait_after(from, "the end", |m| m["id"] == "a" && m["kind"] == "done").await;
+
+    let mut other = daemon.client().await;
+    let from = client.mark();
+    client.send(json!({ "op": "voice.speak", "id": "s", "text": "oi", "language": "pt", "voice": 3 })).await;
+    let audio = client.wait_after(from, "audio", |m| m["op"] == "voice.audio" && m["kind"] == "audio").await;
+    assert_eq!(
+        (audio["id"].as_str(), audio["text"].as_str(), audio["language"].as_str(), audio["voice"].as_u64()),
+        (Some("s"), Some("oi"), Some("pt"), Some(3))
+    );
+    client.wait_after(from, "spoken", |m| m["id"] == "s" && m["kind"] == "spoken").await;
+    let from = other.mark();
+    let quiet = status(&mut other, json!({ "op": "voice.status" }), "o1").await;
+    assert!(quiet["voice"]["live"]["installed"] == true);
+    assert!(!other.log[from..].iter().any(|m| m["op"] == "voice.live" || m["op"] == "voice.audio"), "one window's voice reached another");
+
+    daemon.stop();
+}
+
+#[tokio::test]
+async fn a_failed_download_of_live_voice_says_why() {
+    let sandbox = Sandbox::new("voice-live-broken");
+    let (dir, engine) = (sandbox.root.join("live"), fake_voice());
+    let daemon = sandbox.start_with(&[("YARD_VOICE_DIR", dir.to_str().unwrap()), ("YARD_VOICE_ENGINE", &engine), ("YARD_VOICE_URL", "broken")]);
+    let mut client = daemon.client().await;
+    status(&mut client, json!({ "op": "voice.model.get", "model": "live" }), "b0").await;
+    let mut n = 0;
+    let failed = loop {
+        n += 1;
+        let s = status(&mut client, json!({ "op": "voice.status" }), &format!("b{n}")).await;
+        if s["voice"]["live"]["download"].is_null() {
+            break s;
+        }
+        assert!(n < 200, "the download never ended: {s}");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    };
+    assert_eq!(failed["voice"]["live"]["installed"], false);
+    assert!(failed["voice"]["live"]["error"].as_str().unwrap().contains("damaged"), "{failed}");
+    daemon.stop();
+}

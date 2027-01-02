@@ -9,7 +9,8 @@ WebSocket, the same protocol as the web page. It runs no engines on the phone
 and stores no engine credentials.
 
 - **Home** opens on Mates, with requests for attention first. Use the bottom
-  bar to switch to Sessions or Automations. Search works within each tab.
+  bar to switch to Sessions. Automations are in the … menu. Search works within
+  the list you are in.
   On iPad, the list sits beside the open conversation.
 - **More** opens Connectors or Settings. The plus button makes what the tab
   shows: a mate, a session or an automation.
@@ -50,7 +51,7 @@ and stores no engine credentials.
 | Folder       | What                                                                                                                                                                                                                                                                                           |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Crew/Core`  | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `apps/web/src/entities/session/model/applyEvent.ts`), `Transport` (the WebSocket), `Yard` (the store, like `apps/web/src/app/model/reducer.ts`), `Workspace` (changes, PR, processes and terminal replies), `Markdown` |
-| `Crew/Voice` | `VoiceRules` (ported from `apps/web/src/entities/voice/lib/voice.ts`), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects)                                                                                                                             |
+| `Crew/Voice` | `VoiceRules` (ported from `apps/web/src/entities/voice/lib/voice.ts`), `HostVoice` (the host's live voice), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects)                                                                                        |
 | `Crew/UI`    | The screens                                                                                                                                                                                                                                                                                    |
 | `Crew/Demo`  | `demo.json` and a pretend yardd for the demo and screenshots                                                                                                                                                                                                                                   |
 | `CrewTests`  | Unit tests; `Fixtures/yardd-capture.json` is a snapshot and histories recorded from a yardd with scripted engines                                                                                                                                                                              |
@@ -62,7 +63,15 @@ daemon, sends `session.open` for each session and saves the replies).
 
 ## Voice on the phone
 
-`SpeechIO` runs one `AVAudioEngine` for both directions. The microphone feeds
+When the host, or another host connected to it, has live voice (Settings shows
+**Live voice** and can download it to the host the app is connected to) the microphone is streamed to the host as 16 kHz PCM and the words
+come back while you talk; answers are read by a Crew voice from the host as
+the agent writes them. `HostVoice` picks the host and carries the lines over
+the app's own WebSocket. If it fails, the phone takes over in the middle, in
+the language set for the host.
+
+`SpeechIO` runs one `AVAudioEngine` for both directions. Without the host's
+voice the microphone feeds
 `SFSpeechRecognizer` (on-device when the phone supports it: private, no
 one-minute limit). Answers are written by `AVSpeechSynthesizer` into buffers
 and played through the same engine with **voice processing** on, so Apple's

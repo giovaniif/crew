@@ -24,7 +24,7 @@ The repository is one workspace. Everything that builds or runs is a package in 
 | Folder | Holds | May depend on |
 |---|---|---|
 | `apps` | What a user runs: `daemon`, `web`, `desktop`, `mobile` | `packages`, and what another app lists in its `exports` |
-| `packages` | What apps are built from: `claude-sidecar`, `fixtures` | `packages` |
+| `packages` | What apps are built from: `claude-sidecar`, `voice`, `fixtures` | `packages` |
 | `tools` | What developers and CI run: `quality`, `verify`, `screenshots` | anything |
 
 - A package is a folder with a `package.json` named `@crew/<folder>`, Rust and Swift ones too.

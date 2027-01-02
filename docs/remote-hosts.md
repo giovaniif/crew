@@ -40,15 +40,26 @@ Logs: `journalctl --user -u yardd`. Stop it: `systemctl --user stop yardd`.
 
 ## Dictation and voice mode
 
-The microphone is recorded by the page and turned into words on the host, by
+**Settings → Voice → Live voice → Download** installs the quick one on a host:
+words appear as you speak and answers are read in a natural voice as they are
+written. It is 831 MB, runs on the CPU, and uses about 1.3 GB of memory while
+in use (freed after 15 idle minutes). It needs a 64-bit Linux, Mac or Windows
+host; the Mac app and the iPhone use it through the host they are connected
+to. Nothing leaves the host.
+
+Without it, where whisper is installed, the microphone is recorded by the page and turned into words on the host, by
 whisper.cpp with a local model: nothing leaves the host and no account is
 needed. `scripts/install-host.sh` installs it (`YARD_VOICE=0` skips it); on a
 host installed before, run `scripts/install-whisper.sh` once (without a
 checkout: `curl -fsSL https://raw.githubusercontent.com/giovaniif/crew/main/scripts/install-whisper.sh | bash`). It works for
 every window connected to the host, the Mac app's included, and a Mac without
 it uses a connected host that has it. Speech is taken as English unless
+you pick another language in Settings, Voice, or
 yardd's service sets `YARD_VOICE_LANGUAGE` (`pt`, `es`, … or `auto`, which
 detects it but takes about twice as long).
+
+With neither, the browser's own speech recognition is used where there is one.
+Some browsers send the recording to their maker for that: Chrome does.
 
 ## Also in a browser, as your own user
 

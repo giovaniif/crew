@@ -684,6 +684,9 @@ impl App {
                 }
                 s.meta.turn_ended_at = Some(s.meta.updated_at);
                 s.meta.last_turn = turn_end.clone();
+                if completed {
+                    s.meta.carried = None;
+                }
                 s.meta.answers_later = later && (s.meta.task.is_some() || !s.meta.answering.is_empty());
                 if !s.meta.answers_later && !s.meta.answering.is_empty() {
                     let origins = std::mem::take(&mut s.meta.answering);

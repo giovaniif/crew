@@ -30,7 +30,7 @@ import { fileLabel, MarkdownSession, SessionImages, sessionImages } from "@/enti
 import { FileLinks, PreviewUrl } from "@/entities/message";
 import { dragHasSession, handoffLinks, layout, SESSION_DRAG_TYPE, stillPinned } from "@/entities/session";
 import { answersGuest, joinedMessage, mateOfDm, moveTargets, sessionPlace, slackPlaceRoute } from "@/entities/slack";
-import { type Cue, voiceCue } from "@/entities/voice";
+import { type Cue, currentLanguage, phrasesFor, voiceCue, voiceSaying } from "@/entities/voice";
 import { type Actions, accountsOn, homeOn, hostName, hostOnline, modelsOn, type State, type UploadTarget } from "@/entities/yard";
 import { ArtifactCard, ArtifactSheet, TodoProgress } from "@/features/artifact";
 import { Composer } from "@/features/composer";
@@ -141,16 +141,17 @@ export function SessionView({
     if (last.current !== "idle" && meta.status === "idle") actions.loadChanges(meta.id);
     last.current = meta.status;
   }, [meta.status]);
-  const said = useMemo(() => voiceCue(items), [items]);
+  const said = useMemo(() => voiceCue(items, phrasesFor(currentLanguage())), [items]);
+  const saying = useMemo(() => voiceSaying(items, phrasesFor(currentLanguage())), [items]);
   const saidKey = useRef(said?.key);
-  const [cue, setCue] = useState<{ n: number; cue: Cue } | null>(null);
+  const [cue, setCue] = useState<{ n: number; turn: string; cue: Cue } | null>(null);
   useEffect(() => {
     if (said?.key === saidKey.current) return;
     saidKey.current = said?.key;
-    if (said) setCue((c) => ({ n: (c?.n ?? 0) + 1, cue: said.cue }));
+    if (said) setCue((c) => ({ n: (c?.n ?? 0) + 1, turn: said.turn, cue: said.cue }));
   }, [said?.key]);
   const approval = meta.status === "needs_approval";
-  const voice = useMemo(() => ({ scope: meta.id, cue, approval }), [meta.id, cue, approval]);
+  const voice = useMemo(() => ({ scope: meta.id, cue, saying, approval }), [meta.id, cue, saying, approval]);
 
   const running = meta.status === "running" || meta.status === "needs_approval";
   const handoffs = useMemo(() => handoffLinks(items, meta, state.sessions), [items, meta, state.sessions]);
@@ -741,7 +742,7 @@ export function SessionView({
                       skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
                       upload={actions.upload}
                       transcribe={actions.transcribe}
-                      voiceReady={actions.voiceReady}
+                      voiceHost={actions.voiceHost}
                       onSubmit={submit}
                       voice={voice}
                       settings={

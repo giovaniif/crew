@@ -53,10 +53,14 @@
       "name": "@crew/claude-sidecar",
       "dependencies": {
         "@anthropic-ai/claude-agent-sdk": "^0.3.323",
+        "@crew/voice": "workspace:*",
       },
     },
     "packages/fixtures": {
       "name": "@crew/fixtures",
+    },
+    "packages/voice": {
+      "name": "@crew/voice",
     },
     "tools/quality": {
       "name": "@crew/quality",
@@ -183,6 +187,8 @@
     "@crew/screenshots": ["@crew/screenshots@workspace:tools/screenshots"],
 
     "@crew/verify": ["@crew/verify@workspace:tools/verify"],
+
+    "@crew/voice": ["@crew/voice@workspace:packages/voice"],
 
     "@crew/web": ["@crew/web@workspace:apps/web"],
 
