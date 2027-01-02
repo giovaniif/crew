@@ -178,14 +178,13 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"fill":"label:Mess
 Every message to an agent lands in its one conversation. An answer the user
 has not opened marks the individual agent row and its card, which quotes
 it. The section heading stays clear of the blue unread dot. Opening the
-conversation clears the agent's unread mark. (The drive forgets what this browser
-has seen first, so every answer counts as new, as the sidebar recipes do.)
+conversation clears the agent's unread mark.
 
 ```sh
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-while you were away"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save away=sessionId
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-one more","fresh":true}' --wait '{"op":"created"}' --save again=sessionId
 test "$(yv var get away | jq -r .value)" = "$(yv var get again | jq -r .value)"
-yv drive new --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.seen.since\",\"1\");localStorage.removeItem(\"yard.seen\");return 1})()"},{"reload":true},{"expect":"css:.agent-dms .dot-answered","count":0},{"expect":"css:.agent-dms .agent-row .mark-answered"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage mates"},{"expect":{"css":".mate-row[aria-label=\"TEST-Reviewer\"] .mate-status","hasText":"Answered"}},{"expect":{"css":".mate-row[aria-label=\"TEST-Reviewer\"] .mate-status","hasText":"Echo: TEST-one more"}},{"expect":"css:.mate-row[aria-label=\"TEST-Reviewer\"] .status-answered"},{"shot":"answered"},{"click":"role:button:Message TEST-Reviewer"},{"expect":"css:.thread","text":"TEST-while you were away"},{"expect":"css:.thread","text":"Echo: TEST-look at the diff"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage mates"},{"expect":"css:.mate-row[aria-label=\"TEST-Reviewer\"] .mate-status.muted"},{"expect":"css:.agent-dms .agent-row .mark-answered","count":0}]'
+yv drive new --viewport desktop --steps '[{"expect":"css:.agent-dms .dot-answered","count":0},{"expect":"css:.agent-dms .agent-row .mark-answered"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage mates"},{"expect":{"css":".mate-row[aria-label=\"TEST-Reviewer\"] .mate-status","hasText":"Answered"}},{"expect":{"css":".mate-row[aria-label=\"TEST-Reviewer\"] .mate-status","hasText":"Echo: TEST-one more"}},{"expect":"css:.mate-row[aria-label=\"TEST-Reviewer\"] .status-answered"},{"shot":"answered"},{"click":"role:button:Message TEST-Reviewer"},{"expect":"css:.thread","text":"TEST-while you were away"},{"expect":"css:.thread","text":"Echo: TEST-look at the diff"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage mates"},{"expect":"css:.mate-row[aria-label=\"TEST-Reviewer\"] .mate-status.muted"},{"expect":"css:.agent-dms .agent-row .mark-answered","count":0}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Mates"},{"expect":{"css":".session-row","hasText":"TEST-while you were away"},"count":0},{"shot":"drawer"}]'
 ```
 
@@ -197,7 +196,8 @@ desktop, and keeps 44 px touch targets in the drawer.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Action Agent","engine":"codex","model":"fake-fast","effort":"low"}}' --wait '{"op":"agent.saved"}' --save action_agent=agent.id
-yv api '{"op":"agent.ask","agentId":"{{action_agent}}","text":"TEST-sidebar read state"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv api '{"op":"agent.ask","agentId":"{{action_agent}}","text":"TEST-sidebar read state"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save action_sid=sessionId
+yv api '{"op":"session.seen","sessionId":"{{action_sid}}","turnEndedAt":9999999999999}'
 steps='[
   {"click":"role:button:Actions for TEST-Action Agent"},
   {"expect":"role:menuitem:Mark as unread"},
@@ -212,7 +212,7 @@ steps='[
   {"click":"role:menuitem:Mark as unread"},
   {"click":{"css":".agent-row","hasText":"TEST-Action Agent"}},
   {"expect":"css:.thread","text":"Echo: TEST-sidebar read state"},
-  {"eval":"Object.values(JSON.parse(localStorage.getItem(\"yard.seen\") || \"{}\")).includes(-1)","equals":false}
+  {"expect":{"css":".agent-row.unread","hasText":"TEST-Action Agent"},"count":0}
 ]'
 yv drive new --viewport desktop --steps "$steps"
 yv drive new --viewport mobile --steps "$(jq -cn --argjson steps "$steps" '[{"click":"role:button:Open sessions"}] + $steps')"

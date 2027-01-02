@@ -295,12 +295,36 @@ final class HomeFeedUITests: XCTestCase {
         shoot("after-mobile-iphone-task-answer")
 
         install.tap()
-        let title = app.staticTexts["task-page-title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(title.label, "Rewrite the install guide")
+        let page = app.navigationBars["Rewrite the install guide"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        XCTAssertEqual(page.buttons["agent-conversation-title"].label, "Rewrite the install guide, Docs Writer profile")
+        XCTAssertFalse(app.buttons["Back to Docs Writer’s chat"].exists)
+        XCTAssertFalse(install.exists)
         shoot("after-mobile-iphone-task-page")
-        app.buttons["Back to Docs Writer’s chat"].tap()
+        page.buttons["BackButton"].tap()
         XCTAssertTrue(install.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.segmentedControls["mate-view-switch"].exists)
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(app.staticTexts["All mates"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testATaskOrThreadOpenedFromOutsideGoesBackOneStepAtATime() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:t-install"]
+        app.launch()
+        let task = app.navigationBars["Rewrite the install guide"]
+        XCTAssertTrue(task.waitForExistence(timeout: 15), app.debugDescription)
+        task.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["task-t-install"].waitForExistence(timeout: 5))
+
+        app.launchArguments = ["-demo", "-screen", "slack:T01/C01/1799998500.000100"]
+        app.launch()
+        let thread = app.navigationBars["Thread"]
+        XCTAssertTrue(thread.waitForExistence(timeout: 15), app.debugDescription)
+        thread.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["#deploys"].waitForExistence(timeout: 5))
     }
 
     @MainActor

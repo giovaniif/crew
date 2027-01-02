@@ -15,23 +15,51 @@ final class AppModel {
     var linkedAddress: String?
     var signIn: SignInRoute?
     private(set) var needsSignIn = false
-    var selection: FeedRoute? {
+    private var place = Place() {
         didSet {
-            guard oldValue != selection else { return }
-            if selection != nil { cancelPendingNotification() }
-            slackPath = []
-            if case .session(let id) = selection {
+            guard oldValue != place else { return }
+            if place.root != nil { cancelPendingNotification() }
+            if place.root != oldValue.root { slackPath = [] }
+            if let id = place.session {
                 yard?.open(id)
                 clearAlerts(for: id)
             }
         }
     }
-    var selected: String? {
-        get { if case .session(let id) = selection { return id }; return nil }
+    var selection: FeedRoute? {
+        get { place.root }
+        set { if newValue != place.root { place = Place(root: newValue) } }
+    }
+    var taskPath: [TaskRoute] {
+        get { place.tasks }
+        set { place.tasks = newValue }
+    }
+    var steps: [Step] {
+        get { (selection.map { [Step.detail($0)] } ?? []) + taskPath.map(Step.task) + slackPath.map(Step.thread) }
         set {
-            if let newValue { selection = .session(newValue) }
+            guard case .detail(let root)? = newValue.first else { selection = nil; return }
+            selection = root
+            let tasks = newValue.compactMap { step -> TaskRoute? in if case .task(let task) = step { task } else { nil } }
+            let threads = newValue.compactMap { step -> SlackRoute? in if case .thread(let thread) = step { thread } else { nil } }
+            if taskPath != tasks { taskPath = tasks }
+            if slackPath != threads { slackPath = threads }
+        }
+    }
+    var selected: String? {
+        get { place.session }
+        set {
+            if let newValue { place = Place(opening: newValue, from: yard?.chatOfTask(newValue)) }
             else if selected != nil { selection = nil }
         }
+    }
+
+    var awayReason: String? {
+        yard?.away ?? (needsSignIn ? "Sign in to the host again." : nil)
+    }
+
+    func close(_ id: String) {
+        guard selected == id else { return }
+        if taskPath.isEmpty { selection = nil } else { taskPath.removeLast() }
     }
     var showNew = false
     var showSettings = false
@@ -300,6 +328,7 @@ final class AppModel {
         active = phase == .active
         switch phase {
         case .active:
+            yard?.wake()
             if let leftAt, Date.now.timeIntervalSince(leftAt) > 15 { yard?.refresh() } else { yard?.resume() }
             leftAt = nil
             if let selected { clearAlerts(for: selected) }
@@ -307,6 +336,7 @@ final class AppModel {
         case .background:
             leftAt = .now
             yard?.saveNow()
+            yard?.sleep()
             voice.turnOff()
         default: break
         }
@@ -491,4 +521,10 @@ final class AppModel {
         selected = session.id
         yard.resume()
     }
+}
+
+enum Step: Hashable {
+    case detail(FeedRoute)
+    case task(TaskRoute)
+    case thread(SlackRoute)
 }

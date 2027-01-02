@@ -397,6 +397,8 @@ impl App {
             finished_at: None,
             turn_ended_at: None,
             last_turn: None,
+            seen_at: Some(0),
+            unread: false,
             claude_resume_at: None,
             claude_resume_hold: None,
             background: Vec::new(),
@@ -442,6 +444,16 @@ impl App {
         f(&mut s.meta);
         self.publish_meta(&mut s.meta);
         true
+    }
+
+    pub fn note_meta(&self, sid: &str, f: impl FnOnce(&mut Meta) -> bool) -> anyhow::Result<()> {
+        let mut map = self.sessions.lock().unwrap();
+        let s = map.get_mut(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+        if f(&mut s.meta) {
+            self.store.meta(&s.meta);
+            self.broadcast(json!({ "op": "session", "session": s.meta }));
+        }
+        Ok(())
     }
 
     pub fn cancel_claude_resume(&self, sid: &str, stop_requested: bool) {
@@ -752,6 +764,7 @@ impl App {
             let mut map = self.sessions.lock().unwrap();
             for mut l in loaded {
                 l.meta.background.clear();
+                l.meta.track_seen();
                 if l.meta.agent.is_some() && l.meta.slack_place.is_some() && l.meta.task.is_none() {
                     l.meta.task = Some(crate::sessions::Task::default());
                 }

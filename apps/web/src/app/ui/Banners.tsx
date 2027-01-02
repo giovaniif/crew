@@ -1,11 +1,11 @@
 import type { State } from "@/entities/yard";
 import { sendUpdateAction, useAppUpdate } from "../model/appUpdate";
 
-export function Banners({ state, onDismiss }: { state: State; onDismiss(): void }) {
+export function Banners({ state, away, onDismiss }: { state: State; away: boolean; onDismiss(): void }) {
   const appUpdate = useAppUpdate();
   return (
     <>
-      {!state.connected && <div className="banner">yardd is not reachable. Reconnecting.</div>}
+      {away && <div className="banner">yardd is not reachable. Reconnecting.</div>}
       {state.error && (
         <div className="banner banner-error">
           <span>{state.error}</span>

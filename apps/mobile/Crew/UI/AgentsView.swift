@@ -99,7 +99,7 @@ struct AgentStartView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.fill.quinary, in: .rect(cornerRadius: 16, style: .continuous))
-                if !online, agent.host != "local" {
+                if yard.isAway(agent.host), agent.host != "local" {
                     NoteLine(text: "\(yard.hostLabel(agent.host)) is offline", symbol: "wifi.slash")
                 }
                 if let problem { ErrorCard(message: problem) }
@@ -114,7 +114,7 @@ struct AgentStartView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 if !tasks.isEmpty {
-                    TaskListView(tasks: tasks, online: online, open: { app.selected = $0 }, stop: { yard.interrupt($0) })
+                    TaskListView(tasks: tasks, online: online, away: yard.isAway(agent.host), open: { app.selected = $0 }, stop: { yard.interrupt($0) })
                 }
                 Composer(
                     text: draft, uploads: $uploads,

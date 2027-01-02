@@ -140,10 +140,11 @@ struct MateFace: View {
         let context = context
         let u = min(box.width, box.height) / 100
         let ink = Self.ink
+        let eyes: Color = bot ? .white : ink
         func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * u, y: y * u) }
         func eye(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) {
             let rect = CGRect(x: (cx - rx) * u, y: (cy - ry) * u, width: rx * 2 * u, height: ry * 2 * u)
-            context.fill(Path(ellipseIn: rect), with: .color(ink))
+            context.fill(Path(ellipseIn: rect), with: .color(eyes))
         }
         func line(_ points: [(CGFloat, CGFloat)], _ color: Color, _ width: CGFloat, _ opacity: Double = 1) {
             var path = Path()
@@ -187,8 +188,8 @@ struct MateFace: View {
             if face != "wink" { eye(64, 44, 5.6, ry) }
         }
         if glint {
-            let eyes = face == "wink" ? [(38.0, 41.0)] : [(38.0, 41.0), (66.0, 41.0)]
-            for (x, y) in eyes {
+            let glints = face == "wink" ? [(38.0, 41.0)] : [(38.0, 41.0), (66.0, 41.0)]
+            for (x, y) in glints {
                 let dot = CGRect(x: (x - 1.8) * u, y: (y - 1.8) * u, width: 3.6 * u, height: 3.6 * u)
                 context.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.9)))
             }
