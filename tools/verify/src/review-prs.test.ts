@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REPO, run } from "./common";
 import { AGENT_MARK, humanReplies, latestVerdict } from "./gh";
-import { ask, commentBody, decide, exportTree, ownReview, post, reviewerCommand, reviewerEnv, safeBody } from "./review-prs";
+import { accountBudget } from "./loop";
+import { accountEnv, ask, commentBody, decide, exportTree, ownReview, post, reviewerCommand, reviewerEnv, safeBody } from "./review-prs";
 
 const SHA = "a".repeat(40);
 const OWNER = "owner";
@@ -134,6 +135,40 @@ describe("the reviewer", () => {
   });
   test("gets no token from the environment", () => {
     expect(reviewerEnv({ HOME: "/h", PATH: "/b", GH_TOKEN: "t", YARD_TOOLS_TOKEN: "t", CLAUDE_CONFIG_DIR: "/c" })).toEqual({ HOME: "/h", PATH: "/b" });
+  });
+  test("signs in with the chosen account, and only that one", () => {
+    const root = temp();
+    mkdirSync(join(root, "mine"));
+    writeFileSync(join(root, "mine", ".credentials.json"), "{}");
+    const login = accountEnv("mine", root);
+    const bin = fake("claude", `env > "$(dirname "$0")/env"; cat > /dev/null; echo '{"result":"fine"}'`);
+    ask(temp(), { model: "m", effort: "high", minutes: 1 }, login);
+    expect(readFileSync(join(bin, "env"), "utf8")).toContain(`CLAUDE_CONFIG_DIR=${join(root, "mine")}\n`);
+    expect(accountEnv(null, root)).toEqual({});
+  });
+  test("fails rather than use another login when the account is gone", () => {
+    expect(() => accountEnv("gone", temp())).toThrow("not signed in");
+  });
+  test("a missing account ends the whole run as a failure, before any review", () => {
+    const home = temp();
+    const open = JSON.stringify(pr({ state: "OPEN" }));
+    const bin = fake("gh", `case "$2" in list) echo '[${open}]' ;; view) echo '${open}' ;; *) exit 1 ;; esac`);
+    writeFileSync(join(bin, "claude"), `#!/bin/sh\ntouch "${home}/asked"\n`, { mode: 0o755 });
+    const r = run([process.execPath, join(import.meta.dir, "cli.ts"), "review-prs"], {
+      env: { ...process.env, HOME: home, YV_SHARED_DIR: home } as Record<string, string>,
+    });
+    expect(r.code).toBe(1);
+    expect(JSON.parse(r.out)).toMatchObject({ ok: false, problems: [{ code: "no-account" }] });
+    expect(existsSync(join(home, "asked"))).toBe(false);
+  });
+  test("is held by the usage of its own account", () => {
+    const cfg = { budget: { claude: { fiveHourMax: 70, sevenDayMax: 80 } } };
+    const week = (utilization: number) => ({ windows: { seven_day: { utilization } } });
+    const usage = { claude: week(0.9), accounts: { mine: week(0.1), full: week(0.95) } };
+    expect(accountBudget("claude", "mine", usage, cfg)).toBeNull();
+    expect(accountBudget("claude", "full", usage, cfg)).toContain("95%");
+    expect(accountBudget("claude", null, usage, cfg)).toContain("90%");
+    expect(accountBudget("claude", "unread", usage, cfg)).toContain("not read the usage");
   });
   test("reads a copy where a symlink is plain text and no hook ran", () => {
     const repo = temp();

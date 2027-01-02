@@ -96,9 +96,12 @@ owner's GitHub login, so the reviewer is not a Crew session:
   `land:verdict` the land gate would read, and it refuses a text that looks
   like a secret.
 
-Settings are in `reviewPrs` in `tools/verify/loops.json`. It stops above the
-loops' usage limits (70% of the 5-hour window, 80% of the week) and gives up on a
-head after two failures. `review-prs --dry-run` shows what it would do and
+Settings are in `reviewPrs` in `tools/verify/loops.json`. `account` is the Crew
+account whose login runs the review (a folder in `~/.yard/accounts`; `null` is the
+server's default login). If that account is not signed in, the run fails and
+notifies; it never falls back to another login. It stops above the loops' usage
+limits (70% of the 5-hour window, 80% of the week) on that same account, waits
+while yardd has no usage reading for it, and gives up on a head after two failures. `review-prs --dry-run` shows what it would do and
 `review-prs --pr N --no-post` prints a review without posting it.
 
 ## Staying live
