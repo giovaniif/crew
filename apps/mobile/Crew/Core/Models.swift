@@ -122,6 +122,9 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var createdAt: Double
     var updatedAt: Double
     var turnEndedAt: Double?
+    var seenAt: Double?
+    var unread: Bool
+    var needsYou: String?
     var finishedAt: Double?
     var lastMessage: String?
     var asks: [ConnectorAsk]
@@ -160,6 +163,9 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
         createdAt = j["createdAt"].double ?? 0
         updatedAt = j["updatedAt"].double ?? 0
         turnEndedAt = j["turnEndedAt"].double
+        seenAt = j["seenAt"].double
+        unread = j["unread"].bool ?? false
+        needsYou = j["needsYou"]["message"].string
         finishedAt = j["finishedAt"].double
         lastMessage = j["lastMessage"].string
         asks = j["needsConnector"].list.filter { $0["outcome"].isNull }.compactMap { a in
@@ -202,7 +208,6 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     }
     var updated: Date { Date(timeIntervalSince1970: updatedAt / 1000) }
     var isBusy: Bool { status == .running || status == .queued || status == .needsApproval }
-    var rowStatus: SessionStatus { status == .idle && !background.isEmpty ? .running : status }
     var displayTitle: String { title.isEmpty ? "New session" : title }
 }
 

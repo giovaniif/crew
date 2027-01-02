@@ -48,9 +48,36 @@ Persistent=false
 WantedBy=timers.target
 UNIT
 
+cat > "$units/crew-review-prs.service" <<UNIT
+[Unit]
+Description=Crew: review contributors' pull requests
+After=network-online.target yardd.service
+
+[Service]
+Type=oneshot
+Environment="PATH=$path"
+ExecStart=%h/.local/share/switchyard-loops/run review-prs
+TimeoutStartSec=2h
+Nice=10
+UNIT
+cat > "$units/crew-review-prs.timer" <<UNIT
+[Unit]
+Description=Crew: look for contributors' pull requests to review every 2 minutes
+
+[Timer]
+OnActiveSec=10s
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 systemctl --user daemon-reload
+if [ "${1:-}" = "--enable-review-prs" ]; then
+  systemctl --user enable --now crew-review-prs.timer
+fi
 if [ "${1:-}" = "--enable" ]; then
   systemctl --user enable --now switchyard-loop-tidy.timer
   "$here/../yv" loop automations --apply
 fi
-systemctl --user list-timers --all --no-pager | grep -E "NEXT|crew-loop" || true
+systemctl --user list-timers --all --no-pager | grep -E "NEXT|crew-loop|crew-review-prs" || true

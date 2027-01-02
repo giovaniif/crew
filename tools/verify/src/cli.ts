@@ -48,6 +48,7 @@ const HELP = `tools/verify/yv <command> [args]   (every command prints one JSON 
                                  verify|babysit: a run of the manual automation "Loop <kind>" with that PR's prompt
   loop automations [--apply] [--iso n] [--checkout dir]   every loop as a yardd automation (live yardd unless --iso)
   loop status | loop log <sessionId> [--last n] | loop tidy | loop pause | loop resume
+  review-prs [--pr N] [--dry-run] [--no-post]   review each open PR that is not the owner's, once per head, after cubic
   selftest [--smoke]
 `;
 
@@ -75,6 +76,7 @@ const BOOLS = [
   "no-checkout",
   "apply",
   "scripted-claude",
+  "no-post",
 ];
 
 async function main(argv: string[]): Promise<[string, Result]> {
@@ -130,6 +132,8 @@ async function main(argv: string[]): Promise<[string, Result]> {
       return [label, await (await import("./notify")).notifyCmd(a)];
     case "loop":
       return [label, await (await import("./loop")).loop(a)];
+    case "review-prs":
+      return [label, await (await import("./review-prs")).reviewPrs(a)];
     case "selftest":
       return [label, (await import("./selftest")).selftest(a)];
     default:

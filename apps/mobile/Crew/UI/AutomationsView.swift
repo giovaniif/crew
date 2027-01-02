@@ -21,7 +21,7 @@ struct AutomationsView: View {
                     .font(.largeTitle.bold())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                if case .offline(let why) = yard.link {
+                if let why = app.awayReason {
                     OfflineRow(reason: why, yard: yard)
                         .listRowSeparator(.hidden)
                 }

@@ -8,7 +8,7 @@ pub mod files {
 }
 
 pub mod git {
-    pub use super::infra::git::{add_worktree, branches, can_branch, changes, ensure_folder, fresh_base, removable_worktree, remove_worktree};
+    pub use super::infra::git::{add_worktree, branches, can_branch, changes, ensure_folder, fresh_base, newest_base, removable_worktree, remove_worktree};
 }
 
 pub mod pr {

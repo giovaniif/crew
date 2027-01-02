@@ -59,6 +59,8 @@ export interface SessionMeta {
   finishedAt?: number;
   turnEndedAt?: number | null;
   lastTurn?: "completed" | "failed" | "interrupted" | null;
+  seenAt?: number;
+  unread?: boolean;
   claudeResumeAt?: number;
   claudeResumeHold?: { token: string; until: number };
   pending?: PendingMessage[];

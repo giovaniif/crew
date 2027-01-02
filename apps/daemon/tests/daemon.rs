@@ -608,6 +608,38 @@ async fn a_session_says_when_and_how_its_last_turn_ended() {
 }
 
 #[tokio::test]
+async fn what_one_device_read_is_read_on_every_device_and_after_a_restart() {
+    let sb = Sandbox::new("seen");
+    let d = sb.start();
+    let mut desk = d.client().await;
+    let sid = desk.create(&sb.folder("proj"), "say hello", json!({})).await;
+    desk.wait_turn_done(&sid, 0).await;
+    desk.wait_status(&sid, "idle").await;
+    let ended = meta_of(&desk, &sid);
+    let end = ended["turnEndedAt"].as_u64().unwrap();
+    assert_eq!(ended["seenAt"], 0, "nobody has read the answer yet");
+
+    let mut phone = d.phone().await;
+    phone.send(json!({ "op": "session.seen", "sessionId": sid, "turnEndedAt": end })).await;
+    let read = desk.wait_for("the phone's reading", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["seenAt"] == end).await;
+    assert_eq!(read["session"]["updatedAt"], ended["updatedAt"], "reading is not activity");
+
+    desk.send(json!({ "op": "session.seen", "sessionId": sid, "unread": true })).await;
+    phone.wait_for("marked unread", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["unread"] == true).await;
+    drop((desk, phone));
+    d.stop();
+
+    let d = sb.start();
+    let mut desk = d.client().await;
+    desk.wait_for("snapshot", |m| m["op"] == "snapshot").await;
+    let kept = meta_of(&desk, &sid);
+    assert_eq!((kept["seenAt"].clone(), kept["unread"].clone()), (json!(end), json!(true)));
+    desk.send(json!({ "op": "session.seen", "sessionId": sid, "turnEndedAt": 0 })).await;
+    let opened = desk.wait_for("opened", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["unread"].is_null()).await;
+    assert_eq!(opened["session"]["seenAt"], end, "an older reading never takes back a newer one");
+}
+
+#[tokio::test]
 async fn an_error_turn_reports_and_fails() {
     let sb = Sandbox::new("error");
     let d = sb.start();
@@ -807,6 +839,28 @@ async fn worktree_branches_and_a_session_from_a_base() {
 
     let refused = c.try_create(&repo, "bad base", json!({ "worktree": true, "base": "nope" })).await.unwrap_err();
     assert!(refused.contains("is not a branch or commit"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_new_session_in_a_checkout_behind_its_origin_starts_from_the_newest_commit() {
+    let sb = Sandbox::new("fresh-base");
+    let origin = make_repo(&sb, "origin");
+    let home = sb.home();
+    let clone = format!("{origin}-clone");
+    git(&origin, &["clone", "-q", ".", &clone], &home);
+    let old = git(&clone, &["rev-parse", "HEAD"], &home);
+    git(&origin, &["commit", "-q", "--allow-empty", "-m", "published later"], &home);
+    let new = git(&origin, &["rev-parse", "HEAD"], &home);
+    let d = sb.start();
+    let mut c = d.client().await;
+
+    for options in [json!({ "worktree": true }), json!({ "worktree": true, "base": "main" })] {
+        let sid = c.create(&clone, "start fresh", options).await;
+        let meta = c.wait_for("the worktree session", |m| m["op"] == "session" && m["session"]["id"] == sid).await["session"].clone();
+        assert_eq!(git(meta["cwd"].as_str().unwrap(), &["rev-parse", "HEAD"], &home), new);
+        c.wait_turn_done(&sid, 0).await;
+    }
+    assert_eq!(git(&clone, &["rev-parse", "HEAD"], &home), old, "the checkout itself stays put");
 }
 
 #[tokio::test]

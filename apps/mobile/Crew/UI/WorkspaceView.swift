@@ -80,7 +80,7 @@ struct ProcessesPane: View {
 
     var body: some View {
         Group {
-            if yard.link != .online {
+            if yard.away != nil {
                 ContentUnavailableView("Host offline", systemImage: "wifi.slash", description: Text("Processes are available when the host reconnects."))
             } else if let rows = yard.work.procs[sessionId] {
                 if rows.isEmpty {

@@ -20,6 +20,8 @@ export const hostErrorText = (state: State, host: string | undefined, message: s
 export const hostOnline = (state: State, host: string): boolean =>
   host === "local" ? state.connected : state.connected && !state.linkDown[host] && state.hosts.some((h) => h.id === host && h.status === "connected");
 
+export const hostShownOnline = (state: State, host: string): boolean => hostOnline(state.reconnecting ? { ...state, connected: true } : state, host);
+
 export function voiceHostOrder(state: State, own: string): string[] {
   return [...new Set([own, "local", ...state.hosts.map((h) => h.id)])].filter((id) => hostOnline(state, id));
 }

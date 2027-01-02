@@ -140,6 +140,7 @@ export interface Actions {
   unqueue(sessionId: string, id: string, drop?: boolean): void;
   steerQueued(sessionId: string, id: string): void;
   setArchived(sessionId: string, archived: boolean): void;
+  setSeen(sessionId: string, seen: { turnEndedAt: number } | { unread: true }): void;
   setGroup(sessionId: string, group: string | null): void;
   place(sessionId: string, update: { pinned?: boolean; group?: string | null }): void;
   login(host: string, engine: Engine | "github", account?: string): void;

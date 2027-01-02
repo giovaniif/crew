@@ -391,6 +391,12 @@ describe("loop budget", () => {
   const now = Date.now() / 1000;
   test("a current 5-hour figure over the cap skips the run", () => {
     expect(loopTest.skipReason("patrol", "claude", [], { claude: { fiveHour: 0.9, sevenDay: 0.1, resetsAt: now + 600 } }, cfg, false)).toContain("5-hour");
+    const windows = (five: number, week: number, resetsAt: number) => ({
+      claude: { windows: { five_hour: { utilization: five, resetsAt }, seven_day: { utilization: week, resetsAt } } },
+    });
+    expect(loopTest.skipReason("patrol", "claude", [], windows(0.9, 0.1, now + 600), cfg, false)).toContain("5-hour");
+    expect(loopTest.skipReason("patrol", "claude", [], windows(0.1, 0.9, now + 600), cfg, false)).toContain("weekly");
+    expect(loopTest.skipReason("patrol", "claude", [], windows(0.9, 0.9, now - 600), cfg, false)).toBeNull();
   });
   test("a 5-hour figure whose window already reset is ignored", () => {
     expect(loopTest.skipReason("patrol", "claude", [], { claude: { fiveHour: 0.9, sevenDay: 0.1, resetsAt: now - 600 } }, cfg, false)).toBeNull();

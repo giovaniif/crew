@@ -33,6 +33,18 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","status":"idle"},{"id":"{{s
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.thread","text":"Echo: TEST-say hello"}]'
 ```
 
+### reload-never-says-unreachable
+
+Viewports: both
+Loading the page takes a moment to reach yardd. That moment is not an outage:
+"yardd is not reachable" waits four seconds without a connection in a visible
+page. The drive loads Crew in a frame five times and looks at every painted
+frame until the sessions show.
+
+```sh
+yv drive new --steps '[{"eval":"(async () => { let flashes = 0; for (let i = 0; i < 5; i++) { const frame = document.createElement(\"iframe\"); frame.style.cssText = \"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99\"; frame.src = \"/\"; document.body.append(frame); let flashed = false; let loaded = false; const end = performance.now() + 10000; while (!loaded && performance.now() < end) { await new Promise(requestAnimationFrame); const page = frame.contentDocument; flashed ||= [...(page?.querySelectorAll(\".banner\") ?? [])].some((b) => b.textContent.includes(\"not reachable\")); loaded = Boolean(page?.querySelector(\".session-row\")); } if (!loaded) return \"never loaded\"; flashes += flashed; frame.remove(); } return flashes; })()","equals":0}]'
+```
+
 ### mid-turn-restart-goes-on
 
 Viewports: desktop, mobile
