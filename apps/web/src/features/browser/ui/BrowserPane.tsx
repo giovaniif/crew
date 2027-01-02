@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Actions, State } from "@/entities/yard";
 import type { Engine, GrabbedElement } from "@/shared/api";
-import { SelectPicker } from "@/shared/ui";
+import { Icon, REFRESH, SelectPicker } from "@/shared/ui";
 import { localAddress, parseTarget, tunnelOrigin } from "../lib/address";
 import { canCapture, captureArea } from "../lib/capture";
 import { dataUrlToFile, elementSourceLabel, formatReviewPrompt, type ReviewItem } from "../lib/reviewFormat";
@@ -198,7 +198,7 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
       aria-label="Browser"
       className="pane-body"
       hidden={!visible}
-      style={visible ? { display: "flex", flexDirection: "column", padding: 0 } : undefined}
+      style={visible ? { display: "flex", flexDirection: "column", flex: 1, minHeight: 0, padding: 0, overflow: "hidden" } : undefined}
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: 8 }}>
         <button type="button" className="btn" onClick={() => say("back")} title="Back">
@@ -208,7 +208,7 @@ export function BrowserPane({ sessionId, visible, state, actions }: { sessionId:
           →
         </button>
         <button type="button" className="btn" onClick={() => say("reload")} title="Reload">
-          ↻
+          <Icon d={REFRESH} size={14} />
         </button>
         <form
           onSubmit={(e) => {
