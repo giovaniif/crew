@@ -19,7 +19,7 @@ Set up 2026-11-15.
 | CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
 | Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
 | Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It comments, approves the owner's low-risk PRs that have no open finding, and reads this file from `main` only |
-| Agent review | `tools/verify/yv review-prs`, `tools/verify/src/review-prs.ts` | each contributor's open PR (not drafts, bots or releases) gets one advice comment after cubic finishes, updated after each push. On once `install.sh --enable-review-prs` has run. See [Reviews of contributors' PRs](#reviews-of-contributors-prs) |
+| Agent review | `tools/verify/yv review-prs`, `tools/verify/src/review-prs.ts` | each contributor's open PR (not drafts, bots or releases) gets one advice comment after cubic finishes, updated after each push. Runs once `install.sh --enable-review-prs` has turned it on. See [Reviews of contributors' PRs](#reviews-of-contributors-prs) |
 
 ## State on 2026-11-15
 
