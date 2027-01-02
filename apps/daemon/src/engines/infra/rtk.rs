@@ -144,10 +144,8 @@ pub async fn ready(engine: &str, account: Option<&Path>) {
     if off() || (engine == "opencode" && !installed("opencode")) {
         return;
     }
-    if engine == "antigravity" && account.is_some() {
-        if !run_slot("antigravity", None).await {
-            return;
-        }
+    if engine == "antigravity" && account.is_some() && !run_slot("antigravity", None).await {
+        return;
     }
     run_slot(engine, account).await;
 }
