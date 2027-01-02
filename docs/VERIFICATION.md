@@ -79,7 +79,10 @@ several PRs are reviewed one after the other. It picks open PRs that are not the
 bot's, a draft or a release, and reviews each head commit once: when cubic's
 check has finished, or after 20 minutes without it. The review says what is
 wrong and which of cubic's findings hold. It is one comment, edited after a
-push. It never approves, and it is not a verifier verdict.
+push. The reviewer gets its earlier review and the comments on the PR, and must
+say of each earlier finding whether it is fixed, still open, wrong or accepted by
+the maintainer. The script refuses an answer that leaves one out: the earlier
+comment stays, the run counts as failed and the next run tries again. It never approves, and it is not a verifier verdict.
 
 The PRs come from forks of a public repository, and this server holds the
 owner's GitHub login, so the reviewer is not a Crew session:
